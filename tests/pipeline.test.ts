@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
-import type { Poi, Station } from '../src/shared/types';
+import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
-  buildGroupedNearby, classOfCarClass, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
+  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
 
@@ -160,4 +160,18 @@ test('buildGroupedNearby_各組補位', () => {
   expect(buildGroupedNearby([station], pois)).toEqual({ A: [
     { poiId: 'S', m: 500 }, { poiId: 'M', m: 5004, outside: true },
   ] });
+});
+
+test('markMajorStations_自強停靠達門檻才算大站', () => {
+  const st = (id: string): Station => ({ id, operator: 'TRA', name: id, lat: 0, lng: 0, lineIds: [] });
+  const train = (trainClass: 'tze' | 'local', ids: string[]) => ({
+    no: '1', trainClass, typeName: 't', direction: 0 as const, stops: ids.map((stationId) => ({ stationId, arr: 0, dep: 0 })),
+  });
+  const tt: Timetable = { date, updatedAt: builtAt, trains: [train('tze', ['A', 'B']), train('tze', ['A']), train('local', ['B', 'B', 'C'])] };
+  const out = markMajorStations([st('A'), st('B'), st('C')], tt, 2);
+  expect(out.map((x) => x.major ?? false)).toEqual([true, false, false]);
+  expect(markMajorStations([st('A')], undefined, 2)[0].major).toBeUndefined();
+  // 縣市政府所在站、山海交會站不看班次
+  expect(markMajorStations([{ ...st('X'), name: '竹北' }, { ...st('Y'), name: '竹南' }], undefined)[0].major).toBe(true);
+  expect(markMajorStations([{ ...st('Y'), name: '竹南' }], undefined)[0].major).toBe(true);
 });

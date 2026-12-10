@@ -48,12 +48,12 @@ describe('hash', () => {
 
 describe('format', () => {
   it('formatDistance', () => {
-    expect(formatDistance(0)).toBe('0 m');
-    expect(formatDistance(849.6)).toBe('850 m');
-    expect(formatDistance(999)).toBe('999 m');
-    expect(formatDistance(1000)).toBe('1.0 km');
-    expect(formatDistance(1349)).toBe('1.3 km');
-    expect(formatDistance(1350)).toBe('1.4 km');
+    expect(formatDistance(0)).toBe('0 公尺');
+    expect(formatDistance(849.6)).toBe('850 公尺');
+    expect(formatDistance(999)).toBe('999 公尺');
+    expect(formatDistance(1000)).toBe('1.0 公里');
+    expect(formatDistance(1349)).toBe('1.3 公里');
+    expect(formatDistance(1350)).toBe('1.4 公里');
   });
   it('groupOfKind', () => {
     expect(groupOfKind('spot')).toBe('spot');
@@ -133,10 +133,10 @@ describe('D19 新畫面', () => {
   });
   it('countdownText', () => {
     expect(countdownText(0)).toBe('即將開車');
-    expect(countdownText(1)).toBe('還有 1 分鐘');
-    expect(countdownText(59)).toBe('還有 59 分鐘');
-    expect(countdownText(60)).toBe('還有 1 小時');
-    expect(countdownText(135)).toBe('還有 2 小時 15 分');
+    expect(countdownText(1)).toBe('1 分鐘後開車');
+    expect(countdownText(59)).toBe('59 分鐘後開車');
+    expect(countdownText(60)).toBe('1 小時後開車');
+    expect(countdownText(135)).toBe('2 小時 15 分後開車');
   });
   it('dayLabel', () => {
     expect(dayLabel('2026-12-10', '2026-12-10')).toBe('今天');

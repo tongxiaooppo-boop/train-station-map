@@ -92,8 +92,9 @@ export function renderPoiCard(
   const li = h('li', 'poi-card');
   if (!poi) return li;
   const dist = `${formatDistance(entry.m)}${entry.outside ? '（超過 2 公里）' : ''}・步行 ${estimateMinutes(entry.m, 'walk')} 分`;
-  const links = h('div', 'poi-links', undefined, link('地圖', placeUrl(poi)));
-  if (origin) links.append(link('走過去', directionsUrl(origin, poi, 'walking')));
+  // R7-U1：兩顆有框大按鈕（熱區 >= 48px、間距 12px），避免長輩點錯
+  const links = h('div', 'poi-links', undefined, link('看地圖', placeUrl(poi), 'poi-btn'));
+  if (origin) links.append(link('步行導航', directionsUrl(origin, poi, 'walking'), 'poi-btn poi-btn-go'));
   li.append(
     h('div', 'num-dot', String(n)),
     h('div', 'poi-main', undefined,
@@ -103,6 +104,16 @@ export function renderPoiCard(
       links),
   );
   return li;
+}
+
+const UNIT_NAME: Record<PoiGroup, string> = { spot: '處景點', food: '家餐廳', market: '處市場' };
+const SUB_NAME: Record<MarketSub, string> = { all: '處市場', market: '處菜市場', nightmarket: '處夜市' };
+
+/** 清單摘要（R7-U10）：「2 公里內有 102 處景點，從最近的開始」；全部超過 2 公里時「附近最近的 3 處景點，從最近的開始」。 */
+export function summaryText(group: PoiGroup, sub: MarketSub, inside: number, total: number): string {
+  const unit = group === 'market' ? SUB_NAME[sub] : UNIT_NAME[group];
+  if (inside > 0 || total === 0) return `2 公里內有 ${inside} ${unit}，從最近的開始`;
+  return `最近的 ${total} ${unit}，從最近的開始`;
 }
 
 export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'list' }>, go: Go): void {
@@ -141,13 +152,14 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
   if (group === 'food') notes.push(h('p', 'note', '觀光署推薦，各縣市收錄數量不一；熱門店請用車站首頁的 Google 按鈕'));
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
-  const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `2 km 內 ${inside} 筆，近到遠` : `最近的 ${items.length} 筆，近到遠`);
+  const summary = h('div', 'summary', summaryText(group, sub, inside, items.length));
   const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, st, entry, data)));
   if (items.length === 0) list.append(h('li', 'empty', '這個分類目前沒有資料'));
 
   el.replaceChildren(
     stationHeader(data, stationId, go, { right: trainBtn }),
-    h('main', `body g-${group}`, undefined, segment, subRow, mapDiv, summary, ...notes, list),
+    // R7-U10：摘要放地圖上方，進頁就知道清單從最近的排起
+    h('main', `body g-${group}`, undefined, segment, subRow, summary, ...notes, mapDiv, list),
   );
 
   if (!st) return;

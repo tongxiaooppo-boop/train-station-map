@@ -84,7 +84,8 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
         main = h('div', 'hub-card-main', undefined,
           h('div', 'hub-st', `${r.stationName}站`),
           h('div', 'hub-line', `最近：${first.poi.name}`),
-          h('div', 'hub-line', `2 公里內 ${r.items.length} 個菜市場`));
+          h('div', 'hub-line', `2 公里內 ${r.items.length} 個菜市場`),
+          h('div', 'hub-go', '看菜市場 ›'));
         target = { kind: 'list', stationId: r.stationId, group: 'market', sub: 'market' };
       } else {
         const tag = (kind: string) => h('span', kind === 'nightmarket' ? 'hub-tag night' : 'hub-tag', kind === 'nightmarket' ? '夜市' : '景點');
@@ -93,7 +94,8 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
           h('div', 'hub-st', `${r.stationName}站`),
           h('div', 'hub-line', undefined, tag(first.poi.kind), document.createTextNode(`最近：${first.poi.name}`)),
           second ? h('div', 'hub-line', undefined, tag(second.poi.kind), document.createTextNode(`還有：${second.poi.name}`)) : null,
-          h('div', 'hub-line', `2 公里內 ${r.items.length} 處`));
+          h('div', 'hub-line', `2 公里內 ${r.items.length} 處`),
+          h('div', 'hub-go', filter === 'nightmarket' ? '看附近夜市 ›' : '看附近景點 ›'));
         target = {
           kind: 'list', stationId: r.stationId,
           group: filter === 'nightmarket' ? 'market' : 'spot',

@@ -166,10 +166,10 @@ export function parentView(v: View, regionOf: (stationId: string) => RegionId | 
   }
 }
 
-/** 距離顯示：< 1000 m 顯示 "850 m"（取整）；>= 1000 顯示一位小數 "1.3 km"（四捨五入，1000 → "1.0 km"）。 */
+/** 距離顯示（R7 改中文單位）：< 1000 m 顯示 "850 公尺"（取整）；>= 1000 顯示一位小數 "1.3 公里"（四捨五入，1000 → "1.0 公里"）。 */
 export function formatDistance(m: number): string {
-  if (m < 1000) return `${Math.round(m)} m`;
-  return `${(Math.round(m / 100) / 10).toFixed(1)} km`;
+  if (m < 1000) return `${Math.round(m)} 公尺`;
+  return `${(Math.round(m / 100) / 10).toFixed(1)} 公里`;
 }
 
 /** kind → 分組。spot→spot、food→food、market／nightmarket→market。 */
@@ -210,14 +210,14 @@ export function countByGroup(entries: NearbyEntry[], pois: Map<string, Poi>): Re
 
 /**
  * 查火車「下一班」倒數（D19）。diffMin＝發車分鐘 − 現在分鐘（呼叫端保證 >= 0）。
- * 0 → '即將開車'；1–59 → '還有 N 分鐘'；>= 60 → '還有 H 小時 M 分'（M 為 0 時 '還有 H 小時'）。
+ * 0 → '即將開車'；1–59 → 'N 分鐘後開車'；>= 60 → 'H 小時 M 分後開車'（M 為 0 時 'H 小時後開車'）。R7：長輩一看就知道是開車時間。
  */
 export function countdownText(diffMin: number): string {
   if (diffMin <= 0) return '即將開車';
-  if (diffMin < 60) return `還有 ${diffMin} 分鐘`;
+  if (diffMin < 60) return `${diffMin} 分鐘後開車`;
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
-  return m === 0 ? `還有 ${h} 小時` : `還有 ${h} 小時 ${m} 分`;
+  return m === 0 ? `${h} 小時後開車` : `${h} 小時 ${m} 分後開車`;
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];

@@ -51,10 +51,12 @@ export const HOME_CARDS: HomeCard[] = [
 
 export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   el.classList.add('home');
-  const big = h('button', 'big-toggle', '大字');
+  // R7-U11：按鈕寫明作用（放大文字／恢復字級），熱區 48px、框線加深
+  const big = h('button', 'big-toggle');
   big.type = 'button';
   const sync = () => {
     const on = isBig();
+    big.textContent = on ? '恢復字級' : '放大文字';
     big.setAttribute('aria-pressed', String(on));
     big.classList.toggle('on', on);
   };

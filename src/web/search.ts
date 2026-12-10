@@ -84,10 +84,10 @@ export function stationBrowser(
     }));
     const nodes: HTMLElement[] = [seg, h('p', 'sb-step', '點縣市：'), countyRow];
     if (county) {
-      nodes.push(h('p', 'sb-step', '點站名：'));
+      nodes.push(h('p', 'sb-step', '點站名（黃色是大站）：'));
       nodes.push(h('div', 'st-grid', undefined, ...stationsInCounty(data.stations, data.lines, county).map((id) => {
         const st = byId.get(id)!;
-        const b = h('button', 'st-btn', st.name);
+        const b = h('button', st.major ? 'st-btn st-major' : 'st-btn', st.name); // 大站上色（縣市政府所在、山海交會、自強大站）
         b.type = 'button';
         b.addEventListener('click', () => onPick(st));
         return b;

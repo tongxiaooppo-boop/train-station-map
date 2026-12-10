@@ -42,10 +42,11 @@ export function renderPick(el: HTMLElement, data: CoreData, v: Extract<View, { k
   }));
 
   const nameOf = new Map(data.stations.map((s) => [s.id, s.name]));
+  const majorIds = new Set(data.stations.filter((s) => s.major).map((s) => s.id));
   const groups = stationsByLine(data.stations, data.lines, v.region).map((g) => h('section', 'sec', undefined,
     h('h2', 'sec-title', g.lineName),
     h('div', 'st-grid', undefined, ...g.stationIds.map((id) => {
-      const b = h('button', 'st-btn', nameOf.get(id) ?? id);
+      const b = h('button', majorIds.has(id) ? 'st-btn st-major' : 'st-btn', nameOf.get(id) ?? id); // 大站上色，同查火車
       b.type = 'button';
       b.addEventListener('click', () => go({ kind: 'station', stationId: id }));
       return b;
@@ -68,13 +69,14 @@ export function renderPick(el: HTMLElement, data: CoreData, v: Extract<View, { k
   // 搜尋框右邊：地圖按鈕，直接捲到下方「在地圖上找」
   const toMap = h('button', 'pick-to-map');
   toMap.type = 'button';
-  toMap.setAttribute('aria-label', '看地圖');
-  toMap.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>'; // 固定字串
+  toMap.setAttribute('aria-label', '車站地圖');
+  toMap.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>'; // 固定字串
+  toMap.append(h('span', undefined, '車站地圖')); // R7-U7：圖示旁寫明用途
   toMap.addEventListener('click', () => mapSec.scrollIntoView({ block: 'start' }));
   const searchRow = h('div', 'pick-search', undefined, picker, toMap);
 
   const body = h('div', 'body', undefined,
-    searchRow, seg, ...groups,
+    searchRow, seg, h('p', 'sb-step', '點站名（黃色是大站）：'), ...groups,
     mapSec,
     h('p', 'note', '小地圖不能拖，避免捲頁面時卡住；要拖曳縮放請按「放大地圖」。'));
   el.replaceChildren(simpleHeader('選車站', () => go({ kind: 'overview' })), body);

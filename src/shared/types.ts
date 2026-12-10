@@ -16,6 +16,8 @@ export interface Station extends LatLng {
   nameEn?: string;
   county?: string; // 縣市
   lineIds: string[]; // 所屬路線 RailLine.id
+  /** 大站：縣市政府所在站、山海線交會站，或自強號一天停靠 >= 40 班（pipeline markMajorStations）。選站按鈕上色用。 */
+  major?: true;
 }
 
 /** 路線，用來在地圖上畫鐵道。 */

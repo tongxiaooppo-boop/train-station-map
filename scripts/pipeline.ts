@@ -413,6 +413,31 @@ export function buildGroupedNearby(stations: Station[], pois: Poi[]): NearbyInde
   ]));
 }
 
+// ---- 大站 ----
+/** 大站門檻：自強號一天停靠班次（2026-12-10 班表：>= 40 有 29 站，臺北 116、苗栗 42；基隆 12 不算）。 */
+export const MAJOR_TZE_STOPS = 40;
+
+/**
+ * 一定算大站的站名（使用者 2026-12-10 指定）：縣市政府所在地的車站＋山海線交會站（竹南、彰化）。
+ * 南投縣、嘉義縣（太保）沒有台鐵站，不列。
+ */
+export const MAJOR_NAMES: readonly string[] = [
+  '基隆', '臺北', '板橋', '桃園', '新竹', '竹北', '苗栗', '臺中', '彰化', '斗六', '嘉義', '臺南', '高雄', '屏東', '宜蘭', '花蓮', '臺東',
+  '竹南',
+];
+
+/** 標記大站（回傳新陣列，不改原物件）：站名在 MAJOR_NAMES，或第一天班表自強號停靠 >= minStops 班。timetable 為 undefined 時只看站名。 */
+export function markMajorStations(stations: Station[], timetable: Timetable | undefined, minStops = MAJOR_TZE_STOPS): Station[] {
+  const count = new Map<string, number>();
+  for (const train of timetable?.trains ?? []) {
+    if (train.trainClass !== 'tze') continue;
+    for (const stop of train.stops) count.set(stop.stationId, (count.get(stop.stationId) ?? 0) + 1);
+  }
+  const named = new Set(MAJOR_NAMES);
+  return stations.map((station) => (named.has(station.name) || (count.get(station.id) ?? 0) >= minStops
+    ? { ...station, major: true as const } : station));
+}
+
 // ---- 輸出 ----
 /** 時刻表保留天數（D2）。 */
 export const TIMETABLE_DAYS = 7;
@@ -502,7 +527,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
     await mkdir(stage + '/timetable');
     const write = (file: string, data: unknown) => writeFile(stage + '/' + file + '.json', JSON.stringify(data));
     const writes = await Promise.allSettled([
-      write('stations', stations), write('lines', lines), write('pois', usedPois), write('nearby', nearby),
+      write('stations', markMajorStations(stations, timetables[0])), write('lines', lines), write('pois', usedPois), write('nearby', nearby),
       ...Object.entries(fares).map(([id, table]) => write('fares/' + id, table)),
       ...timetables.map((table) => write('timetable/' + table.date, table)),
     ]);

@@ -23,6 +23,15 @@ describe('isNoiseSpot', () => {
     expect(isNoiseSpot(P('a', 'spot', '猴硐貓橋'), '猴硐')).toBe(false);
     expect(isNoiseSpot(P('a', 'spot', '內灣老街'), '內灣')).toBe(false);
   });
+  it('R6 名稱規則與個別 id', () => {
+    expect(isNoiseSpot(P('a', 'spot', '新竹國民運動中心'), '新竹')).toBe(true);
+    expect(isNoiseSpot(P('a', 'spot', '花蓮轉運站'), '花蓮')).toBe(true);
+    expect(isNoiseSpot(P('tour:Attraction_376440000A_000485', 'spot', '6Plaza廣場'), '六家')).toBe(true);
+    // 使用者 2026-12-10 決定保留
+    expect(isNoiseSpot(P('tour:Attraction_376480000A_000282', 'spot', '集集綠色隧道'), '集集')).toBe(false);
+    expect(isNoiseSpot(P('tour:Attraction_382000000A_302759', 'spot', '猴硐貓公所'), '猴硐')).toBe(false);
+    expect(isNoiseSpot(P('tour:Attraction_376450000A_000945', 'spot', '愛心公路'), '二水')).toBe(false);
+  });
 });
 
 describe('kindsOf', () => {

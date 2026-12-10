@@ -4,6 +4,7 @@ import { regionOfStation } from '../shared/regions';
 import type { RegionId } from '../shared/regions';
 import type { NearbyIndex, Poi, PoiKind, RailLine, Station } from '../shared/types';
 import type { StrollFilter } from './view';
+import { NOISE_SPOT_EXTRA_RE, NOISE_SPOT_IDS } from './noise-spots';
 
 /**
  * 景點雜訊（D19）：觀光署景點裡把車站本身、自行車道、租車行、觀光巴士、道路（環線）也列成景點，出站就逛不算這些。
@@ -14,10 +15,12 @@ export const NOISE_SPOT_RE = /車站|火車站|高鐵|站前|月台|自行車道
 /**
  * 是不是雜訊景點：poi.kind 不是 'spot' 一律 false。
  * spot 時：名稱符合 NOISE_SPOT_RE，或名稱（去頭尾空白）等於 stationName、stationName+'站'、stationName+'車站' → true。
+ * R6（2026-12-10）：另外名稱符合 NOISE_SPOT_EXTRA_RE、或 id 在 NOISE_SPOT_IDS（./noise-spots.ts）→ true。
  */
 export function isNoiseSpot(poi: Poi, stationName: string): boolean {
   if (poi.kind !== 'spot') return false;
   const name = poi.name.trim();
+  if (NOISE_SPOT_IDS.has(poi.id) || NOISE_SPOT_EXTRA_RE.test(name)) return true;
   return NOISE_SPOT_RE.test(name) || name === stationName || name === `${stationName}站` || name === `${stationName}車站`;
 }
 

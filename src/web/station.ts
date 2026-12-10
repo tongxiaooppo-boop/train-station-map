@@ -14,6 +14,8 @@ const GROUP_DESC: Record<PoiGroup, string> = {
   market: '菜市場、夜市',
 };
 const GROUPS: PoiGroup[] = ['spot', 'food', 'market'];
+/** R7-U9：數字加單位，長輩不用找下方說明。 */
+const GROUP_UNIT: Record<PoiGroup, string> = { spot: '處', food: '家', market: '處' };
 
 export function renderStation(el: HTMLElement, data: CoreData, stationId: string, go: Go): void {
   const st = stationById(data, stationId);
@@ -29,9 +31,11 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
       h('div', 'gc-text', undefined,
         h('div', 'gc-title', GROUP_LABEL[g]),
         h('div', 'gc-desc', GROUP_DESC[g])),
-      h('div', 'gc-count', String(counts[g])));
+      h('div', 'gc-right', undefined,
+        h('div', 'gc-count', undefined, document.createTextNode(String(counts[g])), h('span', 'gc-unit', GROUP_UNIT[g])),
+        h('div', 'gc-go', '查看 ›')));
     card.type = 'button';
-    card.setAttribute('aria-label', `${GROUP_LABEL[g]}，2 公里內 ${counts[g]} 筆`);
+    card.setAttribute('aria-label', `${GROUP_LABEL[g]}，2 公里內 ${counts[g]} ${GROUP_UNIT[g]}`);
     card.addEventListener('click', () => go({ kind: 'list', stationId, group: g, sub: 'all' }));
     return card;
   });
@@ -48,8 +52,8 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
   el.replaceChildren(
     stationHeader(data, stationId, go),
     h('main', 'body', undefined,
+      h('p', 'st-scope', `${st?.name ?? ''}車站附近 2 公里內（走路約 30 分鐘）`),
       h('div', 'cards', undefined, ...cards),
-      h('p', 'note', '筆數為車站 2 公里內（約步行 30 分鐘）'),
       nearby,
       train),
   );

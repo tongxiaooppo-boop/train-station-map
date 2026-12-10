@@ -235,11 +235,11 @@ async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearI
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
   const mapDiv = h('div', 'mini-map');
-  const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `2 km 內 ${inside} 筆，近到遠` : `最近的 ${items.length} 筆，近到遠`);
+  const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `離你 2 公里內有 ${inside} 處，從最近的開始` : `最近的 ${items.length} 處，從最近的開始`);
   const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, pos, entry, data)));
   if (items.length === 0) list.append(h('li', 'empty', '附近沒有這類地點'));
 
-  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, mapDiv, summary, ...notes, list));
+  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, summary, ...notes, mapDiv, list));
   buildMiniMap(mapDiv, pos, 'me', items, group);
 }
 
