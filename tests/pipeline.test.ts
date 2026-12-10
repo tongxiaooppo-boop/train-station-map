@@ -146,6 +146,7 @@ test('normalizeMarkets_略過none', () => {
 test('normalizeExtraMarkets_只留網站欄位', () => {
   const row = { id: 'extra:way/1', kind: 'market', name: '甲市場', lat: 25.1234567, lng: 121.5, source: 'OpenStreetMap', station: '甲', query: '甲' };
   expect(normalizeExtraMarkets([row])).toEqual([{ id: 'extra:way/1', kind: 'market', name: '甲市場', lat: 25.123457, lng: 121.5, source: 'OpenStreetMap（自行查證）' }]);
+  expect(normalizeExtraMarkets([{ ...row, id: 'extra:pin/1', source: '實地定位' }])[0].source).toBe('自行查證（地圖定位）');
   expect(() => normalizeExtraMarkets([{ ...row, id: 'way/1' }])).toThrow();
   expect(() => normalizeExtraMarkets([{ ...row, kind: 'spot' }])).toThrow();
 });

@@ -102,5 +102,197 @@
     "lat": 24.870263,
     "lng": 120.995476,
     "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/251906432",
+    "kind": "market",
+    "name": "中正公有市場",
+    "lat": 25.069129,
+    "lng": 121.658462,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/179486082",
+    "kind": "market",
+    "name": "南門市場",
+    "lat": 24.077267,
+    "lng": 120.540102,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/310500436",
+    "kind": "market",
+    "name": "三民公有第一市場",
+    "lat": 22.635491,
+    "lng": 120.292781,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/826023039",
+    "kind": "market",
+    "name": "民雄市場",
+    "lat": 23.556561,
+    "lng": 120.430547,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/264998198",
+    "kind": "market",
+    "name": "東市場",
+    "lat": 23.47897,
+    "lng": 120.454165,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/991526050",
+    "kind": "market",
+    "name": "後龍鎮第二市場",
+    "lat": 24.615794,
+    "lng": 120.789776,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:node/6319062176",
+    "kind": "market",
+    "name": "銅鑼第一公有零售市場",
+    "lat": 24.488558,
+    "lng": 120.788503,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/512647690",
+    "kind": "market",
+    "name": "新一點利黃昏市場",
+    "lat": 24.177009,
+    "lng": 120.697266,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/1370761932",
+    "kind": "market",
+    "name": "建國北黃昏市場",
+    "lat": 24.123365,
+    "lng": 120.653941,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:pin/3GGQ-CG",
+    "kind": "market",
+    "name": "民權市場",
+    "lat": 24.076062,
+    "lng": 120.538812,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/3GMW-F3",
+    "kind": "market",
+    "name": "民生市場",
+    "lat": 24.083687,
+    "lng": 120.545187,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/FMQJ-CV",
+    "kind": "market",
+    "name": "通霄光復路菜市場",
+    "lat": 24.488563,
+    "lng": 120.682188,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/RJ68-46",
+    "kind": "market",
+    "name": "二水綜合市場",
+    "lat": 23.810313,
+    "lng": 120.615562,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/C9HX-G9",
+    "kind": "market",
+    "name": "水上公有市場",
+    "lat": 23.428812,
+    "lng": 120.398437,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/MC59-9Q",
+    "kind": "market",
+    "name": "九曲堂公有市場",
+    "lat": 22.658437,
+    "lng": 120.419438,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/2JM3-73",
+    "kind": "market",
+    "name": "新城北埔市場",
+    "lat": 24.033187,
+    "lng": 121.602687,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/VR5F-HJ",
+    "kind": "market",
+    "name": "頭城鎮公有零售市場",
+    "lat": 24.858937,
+    "lng": 121.824062,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/HRCF-CP",
+    "kind": "market",
+    "name": "北苗公有零售市場",
+    "lat": 24.571063,
+    "lng": 120.824312,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/X8GJ-8X",
+    "kind": "market",
+    "name": "新三沅商場",
+    "lat": 24.975812,
+    "lng": 121.332437,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/RV83-F9",
+    "kind": "market",
+    "name": "水里鄉第一公有零售市場",
+    "lat": 23.816187,
+    "lng": 120.853437,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/FCFR-H4",
+    "kind": "market",
+    "name": "永和市場",
+    "lat": 23.473937,
+    "lng": 120.440313,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/V746-GV",
+    "kind": "market",
+    "name": "路竹民有市場",
+    "lat": 22.856312,
+    "lng": 120.262188,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/J9QR-57",
+    "kind": "market",
+    "name": "成功黃昏市場",
+    "lat": 22.637937,
+    "lng": 120.390687,
+    "source": "實地定位"
+  },
+  {
+    "id": "extra:pin/HG3Q-CR",
+    "kind": "market",
+    "name": "潮州中正市場",
+    "lat": 22.553563,
+    "lng": 120.539562,
+    "source": "實地定位"
   }
 ]
