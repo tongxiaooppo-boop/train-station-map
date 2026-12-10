@@ -8,7 +8,7 @@ import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
 import { NOISE_SPOT_RE } from './rank';
 import { buildMiniMap, disposeListMap, renderPoiCard } from './list';
-import { stationPicker } from './search';
+import { stationBrowser } from './search';
 import type { Go } from './ui';
 import { NEAR_ACTIONS, formatDistance, groupOfKind, nearListTitle, viewToHash } from './view';
 import type { PoiGroup } from './view';
@@ -135,7 +135,7 @@ export async function renderNear(el: HTMLElement, data: CoreData, go: Go): Promi
     homeBox.replaceChildren(
       h('h2', 'sec-title', '回家'),
       h('p', 'note', '先設定家裡的車站（只存在這支手機）'),
-      stationPicker(data, '輸入家裡的車站', (st) => {
+      stationBrowser(data, '輸入家裡的車站', (st) => {
         setHome(st.id);
         go({ kind: 'train', stationId: nearest.id, toId: st.id });
       }));
@@ -276,7 +276,7 @@ export async function renderGoHome(el: HTMLElement, data: CoreData, go: Go): Pro
   const showPicker = () => {
     el.replaceChildren(header(), h('main', 'body', undefined,
       h('p', 'note', '先設定家裡的車站（只存在這支手機）'),
-      stationPicker(data, '輸入家裡的車站', (st) => {
+      stationBrowser(data, '輸入家裡的車站', (st) => {
         setHome(st.id);
         if (st.id === nearest.id) retry();
         else toTrain(st.id);

@@ -1,6 +1,6 @@
 // 站卡排序與站名分線測試（框架 v2026-12-10h，D19）。實作者只准改 src/web/rank.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
-import { isNoiseSpot, kindsOf, rankStations, stationsByLine } from '../src/web/rank';
+import { isNoiseSpot, kindsOf, rankStations, stationsByLine, stationsInCounty } from '../src/web/rank';
 import type { NearbyIndex, Poi, RailLine, Station } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind'], name = id): Poi => ({ id, kind, name, lat: 0, lng: 0, source: 't' });
@@ -85,5 +85,18 @@ describe('stationsByLine', () => {
     const lines = [L('SH', '沙崙線', ['5']), L('EL', '東部幹線', ['2', '4']), L('WL', '西部幹線', ['1', '2', '3', '5'])];
     expect(stationsByLine(stations, lines, 'south')).toEqual([{ lineId: 'WL', lineName: '西部幹線', stationIds: ['5'] }]);
     expect(stationsByLine(stations, lines, 'north').map((g) => g.lineId)).toEqual(['WL', 'EL']);
+  });
+});
+
+describe('stationsInCounty', () => {
+  const stations = [S('1', '基隆', '基隆市'), S('2', '八堵', '基隆市'), S('3', '臺北', '臺北市'), S('4', '暖暖', '基隆市'), S('9', '三坑', '基隆市')];
+  const L = (id: string, name: string, ids: string[]): RailLine => ({ id, name, operator: 'TRA', color: '#000', stationIds: ids, paths: [] });
+  it('主線在前_里程順序_跨線只列一次_不在線上的排最後', () => {
+    const lines = [L('PX', '平溪線', ['2', '4']), L('WL', '西部幹線', ['1', '2', '3'])];
+    expect(stationsInCounty(stations, lines, '基隆市')).toEqual(['1', '2', '4', '9']);
+  });
+  it('台視同臺_沒有站回空陣列', () => {
+    expect(stationsInCounty(stations, [], '台北市')).toEqual(['3']);
+    expect(stationsInCounty(stations, [], '花蓮縣')).toEqual([]);
   });
 });

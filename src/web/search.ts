@@ -1,8 +1,11 @@
 // 搜尋框（介面見 ./ui.ts）：#top 的搜尋與車次頁的目的站選擇共用 stationPicker。
+import { REGIONS } from '../shared/regions';
+import type { RegionId } from '../shared/regions';
 import { searchStations } from '../shared/search';
 import type { Station } from '../shared/types';
 import type { CoreData } from './data';
 import { h } from './dom';
+import { stationsInCounty } from './rank';
 import type { Go } from './ui';
 import type { View } from './view';
 
@@ -48,4 +51,54 @@ export function renderTop(el: HTMLElement, data: CoreData, v: View, go: Go): voi
   nearBtn.type = 'button';
   nearBtn.addEventListener('click', () => go({ kind: 'near' }));
   el.replaceChildren(h('div', 'top-bar', undefined, back, picker, nearBtn));
+}
+
+/**
+ * 選站（長輩版）：上面打字搜尋，下面「北中南東 → 縣市 → 站名大按鈕」逐層點。
+ * 分區、縣市只在這個元件裡切換，不改網址。initialRegion 例如另一個欄位已選站的分區，省一次點按。
+ */
+export function stationBrowser(
+  data: CoreData,
+  placeholder: string,
+  onPick: (st: Station) => void,
+  initialRegion: RegionId = 'north',
+): HTMLElement {
+  let region: RegionId = initialRegion;
+  let county = '';
+  const byId = new Map(data.stations.map((s) => [s.id, s]));
+  const levels = h('div', 'sb-levels');
+  const draw = () => {
+    const seg = h('div', 'seg4', undefined, ...REGIONS.map((r) => {
+      const b = h('button', r.id === region ? 'seg-btn on' : 'seg-btn', r.name);
+      b.type = 'button';
+      b.addEventListener('click', () => { region = r.id; county = ''; draw(); });
+      return b;
+    }));
+    const counties = REGIONS.find((r) => r.id === region)!.counties
+      .filter((c) => stationsInCounty(data.stations, data.lines, c).length > 0);
+    const countyRow = h('div', 'sb-counties', undefined, ...counties.map((c) => {
+      const b = h('button', c === county ? 'chip-btn sb-county on' : 'chip-btn sb-county', c);
+      b.type = 'button';
+      b.addEventListener('click', () => { county = c; draw(); });
+      return b;
+    }));
+    const nodes: HTMLElement[] = [seg, h('p', 'sb-step', '點縣市：'), countyRow];
+    if (county) {
+      nodes.push(h('p', 'sb-step', '點站名：'));
+      nodes.push(h('div', 'st-grid', undefined, ...stationsInCounty(data.stations, data.lines, county).map((id) => {
+        const st = byId.get(id)!;
+        const b = h('button', 'st-btn', st.name);
+        b.type = 'button';
+        b.addEventListener('click', () => onPick(st));
+        return b;
+      })));
+      requestAnimationFrame(() => countyRow.nextElementSibling?.nextElementSibling?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    }
+    levels.replaceChildren(...nodes);
+  };
+  draw();
+  return h('div', 'station-browser', undefined,
+    stationPicker(data, placeholder, onPick),
+    h('p', 'sb-step', '或依地區找：'),
+    levels);
 }

@@ -69,46 +69,43 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
   if (ranked.length === 0) {
     body.append(h('p', 'note', '這一區目前沒有資料'));
   } else {
-    if (isMarket) {
-      const near = ranked.filter((r) => r.items[0].m <= 500).length;
-      body.append(h('div', 'summary', `${regionName} ${ranked.length} 站・走 500 公尺內就到的有 ${near} 站`));
-    } else {
-      body.append(h('div', 'summary', `${regionName} ${ranked.length} 站`));
-    }
+    const near = ranked.filter((r) => r.items[0].m <= 500).length;
+    body.append(h('div', 'summary', `${regionName} ${ranked.length} 站・走 500 公尺內就到的有 ${near} 站`));
     const list = h('ul', 'hub-list');
     for (const r of ranked) {
       const first = r.items[0];
-      let card: HTMLButtonElement;
+      // 兩個主題同一種卡：左邊站名與地點，右邊大字距離＋走路分鐘（300 m 內深色）
+      const walk = h('div', first.m < 300 ? 'hub-dist hub-dist-near' : 'hub-dist', undefined,
+        h('div', 'hub-dist-m', formatDistance(first.m)),
+        h('div', 'hub-dist-t', `走 ${estimateMinutes(first.m, 'walk')} 分鐘`));
+      let main: HTMLElement;
+      let target: View;
       if (isMarket) {
-        const walk = h('div', first.m < 300 ? 'hub-dist hub-dist-near' : 'hub-dist', undefined,
-          h('div', 'hub-dist-m', formatDistance(first.m)),
-          h('div', 'hub-dist-t', `走 ${estimateMinutes(first.m, 'walk')} 分鐘`));
-        card = button('hub-card', undefined,
-          () => go({ kind: 'list', stationId: r.stationId, group: 'market', sub: 'market' }),
-          h('div', 'hub-card-main', undefined,
-            h('div', 'hub-st', `${r.stationName}站`),
-            h('div', 'hub-line', `最近：${first.poi.name}`),
-            h('div', 'hub-line', `2 公里內 ${r.items.length} 個菜市場`)),
-          walk);
+        main = h('div', 'hub-card-main', undefined,
+          h('div', 'hub-st', `${r.stationName}站`),
+          h('div', 'hub-line', `最近：${first.poi.name}`),
+          h('div', 'hub-line', `2 公里內 ${r.items.length} 個菜市場`));
+        target = { kind: 'list', stationId: r.stationId, group: 'market', sub: 'market' };
       } else {
-        const chips = r.items.slice(0, 2).map((it) =>
-          h('span', it.poi.kind === 'nightmarket' ? 'hub-chip night' : 'hub-chip', `${formatDistance(it.m)} ${it.poi.name}`));
-        card = button('hub-card hub-card-col', undefined,
-          () => go({
-            kind: 'list', stationId: r.stationId,
-            group: filter === 'nightmarket' ? 'market' : 'spot',
-            sub: filter === 'nightmarket' ? 'nightmarket' : 'all',
-          }),
-          h('div', 'hub-card-top', undefined,
-            h('div', 'hub-st', `${r.stationName}站`),
-            h('div', 'hub-count', `2 公里內 ${r.items.length} 處`)),
-          h('div', 'hub-chips', undefined, ...chips));
+        const tag = (kind: string) => h('span', kind === 'nightmarket' ? 'hub-tag night' : 'hub-tag', kind === 'nightmarket' ? '夜市' : '景點');
+        const second = r.items[1];
+        main = h('div', 'hub-card-main', undefined,
+          h('div', 'hub-st', `${r.stationName}站`),
+          h('div', 'hub-line', undefined, tag(first.poi.kind), document.createTextNode(`最近：${first.poi.name}`)),
+          second ? h('div', 'hub-line', undefined, tag(second.poi.kind), document.createTextNode(`還有：${second.poi.name}`)) : null,
+          h('div', 'hub-line', `2 公里內 ${r.items.length} 處`));
+        target = {
+          kind: 'list', stationId: r.stationId,
+          group: filter === 'nightmarket' ? 'market' : 'spot',
+          sub: filter === 'nightmarket' ? 'nightmarket' : 'all',
+        };
       }
+      const card = button('hub-card', undefined, () => go(target), main, walk);
       list.append(h('li', undefined, undefined, card));
     }
     body.append(list);
   }
-  if (!isMarket) body.append(h('p', 'note', '車站本身、自行車道、租車行不算。距離為直線距離。'));
+  if (!isMarket) body.append(h('p', 'note', '車站本身、自行車道、租車行、道路不算。距離為直線距離。'));
 
   el.replaceChildren(
     simpleHeader(isMarket ? '菜市場' : '出站就逛', () => go({ kind: 'overview' })),

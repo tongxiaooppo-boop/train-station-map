@@ -5,6 +5,7 @@ import { directionsUrl, placeUrl } from '../shared/gmaps';
 import type { LatLng, NearbyEntry, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, stationById, stationHeader } from './dom';
+import { isNoiseSpot } from './rank';
 import { GROUP_LABEL } from './station';
 import type { Go } from './ui';
 import { entriesOf, formatDistance } from './view';
@@ -25,6 +26,12 @@ export function disposeListMap(): void {
   miniMap = null;
 }
 
+/** 地圖上大號碼只標最近幾筆，其餘畫小點（全部標會擠成一團）；一開始也只框住這幾筆。 */
+const NUMBERED_ON_MAP = 10;
+/** 一開始至少看到車站周邊這個半徑（公尺），避免最近幾筆都貼著車站時放太大。 */
+const MIN_VIEW_RADIUS_M = 600;
+const GROUP_COLOR: Record<PoiGroup, string> = { spot: '#4f6d8a', food: '#a8552e', market: '#5e7a3a' };
+
 function numberIcon(n: number, group: PoiGroup): L.DivIcon {
   const dot = h('div', `num-dot g-${group}`, String(n));
   return L.divIcon({ html: dot, className: 'num-icon', iconSize: [26, 26], iconAnchor: [13, 13] });
@@ -38,8 +45,7 @@ export function buildMiniMap(
   items: { poi: Poi; entry: NearbyEntry }[],
   group: PoiGroup,
 ): void {
-  const inside = items.filter((x) => !x.entry.outside).length;
-  const map = L.map(div, { zoomControl: false, attributionControl: false });
+  const map = L.map(div, { zoomControl: false, attributionControl: false, zoomSnap: 0.25 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
   L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution('© OpenStreetMap contributors').addTo(map);
   const centerIcon = L.divIcon({
@@ -55,11 +61,21 @@ export function buildMiniMap(
   // circle.getBounds() 需要地圖已有視角，第一次 fitBounds 前不能用；直接由座標算 2 km 圈外框。
   const circleBounds = L.latLng(center.lat, center.lng).toBounds(DEFAULT_RADIUS_M * 2);
   const points: L.LatLngTuple[] = [[center.lat, center.lng]];
+  // 先畫小點（第 11 筆以後），再畫大號碼，號碼才會蓋在上面
   items.forEach(({ poi }, i) => {
+    if (i < NUMBERED_ON_MAP) return;
+    L.circleMarker([poi.lat, poi.lng], {
+      radius: 5, color: '#fffdf9', weight: 1.5, fillColor: GROUP_COLOR[group], fillOpacity: 0.9, interactive: false,
+    }).addTo(map);
+  });
+  items.forEach(({ poi }, i) => {
+    if (i >= NUMBERED_ON_MAP) return;
     L.marker([poi.lat, poi.lng], { icon: numberIcon(i + 1, group), interactive: false }).addTo(map);
     points.push([poi.lat, poi.lng]);
   });
-  const bounds = inside > 0 || items.length === 0 ? circleBounds : L.latLngBounds(points);
+  // 一開始框住車站＋最近 10 筆（至少 600 m 範圍）；2 km 圈仍畫著，想看全部用手指縮小
+  const nearBounds = L.latLngBounds(points).extend(L.latLng(center.lat, center.lng).toBounds(MIN_VIEW_RADIUS_M * 2));
+  const bounds = items.length === 0 ? circleBounds : nearBounds;
   map.fitBounds(bounds, { padding: [16, 16] });
   miniMap = map;
   // 面板剛顯示時尺寸可能還沒定，下一個 frame 再校正一次。
@@ -116,7 +132,8 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
     }))
     : null;
 
-  const items = entriesOf(data.nearby[stationId] ?? [], data.pois, group, sub);
+  const items = entriesOf(data.nearby[stationId] ?? [], data.pois, group, sub)
+    .filter(({ poi }) => !isNoiseSpot(poi, st?.name ?? '')); // 車站本身、自行車道等不算景點（同出站就逛）
   const inside = items.filter((x) => !x.entry.outside).length;
   const mapDiv = h('div', 'mini-map');
 

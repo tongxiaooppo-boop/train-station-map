@@ -3,6 +3,7 @@ import { NEARBY_KEYWORDS, nearbySearchUrl } from '../shared/gmaps';
 import type { CoreData } from './data';
 import { h, link, stationById, stationHeader } from './dom';
 import type { Go } from './ui';
+import { isNoiseSpot } from './rank';
 import { countByGroup } from './view';
 import type { PoiGroup } from './view';
 
@@ -16,7 +17,12 @@ const GROUPS: PoiGroup[] = ['spot', 'food', 'market'];
 
 export function renderStation(el: HTMLElement, data: CoreData, stationId: string, go: Go): void {
   const st = stationById(data, stationId);
-  const counts = countByGroup(data.nearby[stationId] ?? [], data.pois);
+  // 車站本身、自行車道等雜訊景點不算（同清單頁、出站就逛）
+  const entries = (data.nearby[stationId] ?? []).filter((e) => {
+    const poi = data.pois.get(e.poiId);
+    return !poi || !isNoiseSpot(poi, st?.name ?? '');
+  });
+  const counts = countByGroup(entries, data.pois);
 
   const cards = GROUPS.map((g) => {
     const card = h('button', `group-card g-${g}`, undefined,

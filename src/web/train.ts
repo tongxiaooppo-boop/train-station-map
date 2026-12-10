@@ -1,11 +1,12 @@
 // 直達車查詢（介面見 ./ui.ts）。
+import { regionOfStation } from '../shared/regions';
 import { fareForClass } from '../shared/fare';
 import { formatMinutes, trainsBetween } from '../shared/timetable';
 import type { FareTable, Journey } from '../shared/types';
 import type { CoreData } from './data';
 import { loadFareTable, loadTimetable } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
-import { stationPicker } from './search';
+import { stationBrowser } from './search';
 import type { Go } from './ui';
 import { countdownText, dayLabel } from './view';
 import type { View } from './view';
@@ -58,34 +59,42 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go): void 
   const body = h('main', 'body train-start');
   el.replaceChildren(simpleHeader('查火車', () => go({ kind: 'overview' })), body);
 
-  function field(label: string, id: string, hint: string, onPick: (stId: string) => void): HTMLElement {
-    const wrap = h('div', 'ts-field');
-    const btn = h('button', 'ts-btn');
+  // 一次只開一個選站區，放在起訖框下方（全寬）；不自動聚焦輸入框，免得手機鍵盤蓋住按鈕
+  let open: 'from' | 'to' | null = from ? (to ? null : 'to') : 'from';
+
+  function field(which: 'from' | 'to', label: string, id: string, hint: string): HTMLElement {
+    const btn = h('button', open === which ? 'ts-btn ts-open' : 'ts-btn');
     btn.type = 'button';
     const name = id ? (stationById(data, id)?.name ?? '') : '';
     btn.append(h('span', 'ts-label', label), h('span', name ? 'ts-name' : 'ts-name empty', name || hint));
-    const slot = h('div', 'ts-slot');
     btn.addEventListener('click', () => {
-      if (slot.childElementCount > 0) {
-        slot.replaceChildren();
-        return;
-      }
-      slot.replaceChildren(stationPicker(data, '輸入站名，例：花蓮', (st) => onPick(st.id)));
-      slot.querySelector('input')?.focus();
+      open = open === which ? null : which;
+      draw();
     });
-    wrap.append(btn, slot);
-    return wrap;
+    return h('div', 'ts-field', undefined, btn);
   }
 
   function draw(): void {
     const fields = h('div', 'ts-fields', undefined,
-      field('從', from, '點此選出發站', (id) => { from = id; draw(); }),
-      field('到', to, '點此選目的站', (id) => { to = id; draw(); }));
+      field('from', '從', from, '點此選出發站'),
+      field('to', '到', to, '點此選目的站'));
     const swap = swapButton(() => {
       [from, to] = [to, from];
       draw();
     });
     const nodes: HTMLElement[] = [h('div', 'ts-box', undefined, fields, swap)];
+    if (open) {
+      const which = open;
+      const near = stationById(data, (which === 'from' ? to : from) || (which === 'from' ? from : to));
+      nodes.push(h('section', 'ts-slot', undefined,
+        h('h2', 'sec-title', which === 'from' ? '選出發站' : '選目的站'),
+        stationBrowser(data, '輸入站名，例：花蓮', (st) => {
+          if (which === 'from') from = st.id; else to = st.id;
+          open = which === 'from' && !to ? 'to' : null;
+          draw();
+          window.scrollTo({ top: 0 });
+        }, (near && regionOfStation(near)) || undefined)));
+    }
     if (from && to && from !== to) {
       const go2 = h('button', 'btn-primary', '查車次');
       go2.type = 'button';

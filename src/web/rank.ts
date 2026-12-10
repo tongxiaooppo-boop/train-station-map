@@ -6,10 +6,10 @@ import type { NearbyIndex, Poi, PoiKind, RailLine, Station } from '../shared/typ
 import type { StrollFilter } from './view';
 
 /**
- * 景點雜訊（D19）：觀光署景點裡把車站本身、自行車道、租車行、觀光巴士也列成景點，出站就逛不算這些。
+ * 景點雜訊（D19）：觀光署景點裡把車站本身、自行車道、租車行、觀光巴士、道路（環線）也列成景點，出站就逛不算這些。
  * 只對 kind 'spot' 生效。
  */
-export const NOISE_SPOT_RE = /車站|火車站|高鐵|站前|月台|自行車道|單車道|腳踏車道|租車|出租|雙層巴士/;
+export const NOISE_SPOT_RE = /車站|火車站|高鐵|站前|月台|自行車道|單車道|腳踏車道|租車|出租|雙層巴士|環線/;
 
 /**
  * 是不是雜訊景點：poi.kind 不是 'spot' 一律 false。
@@ -101,4 +101,28 @@ export function stationsByLine(stations: Station[], lines: RailLine[], region: R
     if (ids.length > 0) out.push({ lineId: line.id, lineName: line.name, stationIds: ids });
   }
   return out;
+}
+
+/**
+ * 依縣市選站（查火車、設定家裡車站用）：該縣市的站，順序同 stationsByLine（主線在前、里程順序、跨線站只列一次），
+ * 不在任何路線上的站排最後（依站號）。縣市比對「台」視同「臺」。
+ */
+export function stationsInCounty(stations: Station[], lines: RailLine[], county: string): string[] {
+  const norm = (c?: string) => c?.replace(/台/g, '臺');
+  const target = norm(county);
+  const inCounty = new Map(stations.filter((s) => norm(s.county) === target).map((s) => [s.id, s]));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const ordered = lines.map((line, i) => ({ line, i }))
+    .sort((a, b) => b.line.stationIds.length - a.line.stationIds.length || a.i - b.i)
+    .map((x) => x.line);
+  for (const line of ordered) {
+    for (const id of line.stationIds) {
+      if (!inCounty.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  const rest = [...inCounty.keys()].filter((id) => !seen.has(id)).sort();
+  return [...out, ...rest];
 }

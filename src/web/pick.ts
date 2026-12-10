@@ -64,9 +64,18 @@ export function renderPick(el: HTMLElement, data: CoreData, v: Extract<View, { k
     return b;
   }));
 
+  const mapSec = h('section', 'sec', undefined, mapHead, wrap);
+  // 搜尋框右邊：地圖按鈕，直接捲到下方「在地圖上找」
+  const toMap = h('button', 'pick-to-map');
+  toMap.type = 'button';
+  toMap.setAttribute('aria-label', '看地圖');
+  toMap.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>'; // 固定字串
+  toMap.addEventListener('click', () => mapSec.scrollIntoView({ block: 'start' }));
+  const searchRow = h('div', 'pick-search', undefined, picker, toMap);
+
   const body = h('div', 'body', undefined,
-    picker, seg, ...groups,
-    h('section', 'sec', undefined, mapHead, wrap),
+    searchRow, seg, ...groups,
+    mapSec,
     h('p', 'note', '小地圖不能拖，避免捲頁面時卡住；要拖曳縮放請按「放大地圖」。'));
   el.replaceChildren(simpleHeader('選車站', () => go({ kind: 'overview' })), body);
 
