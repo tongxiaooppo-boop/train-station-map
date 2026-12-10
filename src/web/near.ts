@@ -6,7 +6,7 @@ import { nearbyFor, nearestStations } from '../shared/nearby';
 import type { LatLng, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
-import { NOISE_SPOT_RE } from './rank';
+import { isNoiseSpot } from './rank';
 import { buildMiniMap, disposeListMap, renderPoiCard } from './list';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
@@ -183,7 +183,7 @@ export function renderNearList(
     title: nearListTitle(group, sub),
     group,
     back: () => go({ kind: 'near' }),
-    pick: (p) => groupOfKind(p.kind) === group && (group !== 'market' || sub === 'all' || p.kind === sub),
+    pick: (p) => groupOfKind(p.kind) === group && (group !== 'market' || sub === 'all' || p.kind === sub) && !isNoiseSpot(p, ''),
   });
 }
 
@@ -193,7 +193,7 @@ export function renderNearStroll(el: HTMLElement, data: CoreData, go: Go): Promi
     title: '附近的景點、夜市',
     group: 'spot',
     back: () => go({ kind: 'overview' }),
-    pick: (p) => p.kind === 'nightmarket' || (p.kind === 'spot' && !NOISE_SPOT_RE.test(p.name)),
+    pick: (p) => p.kind === 'nightmarket' || (p.kind === 'spot' && !isNoiseSpot(p, '')), // 同出站就逛：含 R6 名單
   });
 }
 

@@ -45,6 +45,7 @@ export function buildMiniMap(
   items: { poi: Poi; entry: NearbyEntry }[],
   group: PoiGroup,
 ): void {
+  disposeListMap(); // 同一頁重畫（重試、同網址再進）時，舊的 Leaflet 實例先釋放
   const map = L.map(div, { zoomControl: false, attributionControl: false, zoomSnap: 0.25 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
   L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution('© OpenStreetMap contributors').addTo(map);

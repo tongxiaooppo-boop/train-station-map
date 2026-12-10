@@ -213,7 +213,7 @@ export declare function renderHub(el: HTMLElement, data: CoreData, v: Extract<Vi
 // ---- near.ts 追加（第 2 輪）----
 /** 我附近首頁：NEAR_ACTIONS 只剩「吃東西」，改成橫跨整列的一張大方塊；其餘不變。 */
 /**
- * 我附近的景點＋夜市：同 renderNearList，候選＝kind 為 spot（且不是 NOISE_SPOT_RE 雜訊）或 nightmarket；
+ * 我附近的景點＋夜市：同 renderNearList，候選＝kind 為 spot（且不是 isNoiseSpot 雜訊）或 nightmarket；
  * 標題「附近的景點、夜市」、sub「離你 2 公里內」、返回 → overview；小地圖 group 用 'spot'。
  */
 export declare function renderNearStroll(el: HTMLElement, data: CoreData, go: Go): Promise<void>;

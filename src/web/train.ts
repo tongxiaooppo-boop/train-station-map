@@ -10,7 +10,7 @@ import { h, link, simpleHeader, stationById } from './dom';
 import { getHome, getPosition, setHome } from './near';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
-import { countdownText, dayLabel } from './view';
+import { countdownText, dayLabel, viewToHash } from './view';
 import type { View } from './view';
 
 export const LAST_ROUTE_KEY = 'train.lastRoute' as const;
@@ -27,7 +27,7 @@ function readLastRoute(data: CoreData): { from: string; to: string } | null {
     if (!raw) return null;
     const o = JSON.parse(raw) as { from?: unknown; to?: unknown };
     if (typeof o.from !== 'string' || typeof o.to !== 'string') return null;
-    if (!stationById(data, o.from) || !stationById(data, o.to)) return null;
+    if (!stationById(data, o.from) || (o.to !== '' && !stationById(data, o.to))) return null; // to 可為空：只帶出發站
     return { from: o.from, to: o.to };
   } catch {
     return null;
@@ -172,8 +172,14 @@ export async function renderTrain(
   const body = h('main', 'body', undefined, results);
   el.replaceChildren(header, body);
 
-  if (!toId || !to) {
-    results.append(h('p', 'note', toId ? '找不到這個目的站' : '先選目的站，再看直達車次與票價'));
+  if (!toId) {
+    // 從車站頁、清單頁按「查車次」：以這站為出發站，直接進查火車選目的站（不留這一頁的歷史）
+    saveLastRoute(stationId, '');
+    location.replace(viewToHash({ kind: 'trainStart' }));
+    return;
+  }
+  if (!to) {
+    results.append(h('p', 'note', '找不到這個目的站'));
     const back = h('button', 'btn-primary', '選起訖站');
     back.type = 'button';
     back.addEventListener('click', () => go({ kind: 'trainStart' }));
