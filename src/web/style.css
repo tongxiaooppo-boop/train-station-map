@@ -250,3 +250,13 @@ html.big .hc-icon svg { width: 40px; height: 40px; }
 .st-btn.st-major { background: #f7dba6; border: 2px solid #d9a441; }
 .ts-quick-row { display: flex; gap: 10px; }
 .ts-quick { flex: 1; min-width: 0; padding: 0 8px; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 桌面也只有手機版（使用者 2026-12-10：桌面與手機要一樣）：所有畫面限制在手機寬度、置中，兩側留底色。 */
+:root { --app-w: 430px; }
+#map, #top, .page { max-width: var(--app-w); margin-inline: auto; }
+html.big #page { max-width: calc(var(--app-w) / 1.15); } /* zoom 1.15 後實際寬度仍是 --app-w */
+.region-box { max-width: calc(var(--app-w) - 24px); margin-inline: auto; }
+@media (min-width: 431px) {
+  html, body { background: #e6ddd0; }
+  #map, .page { box-shadow: 0 0 0 1px var(--line), 0 0 32px rgba(43, 37, 32, 0.12); }
+}
