@@ -11,6 +11,7 @@ import { renderHub } from './hub';
 import { renderGoHome, renderNear, renderNearList, renderNearStroll } from './near';
 import { disposePickMap, renderPick } from './pick';
 import { applyBig } from './prefs';
+import { mountDeskFrame } from './desk';
 import { renderStation } from './station';
 import { renderTrain, renderTrainStart } from './train';
 import type { Go } from './ui';
@@ -87,4 +88,5 @@ async function start(): Promise<void> {
   render();
 }
 
-void start();
+// 桌面：只放手機框（iframe 內再跑一次本程式，帶 ?app=1），外層不啟動 App
+if (!mountDeskFrame()) void start();

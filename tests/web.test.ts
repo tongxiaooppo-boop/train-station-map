@@ -212,3 +212,20 @@ describe('D20 吃東西', () => {
     expect(NEAR_ACTIONS[0].desc).toBe('傳統小吃、名店、觀光署推薦');
   });
 });
+
+import { frameSrc, shouldFrame } from '../src/web/desk';
+describe('桌面模擬手機（desk）', () => {
+  it('桌面寬螢幕有滑鼠才套框', () => {
+    expect(shouldFrame({ isTop: true, search: '', finePointer: true, width: 1280 })).toBe(true);
+    expect(shouldFrame({ isTop: true, search: '', finePointer: false, width: 1280 })).toBe(false); // 平板、手機
+    expect(shouldFrame({ isTop: true, search: '', finePointer: true, width: 600 })).toBe(false);
+  });
+  it('框裡（或 ?app）不再套框，避免無限巢狀', () => {
+    expect(shouldFrame({ isTop: false, search: '', finePointer: true, width: 1280 })).toBe(false);
+    expect(shouldFrame({ isTop: true, search: '?app=1', finePointer: true, width: 1280 })).toBe(false);
+  });
+  it('框內網址保留 query 與 hash', () => {
+    expect(frameSrc('/train-station-map/', '', '#/st/1000')).toBe('/train-station-map/?app=1#/st/1000');
+    expect(frameSrc('/', '?x=2', '')).toBe('/?x=2&app=1');
+  });
+});
