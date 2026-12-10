@@ -1,7 +1,7 @@
 // 框架測試（v2026-12-10b）。實作者只准改 src/shared/*.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
 import { estimateMinutes, haversineMeters } from '../src/shared/geo';
-import { directionsUrl, nearbySearchUrl, placeUrl } from '../src/shared/gmaps';
+import { directionsUrl, nearMeSearchUrl, nearbySearchUrl, placeUrl } from '../src/shared/gmaps';
 import { buildNearbyIndex, nearbyFor, nearestStations } from '../src/shared/nearby';
 import { fareForClass, lookupFare } from '../src/shared/fare';
 import { formatMinutes, parseHHMM, trainsBetween } from '../src/shared/timetable';
@@ -57,6 +57,19 @@ describe('gmaps', () => {
     expect(directionsUrl({ lat: 25.0478, lng: 121.517 }, { lat: 25.0372, lng: 121.4999 }, 'walking')).toBe(
       'https://www.google.com/maps/dir/?api=1&origin=25.047800%2C121.517000&destination=25.037200%2C121.499900&travelmode=walking',
     );
+  });
+  it('placeUrl_名店用q', () => {
+    expect(placeUrl({ name: '阿婆麵', lat: 25, lng: 121, q: '阿婆麵 臺南市中西區民族路 1 號' })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('阿婆麵 臺南市中西區民族路 1 號'),
+    );
+  });
+  it('directionsUrl_名店目的地用q', () => {
+    expect(directionsUrl({ lat: 25, lng: 121 }, { lat: 25.1, lng: 121.1, q: '阿婆麵 臺南市' }, 'walking')).toBe(
+      'https://www.google.com/maps/dir/?api=1&origin=25.000000%2C121.000000&destination=' + encodeURIComponent('阿婆麵 臺南市') + '&travelmode=walking',
+    );
+  });
+  it('nearMeSearchUrl_只帶關鍵字', () => {
+    expect(nearMeSearchUrl('小吃')).toBe('https://www.google.com/maps/search/?api=1&query=%E5%B0%8F%E5%90%83');
   });
 });
 

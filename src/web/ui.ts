@@ -36,6 +36,7 @@ export declare function applyViewToMap(map: LeafletMap, data: CoreData, v: View,
  *  D17：region 畫面在搜尋框右邊加 btn-small「附近」（高 48px）→ go({ kind: 'near' })；overview 不加（已有 near-btn）。 */
 export declare function renderTop(el: HTMLElement, data: CoreData, v: View, go: Go): void;
 
+// D20（2026-12-11）：「餐飲」改名「吃東西」（傳統小吃＋觀光署＋名店），清單次篩選、看更多、0 家畫面見 collab/to-sonnet-d20-2.md 與 docs/DECISIONS.md D20；下方舊文字以 D20 為準。
 // ---- station.ts（設計稿 C：車站首頁）----
 /**
  * 標頭：返回鍵、站名（大字）、副標「{分區名}・{第一條路線名}」。

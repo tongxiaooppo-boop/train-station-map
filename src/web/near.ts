@@ -1,17 +1,17 @@
 // 我附近（D17，介面與規則見 ./ui.ts 的 near.ts 段）。
 // 隱私：位置只存在這裡的模組變數（記憶體），不寫網址、localStorage，也不送出；localStorage 只存家裡的車站 id。
 import { DEFAULT_RADIUS_M, estimateMinutes } from '../shared/geo';
-import { directionsUrl } from '../shared/gmaps';
+import { directionsUrl, nearMeSearchUrl } from '../shared/gmaps';
 import { nearbyFor, nearestStations } from '../shared/nearby';
 import type { LatLng, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
 import { isNoiseSpot } from './rank';
-import { buildMiniMap, disposeListMap, renderPoiCard } from './list';
+import { buildMiniMap, disposeListMap, foodCredit, foodEmpty, foodPaging, foodSubRow, renderPoiCard } from './list';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
-import { NEAR_ACTIONS, formatDistance, groupOfKind, nearListTitle, viewToHash } from './view';
-import type { PoiGroup } from './view';
+import { FOOD_PAGE_SIZE, NEAR_ACTIONS, formatDistance, nearListTitle, poiInGroup, viewToHash } from './view';
+import type { FoodSub, PoiGroup } from './view';
 import type { View } from './view';
 
 export const HOME_KEY = 'train.homeStationId' as const;
@@ -183,7 +183,8 @@ export function renderNearList(
     title: nearListTitle(group, sub),
     group,
     back: () => go({ kind: 'near' }),
-    pick: (p) => groupOfKind(p.kind) === group && (group !== 'market' || sub === 'all' || p.kind === sub) && !isNoiseSpot(p, ''),
+    foodSub: group === 'food' ? (sub as FoodSub) : undefined,
+    pick: (p) => poiInGroup(p, group, sub) && !isNoiseSpot(p, ''),
   });
 }
 
@@ -201,6 +202,8 @@ interface NearItemsOpts {
   title: string;
   group: PoiGroup;
   back: () => void;
+  /** food 組才有：目前的次篩選（顯示次篩選列、看更多、出處行）。 */
+  foodSub?: FoodSub;
   pick: (p: Poi) => boolean;
 }
 
@@ -223,7 +226,7 @@ async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearI
   if (location.hash !== hash) return;
 
   const candidates = [...data.pois.values()].filter(o.pick);
-  const entries = nearbyFor(pos, candidates, { radiusM: DEFAULT_RADIUS_M, fallbackN: 5 });
+  const entries = nearbyFor(pos, candidates, { radiusM: DEFAULT_RADIUS_M, fallbackN: group === 'food' ? 0 : 5 });
   const items = entries.flatMap((entry) => {
     const poi = data.pois.get(entry.poiId);
     return poi ? [{ poi, entry }] : [];
@@ -231,16 +234,33 @@ async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearI
   const inside = items.filter((x) => !x.entry.outside).length;
 
   const notes: HTMLElement[] = [];
-  if (group === 'food') notes.push(h('p', 'note', '觀光署推薦，各縣市收錄數量不一；熱門店請用車站首頁的 Google 按鈕'));
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
   const mapDiv = h('div', 'mini-map');
   const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `離你 2 公里內有 ${inside} 處，從最近的開始` : `最近的 ${items.length} 處，從最近的開始`);
-  const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, pos, entry, data)));
-  if (items.length === 0) list.append(h('li', 'empty', '附近沒有這類地點'));
+  let list: HTMLElement;
+  const tail: HTMLElement[] = [];
+  let shownItems = items;
+  let subRow: HTMLElement | null = null;
+  if (o.foodSub !== undefined) {
+    const fs = o.foodSub;
+    subRow = foodSubRow(fs, (s) => go({ kind: 'nearList', group: 'food', sub: s }));
+    list = h('ul', 'poi-list');
+    if (items.length === 0) list.append(foodEmpty(fs, nearMeSearchUrl('小吃')));
+    else {
+      shownItems = items.slice(0, FOOD_PAGE_SIZE);
+      const more = foodPaging(list, items, (n, entry) => renderPoiCard(n, pos, entry, data),
+        (shown) => buildMiniMap(mapDiv, pos, 'me', shown, group));
+      if (more) tail.push(more);
+    }
+    tail.push(foodCredit());
+  } else {
+    list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, pos, entry, data)));
+    if (items.length === 0) list.append(h('li', 'empty', '附近沒有這類地點'));
+  }
 
-  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, summary, ...notes, mapDiv, list));
-  buildMiniMap(mapDiv, pos, 'me', items, group);
+  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, subRow, summary, ...notes, mapDiv, list, ...tail));
+  buildMiniMap(mapDiv, pos, 'me', shownItems, group);
 }
 
 /** 回家：定位 → 最近站 → 家的車次；沒設家先設定。 */

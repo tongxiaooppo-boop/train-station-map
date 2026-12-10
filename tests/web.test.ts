@@ -1,6 +1,6 @@
-// 畫面純函式測試（框架 v2026-12-10h）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
+// 畫面純函式測試（框架 v2026-12-11a，D20 段在最後）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
-import { NEAR_ACTIONS, countByGroup, countdownText, dayLabel, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
+import { FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, poiInGroup, countdownText, dayLabel, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -143,5 +143,72 @@ describe('D19 新畫面', () => {
     expect(dayLabel('2026-12-11', '2026-12-10')).toBe('明天');
     expect(dayLabel('2026-12-13', '2026-12-10')).toBe('12/13（週日）');
     expect(dayLabel('2027-01-01', '2026-12-31')).toBe('明天');
+  });
+});
+
+describe('D20 吃東西', () => {
+  const F = new Map<string, Poi>([
+    ['f1', P('f1', 'food')],
+    ['k1', P('k1', 'snack')],
+    ['k2', { ...P('k2', 'snack'), awards: ['500碗', '必比登'] }],
+    ['f2', { ...P('f2', 'food'), awards: ['500盤'] }],
+    ['s1', P('s1', 'spot')],
+  ]);
+  const FE: NearbyEntry[] = [{ poiId: 'k1', m: 100 }, { poiId: 'f2', m: 200 }, { poiId: 's1', m: 250 }, { poiId: 'k2', m: 300 }, { poiId: 'f1', m: 400 }];
+  it('groupOfKind_snack', () => {
+    expect(groupOfKind('snack')).toBe('food');
+  });
+  it('entriesOf_吃東西次篩選', () => {
+    expect(entriesOf(FE, F, 'food').map((x) => x.poi.id)).toEqual(['k1', 'f2', 'k2', 'f1']);
+    expect(entriesOf(FE, F, 'food', 'snack').map((x) => x.poi.id)).toEqual(['k1', 'k2']);
+    expect(entriesOf(FE, F, 'food', 'tourism').map((x) => x.poi.id)).toEqual(['f2', 'f1']);
+    expect(entriesOf(FE, F, 'food', 'famous').map((x) => x.poi.id)).toEqual(['f2', 'k2']);
+  });
+  it('poiInGroup', () => {
+    expect(poiInGroup(F.get('k2')!, 'food', 'famous')).toBe(true);
+    expect(poiInGroup(F.get('k1')!, 'food', 'famous')).toBe(false);
+    expect(poiInGroup(F.get('f1')!, 'food', 'tourism')).toBe(true);
+    expect(poiInGroup(F.get('f1')!, 'food', 'snack')).toBe(false);
+    expect(poiInGroup(F.get('k1')!, 'food')).toBe(true);
+    expect(poiInGroup(F.get('s1')!, 'food')).toBe(false);
+    expect(poiInGroup(F.get('s1')!, 'spot', 'nightmarket')).toBe(true);
+    expect(poiInGroup(P('n', 'nightmarket'), 'market', 'market')).toBe(false);
+  });
+  it('countByGroup_小吃算吃東西', () => {
+    expect(countByGroup(FE, F)).toEqual({ spot: 1, food: 4, market: 0 });
+  });
+  it('hash_吃東西次篩選', () => {
+    expect(viewToHash({ kind: 'list', stationId: '1000', group: 'food', sub: 'famous' })).toBe('#/s/1000/food/famous');
+    expect(viewToHash({ kind: 'list', stationId: '1000', group: 'food', sub: 'all' })).toBe('#/s/1000/food');
+    expect(viewToHash({ kind: 'nearList', group: 'food', sub: 'snack' })).toBe('#/near/food/snack');
+    for (const h of ['#/s/1000/food/snack', '#/s/1000/food/tourism', '#/s/1000/food/famous', '#/near/food/famous']) {
+      expect(viewToHash(hashToView(h))).toBe(h);
+    }
+    expect(hashToView('#/s/1000/food/all')).toEqual({ kind: 'list', stationId: '1000', group: 'food', sub: 'all' });
+    expect(hashToView('#/s/1000/food/market')).toEqual({ kind: 'overview' });
+    expect(hashToView('#/s/1000/market/famous')).toEqual({ kind: 'overview' });
+    expect(hashToView('#/near/food/xx')).toEqual({ kind: 'overview' });
+  });
+  it('parentView_吃東西', () => {
+    const regionOf = () => null;
+    expect(parentView({ kind: 'nearList', group: 'food', sub: 'famous' }, regionOf)).toEqual({ kind: 'near' });
+    expect(parentView({ kind: 'list', stationId: '1000', group: 'food', sub: 'famous' }, regionOf)).toEqual({ kind: 'station', stationId: '1000' });
+  });
+  it('nearListTitle_吃東西', () => {
+    expect(nearListTitle('food', 'all')).toBe('吃東西');
+    expect(nearListTitle('food', 'snack')).toBe('附近的傳統小吃');
+    expect(nearListTitle('food', 'tourism')).toBe('附近的觀光署推薦餐廳');
+    expect(nearListTitle('food', 'famous')).toBe('附近的名店');
+  });
+  it('foodTag', () => {
+    expect(foodTag(F.get('k2')!)).toBe('名店認證・500碗、必比登');
+    expect(foodTag(F.get('f2')!)).toBe('名店認證・500盤');
+    expect(foodTag(F.get('f1')!)).toBe('觀光署推薦');
+    expect(foodTag(F.get('k1')!)).toBeNull();
+    expect(foodTag(F.get('s1')!)).toBeNull();
+  });
+  it('常數', () => {
+    expect(FOOD_PAGE_SIZE).toBe(30);
+    expect(NEAR_ACTIONS[0].desc).toBe('傳統小吃、名店、觀光署推薦');
   });
 });

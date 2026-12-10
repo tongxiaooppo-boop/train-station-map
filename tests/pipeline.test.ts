@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
+  FAMOUS_SOURCE, FOOD_MERGE_M, GROUP_FALLBACK_N, SNACK_SOURCE, applyFamous, applyFoodOverrides, dedupeFoods, foodNameKey, normalizeOsmSnacks,
   buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
@@ -174,4 +175,99 @@ test('markMajorStations_自強停靠達門檻才算大站', () => {
   // 縣市政府所在站、山海交會站不看班次
   expect(markMajorStations([{ ...st('X'), name: '竹北' }, { ...st('Y'), name: '竹南' }], undefined)[0].major).toBe(true);
   expect(markMajorStations([{ ...st('Y'), name: '竹南' }], undefined)[0].major).toBe(true);
+});
+
+// ---- D20 傳統小吃＋名店認證（框架 v2026-12-11a；實作者不准改以下測試）----
+const poi = (id: string, kind: Poi['kind'], name: string, lat: number, lng: number, extra: Partial<Poi> = {}): Poi =>
+  ({ id, kind, name, lat, lng, source: 't', ...extra });
+// 緯度 0.001 度約 111 m
+test('foodNameKey_括號空白結尾', () => {
+  expect(foodNameKey('阿婆麵（總店）')).toBe('阿婆麵');
+  expect(foodNameKey('阿婆 麵(民族店)')).toBe('阿婆麵');
+  expect(foodNameKey('阿婆麵總店')).toBe('阿婆麵');
+  expect(foodNameKey('阿婆小吃店')).toBe('阿婆');
+  expect(foodNameKey('阿B小吃')).toBe('阿b');
+  expect(foodNameKey('麵店')).toBe('麵店'); // 去掉後只剩 1 字就不去
+  expect(foodNameKey('阿婆麵店')).toBe('阿婆麵');
+});
+
+test('normalizeOsmSnacks_格式與前綴', () => {
+  const raw = { fetchedAt: '2026-12-10T00:00:00.000Z', items: [{ id: 'n12', name: '阿婆麵', lat: 23.1234567, lng: 120.1, extra: 1 }, { id: 'w3', name: '肉圓', lat: 23, lng: 120 }] };
+  expect(normalizeOsmSnacks(raw)).toEqual([
+    { id: 'osm:n12', kind: 'snack', name: '阿婆麵', lat: 23.123457, lng: 120.1, source: SNACK_SOURCE },
+    { id: 'osm:w3', kind: 'snack', name: '肉圓', lat: 23, lng: 120, source: SNACK_SOURCE },
+  ]);
+  expect(() => normalizeOsmSnacks({ items: [{ id: 'x1', name: 'a', lat: 1, lng: 1 }] })).toThrow();
+  expect(() => normalizeOsmSnacks({ items: [{ id: 'n1', name: '', lat: 1, lng: 1 }] })).toThrow();
+  expect(() => normalizeOsmSnacks([])).toThrow();
+});
+
+test('applyFamous_配OSM_同名就近_新增', () => {
+  const base = [
+    poi('osm:n1', 'snack', '甲麵', 23, 120),
+    poi('food:F', 'food', '乙飯（本店）', 23.001, 120), // 約 111 m
+    poi('osm:n9', 'snack', '丙粿', 23.01, 120), // 約 1.1 km，太遠
+  ];
+  const famous = [
+    { id: 'fam:甲:區', name: '甲麵店', lat: 23.0005, lng: 120, osm: 'n1', addr: '某市某路 1 號', awards: { '500碗': ['2024(1)'], 其他: [] }, station: '1', m: 5, loc: 'osm' },
+    { id: 'fam:乙:區', name: '乙飯', lat: 23, lng: 120, awards: { 必比登: ['2025'], '500盤': ['2025(1)'] } },
+    { id: 'fam:丙:區', name: '丙粿', lat: 23, lng: 120, addr: '某路 3 號', awards: { '500甜': ['2023(2)'] } },
+  ];
+  const out = applyFamous(base, famous);
+  expect(out).toHaveLength(4);
+  expect(out[0]).toEqual({ ...base[0], awards: ['500碗'], q: '甲麵店 某市某路 1 號' });
+  expect(out[1]).toEqual({ ...base[1], awards: ['500盤', '必比登'] }); // 沒 addr 不設 q
+  expect(out[2]).toBe(base[2]);
+  expect(out[3]).toEqual({ id: 'fam:丙:區', kind: 'snack', name: '丙粿', lat: 23, lng: 120, source: FAMOUS_SOURCE, awards: ['500甜'], q: '丙粿 某路 3 號' });
+  expect(base[0].awards).toBeUndefined(); // 不改輸入
+  expect(() => applyFamous(base, [{ id: 'x', name: 'a', lat: 1, lng: 1, awards: { '500碗': [] } }])).toThrow();
+  expect(() => applyFamous(base, [{ id: 'fam:a', name: 'a', lat: 1, lng: 1, awards: { 其他: [] } }])).toThrow();
+});
+
+test('applyFamous_多列套同一點聯集且q先到先得', () => {
+  const base = [poi('osm:n1', 'snack', '甲', 23, 120)];
+  const out = applyFamous(base, [
+    { id: 'fam:1', name: '甲', lat: 23, lng: 120, osm: 'n1', addr: 'A', awards: { 必比登: [] } },
+    { id: 'fam:2', name: '甲', lat: 23, lng: 120, osm: 'n1', addr: 'B', awards: { '500碗': [], 必比登: [] } },
+  ]);
+  expect(out).toEqual([{ ...base[0], awards: ['500碗', '必比登'], q: '甲 A' }]);
+});
+
+test('dedupeFoods_小吃併入觀光署', () => {
+  const pois = [
+    poi('food:F', 'food', '乙飯', 23, 120),
+    poi('osm:n2', 'snack', '乙飯 本店', 23.001, 120, { awards: ['500碗'], q: '乙飯 某路' }), // 同鍵、約 111 m → 併入
+    poi('osm:n3', 'snack', '乙飯', 23.002, 120), // 約 222 m → 保留
+    poi('osm:n4', 'snack', '丁麵', 23, 120), // 不同名 → 保留
+    poi('s1', 'spot', '乙飯', 23, 120), // 不是 snack → 不動
+  ];
+  const out = dedupeFoods(pois);
+  expect(out.map((p) => p.id)).toEqual(['food:F', 'osm:n3', 'osm:n4', 's1']);
+  expect(out[0]).toEqual({ ...pois[0], awards: ['500碗'], q: '乙飯 某路' });
+  expect(pois[0].awards).toBeUndefined();
+  expect(FOOD_MERGE_M).toBe(150);
+});
+
+test('applyFoodOverrides_排除與警告', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const pois = [poi('osm:n1', 'snack', 'a', 0, 0), poi('osm:n2', 'snack', 'b', 0, 0)];
+  expect(applyFoodOverrides(pois, { exclude: ['osm:n2', 'osm:n404'] }).map((p) => p.id)).toEqual(['osm:n1']);
+  expect(warn).toHaveBeenCalled();
+  expect(String(warn.mock.calls[0])).toContain('osm:n404');
+  warn.mockRestore();
+  expect(() => applyFoodOverrides(pois, { exclude: [1] })).toThrow();
+  expect(() => applyFoodOverrides(pois, null)).toThrow();
+});
+
+test('buildGroupedNearby_吃東西不補位', () => {
+  expect(GROUP_FALLBACK_N).toEqual({ spot: 3, food: 0, market: 3 });
+  const stations = [{ id: 'A', operator: 'TRA', name: 'A', lat: 23, lng: 120, lineIds: [] }] as Station[];
+  const pois = [
+    poi('osm:n1', 'snack', '遠的小吃', 23.1, 120), // 約 11 km
+    poi('food:F', 'food', '遠的餐廳', 23.2, 120),
+    poi('s1', 'spot', '遠的景點', 23.1, 120),
+    poi('osm:n2', 'snack', '近的小吃', 23.001, 120),
+  ];
+  expect(buildGroupedNearby(stations, pois).A.map((e) => e.poiId)).toEqual(['osm:n2', 's1']);
+  expect(buildGroupedNearby(stations, pois.slice(0, 3)).A).toEqual([{ poiId: 's1', m: 11119, outside: true }]);
 });

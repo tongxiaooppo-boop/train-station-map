@@ -1,21 +1,28 @@
 // 車站清單頁（設計稿 A，介面見 ./ui.ts）。
 import L from 'leaflet';
 import { estimateMinutes, DEFAULT_RADIUS_M } from '../shared/geo';
-import { directionsUrl, placeUrl } from '../shared/gmaps';
+import { directionsUrl, nearbySearchUrl, placeUrl } from '../shared/gmaps';
 import type { LatLng, NearbyEntry, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, stationById, stationHeader } from './dom';
 import { isNoiseSpot } from './rank';
 import { GROUP_LABEL } from './station';
 import type { Go } from './ui';
-import { entriesOf, formatDistance } from './view';
-import type { MarketSub, PoiGroup, View } from './view';
+import { FOOD_PAGE_SIZE, entriesOf, foodTag, formatDistance } from './view';
+import type { FoodSub, ListSub, MarketSub, PoiGroup, View } from './view';
 
 const GROUPS: PoiGroup[] = ['spot', 'food', 'market'];
 const SUBS: { sub: MarketSub; label: string }[] = [
   { sub: 'all', label: '全部' },
   { sub: 'market', label: '菜市場' },
   { sub: 'nightmarket', label: '夜市' },
+];
+
+const FOOD_SUBS: { sub: FoodSub; label: string }[] = [
+  { sub: 'all', label: '全部' },
+  { sub: 'snack', label: '傳統小吃' },
+  { sub: 'tourism', label: '觀光署推薦' },
+  { sub: 'famous', label: '名店' },
 ];
 
 let miniMap: L.Map | null = null;
@@ -94,12 +101,14 @@ export function renderPoiCard(
   if (!poi) return li;
   const dist = `${formatDistance(entry.m)}${entry.outside ? '（超過 2 公里）' : ''}・步行 ${estimateMinutes(entry.m, 'walk')} 分`;
   // R7-U1：兩顆有框大按鈕（熱區 >= 48px、間距 12px），避免長輩點錯
+  const tag = foodTag(poi);
   const links = h('div', 'poi-links', undefined, link('看地圖', placeUrl(poi), 'poi-btn'));
   if (origin) links.append(link('步行導航', directionsUrl(origin, poi, 'walking'), 'poi-btn poi-btn-go'));
   li.append(
     h('div', 'num-dot', String(n)),
     h('div', 'poi-main', undefined,
       h('div', 'poi-name', poi.name),
+      tag ? h('div', 'poi-tag' + (poi.awards ? ' famous' : ''), tag) : null,
       h('div', 'poi-dist', dist),
       poi.hours ? h('div', 'poi-hours', poi.hours) : null,
       links),
@@ -107,14 +116,77 @@ export function renderPoiCard(
   return li;
 }
 
-const UNIT_NAME: Record<PoiGroup, string> = { spot: '處景點', food: '家餐廳', market: '處市場' };
+const UNIT_NAME: Record<PoiGroup, string> = { spot: '處景點', food: '家店', market: '處市場' };
+const FOOD_UNIT: Record<FoodSub, string> = { all: '家店', snack: '家傳統小吃', tourism: '家觀光署推薦餐廳', famous: '家名店' };
 const SUB_NAME: Record<MarketSub, string> = { all: '處市場', market: '處菜市場', nightmarket: '處夜市' };
 
-/** 清單摘要（R7-U10）：「2 公里內有 102 處景點，從最近的開始」；全部超過 2 公里時「附近最近的 3 處景點，從最近的開始」。 */
-export function summaryText(group: PoiGroup, sub: MarketSub, inside: number, total: number): string {
-  const unit = group === 'market' ? SUB_NAME[sub] : UNIT_NAME[group];
-  if (inside > 0 || total === 0) return `2 公里內有 ${inside} ${unit}，從最近的開始`;
+/**
+ * 清單摘要（R7-U10）：「2 公里內有 102 處景點，從最近的開始」；全部超過 2 公里時「附近最近的 3 處景點，從最近的開始」。
+ * food 組單位依 sub：all '家店'、snack '家傳統小吃'、tourism '家觀光署推薦餐廳'、famous '家名店'（例「2 公里內有 85 家店，從最近的開始」）。
+ */
+export function summaryText(group: PoiGroup, sub: ListSub, inside: number, total: number): string {
+  const unit = group === 'market' ? SUB_NAME[sub as MarketSub]
+    : group === 'food' ? (FOOD_UNIT[sub as FoodSub] ?? FOOD_UNIT.all)
+      : UNIT_NAME[group];
+  if (total === 0) return `2 公里內沒有${unit.slice(1)}`; // 例「2 公里內沒有店」「2 公里內沒有名店」
+  if (inside > 0) return `2 公里內有 ${inside} ${unit}，從最近的開始`;
   return `最近的 ${total} ${unit}，從最近的開始`;
+}
+
+/** 吃東西次篩選一排（清單頁與我附近共用）：全部／傳統小吃／觀光署推薦／名店；4 顆排 2×2。 */
+export function foodSubRow(current: FoodSub, onPick: (s: FoodSub) => void): HTMLElement {
+  return h('div', 'subrow subrow-2', undefined, ...FOOD_SUBS.map(({ sub: s, label }) => {
+    const b = h('button', `sub-btn${s === current ? ' on' : ''}`, label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(s === current));
+    b.addEventListener('click', () => onPick(s));
+    return b;
+  }));
+}
+
+/**
+ * 吃東西清單分頁（清單頁與我附近共用）：先顯示前 FOOD_PAGE_SIZE 筆卡片到 list，
+ * 回傳「看更多（還有 N 家）」按鈕（沒有剩下就回 null）；每按一次多顯示一頁並呼叫 onShown（重畫小地圖）。
+ */
+export function foodPaging(
+  list: HTMLElement,
+  items: { poi: Poi; entry: NearbyEntry }[],
+  makeCard: (n: number, entry: NearbyEntry) => HTMLElement,
+  onShown: (shown: { poi: Poi; entry: NearbyEntry }[]) => void,
+): HTMLElement | null {
+  let shown = 0;
+  const wrap = h('div', 'more-wrap');
+  const show = () => {
+    const next = Math.min(shown + FOOD_PAGE_SIZE, items.length);
+    for (let i = shown; i < next; i++) list.append(makeCard(i + 1, items[i].entry));
+    shown = next;
+  };
+  show();
+  if (shown >= items.length) return null;
+  const btn = h('button', 'btn-primary more-btn', '');
+  btn.type = 'button';
+  const label = () => { btn.textContent = `看更多（還有 ${items.length - shown} 家）`; };
+  label();
+  btn.addEventListener('click', () => {
+    show();
+    if (shown >= items.length) btn.remove();
+    else label();
+    onShown(items.slice(0, shown));
+  });
+  wrap.append(btn);
+  return wrap;
+}
+/** 吃東西清單最下方出處行。 */
+export function foodCredit(): HTMLElement {
+  return h('p', 'note credit', '小吃資料 © OpenStreetMap 貢獻者（ODbL）；名店認證：500碗、500盤、500甜、米其林必比登推介得獎店');
+}
+
+/** 吃東西 0 筆時的空白項目：all → 附近尚未收錄傳統小吃＋ Google 按鈕；其他 sub → 這一類 2 公里內沒有。 */
+export function foodEmpty(sub: FoodSub, googleUrl: string): HTMLElement {
+  if (sub !== 'all') return h('li', 'empty', '這一類 2 公里內沒有');
+  return h('li', 'empty', undefined,
+    h('p', undefined, '附近尚未收錄傳統小吃'),
+    link('Google 找附近小吃', googleUrl, 'poi-btn'));
 }
 
 export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'list' }>, go: Go): void {
@@ -134,7 +206,9 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
     return b;
   }));
 
-  const subRow = group === 'market'
+  const subRow = group === 'food'
+    ? foodSubRow(sub as FoodSub, (s) => go({ kind: 'list', stationId, group, sub: s }))
+    : group === 'market'
     ? h('div', 'subrow', undefined, ...SUBS.map(({ sub: s, label }) => {
       const b = h('button', `sub-btn${s === sub ? ' on' : ''}`, label);
       b.type = 'button';
@@ -150,19 +224,34 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
   const mapDiv = h('div', 'mini-map');
 
   const notes: HTMLElement[] = [];
-  if (group === 'food') notes.push(h('p', 'note', '觀光署推薦，各縣市收錄數量不一；熱門店請用車站首頁的 Google 按鈕'));
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
   const summary = h('div', 'summary', summaryText(group, sub, inside, items.length));
-  const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, st, entry, data)));
-  if (items.length === 0) list.append(h('li', 'empty', '這個分類目前沒有資料'));
+  let list: HTMLElement;
+  let more: HTMLElement | null = null;
+  const tail: HTMLElement[] = [];
+  let shownItems = items;
+  if (group === 'food') {
+    list = h('ul', 'poi-list');
+    if (items.length === 0) list.append(foodEmpty(sub as FoodSub, nearbySearchUrl(st?.name ?? stationId, '小吃')));
+    else {
+      shownItems = items.slice(0, FOOD_PAGE_SIZE);
+      more = foodPaging(list, items, (n, entry) => renderPoiCard(n, st, entry, data),
+        (shown) => { if (st) buildMiniMap(mapDiv, st, 'station', shown, group); });
+    }
+    if (more) tail.push(more);
+    tail.push(foodCredit());
+  } else {
+    list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, st, entry, data)));
+    if (items.length === 0) list.append(h('li', 'empty', '這個分類目前沒有資料'));
+  }
 
   el.replaceChildren(
     stationHeader(data, stationId, go, { right: trainBtn }),
     // R7-U10：摘要放地圖上方，進頁就知道清單從最近的排起
-    h('main', `body g-${group}`, undefined, segment, subRow, summary, ...notes, mapDiv, list),
+    h('main', `body g-${group}`, undefined, segment, subRow, summary, ...notes, mapDiv, list, ...tail),
   );
 
   if (!st) return;
-  buildMiniMap(mapDiv, st, 'station', items, group);
+  buildMiniMap(mapDiv, st, 'station', shownItems, group);
 }

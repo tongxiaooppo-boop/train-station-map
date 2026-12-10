@@ -12,13 +12,15 @@ function encodeCoordinates({ lat, lng }: LatLng): string {
 /**
  * 在 Google Maps 開啟地點。
  * 有 placeId：https://www.google.com/maps/search/?api=1&query={name}&query_place_id={placeId}
- * 沒有：     https://www.google.com/maps/search/?api=1&query={lat},{lng}
+ * 有 q（D20 名店「店名 地址」）：https://www.google.com/maps/search/?api=1&query={q}（座標是推估的，用店名＋地址讓 Google 找到店）
+ * 都沒有：   https://www.google.com/maps/search/?api=1&query={lat},{lng}
  */
-export function placeUrl(p: LatLng & { name: string; placeId?: string }): string {
+export function placeUrl(p: LatLng & { name: string; placeId?: string; q?: string }): string {
   const base = 'https://www.google.com/maps/search/?api=1&query=';
   if (p.placeId) {
     return `${base}${encodeURIComponent(p.name)}&query_place_id=${encodeURIComponent(p.placeId)}`;
   }
+  if (p.q) return `${base}${encodeURIComponent(p.q)}`;
   return `${base}${encodeCoordinates(p)}`;
 }
 
@@ -34,7 +36,16 @@ export function nearbySearchUrl(stationName: string, keyword: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
-/** 從 origin 導航到 dest：https://www.google.com/maps/dir/?api=1&origin={lat,lng}&destination={lat,lng}&travelmode={mode} */
-export function directionsUrl(origin: LatLng, dest: LatLng, mode: GmapsTravelMode): string {
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeCoordinates(origin)}&destination=${encodeCoordinates(dest)}&travelmode=${encodeURIComponent(mode)}`;
+/**
+ * 從 origin 導航到 dest：https://www.google.com/maps/dir/?api=1&origin={lat,lng}&destination={lat,lng}&travelmode={mode}
+ * dest 有 q（D20 名店）時 destination 改用 q 文字。
+ */
+export function directionsUrl(origin: LatLng, dest: LatLng & { q?: string }, mode: GmapsTravelMode): string {
+  const destination = dest.q ? encodeURIComponent(dest.q) : encodeCoordinates(dest);
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeCoordinates(origin)}&destination=${destination}&travelmode=${encodeURIComponent(mode)}`;
+}
+
+/** 以使用者目前位置搜尋附近（D20：我附近吃東西 0 家時用）：https://www.google.com/maps/search/?api=1&query={關鍵字} */
+export function nearMeSearchUrl(keyword: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(keyword)}`;
 }

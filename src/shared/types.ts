@@ -1,4 +1,4 @@
-// 資料型別（框架 v2026-12-10b，依 R0 交叉查證修訂）。實作者不得修改，有問題停下回報。
+// 資料型別（框架 v2026-12-11a：傳統小吃＋名店認證 D20；前版 v2026-12-10b 依 R0 交叉查證修訂）。實作者不得修改，有問題停下回報。
 // 這些型別同時是 public/data/*.json 的格式契約：腳本產出、網頁讀取都以此為準。
 
 export interface LatLng {
@@ -31,8 +31,15 @@ export interface RailLine {
   paths: [number, number][][];
 }
 
-/** food＝觀光署餐飲（官方推薦，各縣市收錄數量不一，沒有評分）。 */
-export type PoiKind = 'spot' | 'market' | 'nightmarket' | 'food';
+/**
+ * food＝觀光署餐飲（官方推薦，各縣市收錄數量不一，沒有評分）。
+ * snack＝傳統小吃（D20）：OpenStreetMap 快照 data/curated/osm-snacks.json，或只在名店認證名單、OSM 沒有的店。
+ */
+export type PoiKind = 'spot' | 'market' | 'nightmarket' | 'food' | 'snack';
+
+/** 名店認證的獎項（D20），顯示順序即此順序。 */
+export const AWARD_NAMES = ['500碗', '500盤', '500甜', '必比登'] as const;
+export type AwardName = (typeof AWARD_NAMES)[number];
 
 /** 周邊地點：景點或菜市場。 */
 export interface Poi extends LatLng {
@@ -45,6 +52,10 @@ export interface Poi extends LatLng {
   source: string; // 顯示用出處，例「交通部觀光署」「臺北市市場處」「OpenStreetMap」
   sourceUrl?: string;
   placeId?: string; // Google place id（有才填，不另外查）
+  /** 名店認證（D20）：得過的獎項，依 AWARD_NAMES 順序、不重複；沒得過就不填。畫面統一標「名店認證」並附獎項名。 */
+  awards?: AwardName[];
+  /** Google 地圖查詢字串（D20）：名店為「店名 地址」，給 placeUrl／directionsUrl 用；畫面不顯示，其他地點不填。 */
+  q?: string;
 }
 
 /** 某站周邊的一筆地點。 */
@@ -117,6 +128,6 @@ export interface Journey {
 export interface DataMeta {
   builtAt: string;
   sources: { name: string; url: string; license: string; fetchedAt: string }[];
-  counts: { stations: number; lines: number; spots: number; markets: number; nightmarkets: number; foods: number };
+  counts: { stations: number; lines: number; spots: number; markets: number; nightmarkets: number; foods: number; snacks: number; famous: number };
   timetableDates: string[]; // 已產出的時刻表日期，升冪
 }

@@ -1,4 +1,4 @@
-// 畫面狀態與純函式（框架 v2026-12-10h，依 D14、D17、D19）。實作者不得改簽名與規則，有問題停下回報。
+// 畫面狀態與純函式（框架 v2026-12-11a：D20 吃東西分段＋名店；前版 v2026-12-10h 依 D14、D17、D19）。實作者不得改簽名與規則，有問題停下回報。
 // 這裡只放不碰 DOM、不碰 Leaflet 的純函式，測試在 tests/web.test.ts。
 import type { NearbyEntry, Poi } from '../shared/types';
 import type { RegionId } from '../shared/regions';
@@ -9,6 +9,13 @@ const REGION_IDS: string[] = ['north', 'central', 'south', 'east'];
 export type PoiGroup = 'spot' | 'food' | 'market';
 /** 市場分頁的次篩選：全部／菜市場／夜市。 */
 export type MarketSub = 'all' | 'market' | 'nightmarket';
+/** 吃東西分頁的次篩選（D20）：全部／傳統小吃（kind snack）／觀光署推薦（kind food）／名店（有 awards，不分來源）。 */
+export type FoodSub = 'all' | 'snack' | 'tourism' | 'famous';
+/** 清單次篩選：market 組只用 MarketSub、food 組只用 FoodSub、spot 組只有 'all'。 */
+export type ListSub = MarketSub | FoodSub;
+
+/** 吃東西清單一次顯示幾筆，按「看更多」再加這麼多（D20）；地圖只標目前顯示的項目。 */
+export const FOOD_PAGE_SIZE = 30;
 
 /** 出站就逛的篩選（D19）：全部＝景點＋夜市。 */
 export type StrollFilter = 'all' | 'spot' | 'nightmarket';
@@ -42,21 +49,26 @@ export type View =
   | { kind: 'goHome' }
   | { kind: 'trainStart' }
   | { kind: 'station'; stationId: string }
-  | { kind: 'list'; stationId: string; group: PoiGroup; sub: MarketSub }
+  | { kind: 'list'; stationId: string; group: PoiGroup; sub: ListSub }
   | { kind: 'train'; stationId: string; toId?: string }
   | { kind: 'near' }
-  | { kind: 'nearList'; group: PoiGroup; sub: MarketSub };
+  | { kind: 'nearList'; group: PoiGroup; sub: ListSub };
 
 /**
  * 「我附近」頁的清單捷徑（D19 起只剩吃東西：買菜在「菜市場」頁、景點與夜市在「出站就逛」頁，首頁不重複）。
  */
-export const NEAR_ACTIONS: { label: string; desc: string; group: PoiGroup; sub: MarketSub }[] = [
-  { label: '吃東西', desc: '觀光署推薦餐廳', group: 'food', sub: 'all' },
+export const NEAR_ACTIONS: { label: string; desc: string; group: PoiGroup; sub: ListSub }[] = [
+  { label: '吃東西', desc: '傳統小吃、名店、觀光署推薦', group: 'food', sub: 'all' },
 ];
 
-/** nearList 的標題（D19）：菜市場／夜市／景點／吃東西／市場。 */
-export function nearListTitle(group: PoiGroup, sub: MarketSub): string {
-  if (group === 'food') return '吃東西';
+/**
+ * nearList 的標題（D19、D20）：菜市場／夜市／景點／市場；
+ * food：all → '吃東西'、snack → '附近的傳統小吃'、tourism → '附近的觀光署推薦餐廳'、famous → '附近的名店'。
+ */
+export function nearListTitle(group: PoiGroup, sub: ListSub): string {
+  if (group === 'food') {
+    return sub === 'snack' ? '附近的傳統小吃' : sub === 'tourism' ? '附近的觀光署推薦餐廳' : sub === 'famous' ? '附近的名店' : '吃東西';
+  }
   if (group === 'spot') return '附近的景點';
   return sub === 'market' ? '附近的菜市場' : sub === 'nightmarket' ? '附近的夜市' : '附近的市場';
 }
@@ -66,7 +78,7 @@ export function nearListTitle(group: PoiGroup, sub: MarketSub): string {
  *   overview            → '#/'
  *   region              → '#/r/{region}'
  *   station             → '#/s/{id}'
- *   list                → '#/s/{id}/{group}'；group 為 market 且 sub 不是 'all' 時 '#/s/{id}/market/{sub}'
+ *   list                → '#/s/{id}/{group}'；group 為 market 或 food 且 sub 不是 'all' 時 '#/s/{id}/{group}/{sub}'（D20：例 '#/s/1000/food/famous'）
  *   train               → '#/s/{id}/train'；有 toId 時 '#/s/{id}/train/{toId}'
  *   near                → '#/near'
  *   nearList            → '#/near/{group}'；group 為 market 且 sub 不是 'all' 時 '#/near/market/{sub}'（規則同 list）
@@ -75,7 +87,8 @@ export function nearListTitle(group: PoiGroup, sub: MarketSub): string {
  *   nearStroll          → '#/near/stroll'；goHome → '#/gohome'；trainStart → '#/train'
  * hashToView：無法解析（空字串、未知 region、未知 group、未知 sub、未知 filter）一律回 { kind: 'overview' }；
  * pick／markets／stroll 缺 region 時用 DEFAULT_REGION；stroll 缺 filter 為 'all'；
- * list 的 sub 缺省為 'all'；spot／food 後面多帶的段落忽略。不檢查站 id 是否存在（交給呼叫端）。
+ * list 的 sub 缺省為 'all'；spot 後面多帶的段落忽略；market 帶 FoodSub、food 帶 MarketSub 或其他未知 sub → overview（D20）。
+ * 不檢查站 id 是否存在（交給呼叫端）。
  */
 export function viewToHash(v: View): string {
   switch (v.kind) {
@@ -89,22 +102,25 @@ export function viewToHash(v: View): string {
     case 'trainStart': return '#/train';
     case 'station': return `#/s/${v.stationId}`;
     case 'list':
-      return v.group === 'market' && v.sub !== 'all'
-        ? `#/s/${v.stationId}/market/${v.sub}`
-        : `#/s/${v.stationId}/${v.group}`;
+      return `#/s/${v.stationId}/${groupPath(v.group, v.sub)}`;
     case 'train': return v.toId ? `#/s/${v.stationId}/train/${v.toId}` : `#/s/${v.stationId}/train`;
     case 'near': return '#/near';
     case 'nearList': return `#/near/${groupPath(v.group, v.sub)}`;
   }
 }
 
-function groupPath(group: PoiGroup, sub: MarketSub): string {
-  return group === 'market' && sub !== 'all' ? `market/${sub}` : group;
+function groupPath(group: PoiGroup, sub: ListSub): string {
+  return (group === 'market' || group === 'food') && sub !== 'all' ? `${group}/${sub}` : group;
 }
 
-/** 解析 group[/sub] 兩段；無法解析回 null。spot／food 後面多帶的段落忽略。 */
-function parseGroup(seg: string | undefined, sub: string | undefined): { group: PoiGroup; sub: MarketSub } | null {
-  if (seg === 'spot' || seg === 'food') return { group: seg, sub: 'all' };
+/** 解析 group[/sub] 兩段；無法解析回 null。spot 後面多帶的段落忽略；food 的 sub 只接受 FoodSub（D20 TODO）。 */
+function parseGroup(seg: string | undefined, sub: string | undefined): { group: PoiGroup; sub: ListSub } | null {
+  if (seg === 'spot') return { group: seg, sub: 'all' };
+  if (seg === 'food') {
+    if (sub === undefined) return { group: 'food', sub: 'all' };
+    if (sub === 'all' || sub === 'snack' || sub === 'tourism' || sub === 'famous') return { group: 'food', sub };
+    return null;
+  }
   if (seg !== 'market') return null;
   if (sub === undefined) return { group: 'market', sub: 'all' };
   if (sub === 'all' || sub === 'market' || sub === 'nightmarket') return { group: 'market', sub };
@@ -147,7 +163,7 @@ export function hashToView(hash: string): View {
 /**
  * 上一層（D19）：
  *   list → station；train → trainStart；
- *   nearList：group 為 food、spot 或 sub 為 all → near；sub 為 market／nightmarket（從菜市場頁進來）→ overview；
+ *   nearList：group 為 food（任何 sub）、spot 或 sub 為 all → near；group 為 market 且 sub 為 market／nightmarket（從菜市場頁進來）→ overview；
  *   nearStroll → overview；region → pick(同區)；station → 該站所屬分區的 pick（regionOf 回 null 則 overview）；
  *   其餘（pick、markets、stroll、near、goHome、trainStart、overview）→ overview。
  */
@@ -172,27 +188,45 @@ export function formatDistance(m: number): string {
   return `${(Math.round(m / 100) / 10).toFixed(1)} 公里`;
 }
 
-/** kind → 分組。spot→spot、food→food、market／nightmarket→market。 */
+/** kind → 分組。spot→spot、food／snack→food（D20）、market／nightmarket→market。 */
 export function groupOfKind(kind: Poi['kind']): PoiGroup {
-  return kind === 'spot' || kind === 'food' ? kind : 'market';
+  if (kind === 'spot') return 'spot';
+  if (kind === 'food' || kind === 'snack') return 'food';
+  return 'market';
 }
 
 /**
- * 從某站 nearby 取出某組的項目（保持原順序＝近到遠）。
- * sub 只在 group='market' 時有作用：'market' 只留 kind market、'nightmarket' 只留夜市。
+ * 地點是否屬於某組＋次篩選（D20 抽出，entriesOf 與我附近清單共用）：groupOfKind(kind) === group，
+ * 再套 sub：market 組 'market'／'nightmarket' 比 kind；food 組 'snack' → kind snack、'tourism' → kind food、'famous' → awards 非空；'all' 不篩。
+ * sub 與 group 不搭（例 spot 帶 'nightmarket'）時當成 'all'。
+ */
+export function poiInGroup(poi: Poi, group: PoiGroup, sub: ListSub = 'all'): boolean {
+  if (groupOfKind(poi.kind) !== group) return false;
+  if (group === 'market') return sub !== 'market' && sub !== 'nightmarket' ? true : poi.kind === sub;
+  if (group === 'food') {
+    if (sub === 'snack') return poi.kind === 'snack';
+    if (sub === 'tourism') return poi.kind === 'food';
+    if (sub === 'famous') return !!poi.awards && poi.awards.length > 0;
+  }
+  return true;
+}
+
+/**
+ * 從某站 nearby 取出某組的項目（保持原順序＝近到遠），每筆用 poiInGroup 判斷（D20）。
+ * sub：group='market' 時 'market' 只留 kind market、'nightmarket' 只留夜市；
+ *      group='food' 時（D20）'snack' 只留 kind snack、'tourism' 只留 kind food、'famous' 只留 awards 非空的（不分 kind）。
  * pois 查不到的 poiId 略過。
  */
 export function entriesOf(
   entries: NearbyEntry[],
   pois: Map<string, Poi>,
   group: PoiGroup,
-  sub: MarketSub = 'all',
+  sub: ListSub = 'all',
 ): { entry: NearbyEntry; poi: Poi }[] {
   const out: { entry: NearbyEntry; poi: Poi }[] = [];
   for (const entry of entries) {
     const poi = pois.get(entry.poiId);
-    if (!poi || groupOfKind(poi.kind) !== group) continue;
-    if (group === 'market' && sub !== 'all' && poi.kind !== sub) continue;
+    if (!poi || !poiInGroup(poi, group, sub)) continue;
     out.push({ entry, poi });
   }
   return out;
@@ -206,6 +240,15 @@ export function countByGroup(entries: NearbyEntry[], pois: Map<string, Poi>): Re
     if (poi && !entry.outside) counts[groupOfKind(poi.kind)]++;
   }
   return counts;
+}
+
+/**
+ * 吃東西清單卡片上的小標（D20）：有 awards → '名店認證・' + awards 以「、」連接（例 '名店認證・500碗、必比登'）；
+ * 否則 kind food → '觀光署推薦'；其他 → null。
+ */
+export function foodTag(poi: Poi): string | null {
+  if (poi.awards && poi.awards.length > 0) return '名店認證・' + poi.awards.join('、');
+  return poi.kind === 'food' ? '觀光署推薦' : null;
 }
 
 /**

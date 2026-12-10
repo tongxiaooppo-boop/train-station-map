@@ -7,10 +7,10 @@ import { isNoiseSpot } from './rank';
 import { countByGroup } from './view';
 import type { PoiGroup } from './view';
 
-export const GROUP_LABEL: Record<PoiGroup, string> = { spot: '景點', food: '餐飲', market: '市場' };
+export const GROUP_LABEL: Record<PoiGroup, string> = { spot: '景點', food: '吃東西', market: '市場' };
 const GROUP_DESC: Record<PoiGroup, string> = {
   spot: '古蹟、博物館、公園',
-  food: '觀光署推薦餐廳',
+  food: '傳統小吃、名店、觀光署推薦',
   market: '菜市場、夜市',
 };
 const GROUPS: PoiGroup[] = ['spot', 'food', 'market'];

@@ -1,14 +1,16 @@
-// 資料管線介面（框架 v2026-12-10d：依 D1–D14 與 R1/R2 結果修訂）。實作者不得改簽名、常數與規則，有問題停下回報。
+// 資料管線介面（框架 v2026-12-11a：D20 傳統小吃＋名店認證；前版 v2026-12-10d 依 D1–D14 與 R1/R2 結果修訂）。實作者不得改簽名、常數與規則，有問題停下回報。
 // 來源：車站／逐日時刻表／票價＝台鐵 ODS（免金鑰，D1、D2）；路線、站序、線形＝data/curated/tdx/（D3，已存好，不再下載）；
-// 景點＝觀光署 Attraction ZIP（D8）；餐飲＝觀光署 Restaurant ZIP（D12）；市場與夜市＝data/curated/markets-geo.json（R1＋R2 產出，D9、D10）＋ markets-extra.json（R4，D16）。
+// 景點＝觀光署 Attraction ZIP（D8）；餐飲＝觀光署 Restaurant ZIP（D12）；市場與夜市＝data/curated/markets-geo.json（R1＋R2 產出，D9、D10）＋ markets-extra.json（R4，D16）；
+// 傳統小吃＝data/curated/osm-snacks.json（OSM 每月快照，scripts/osm/snacks-snapshot.mjs 產生，D20）；名店認證＝data/curated/famous.json（D20）。
 // 流程：fetch*（下載到 data/raw/）→ normalize*（純函式，轉成 src/shared/types）→ buildAll（寫 public/data/）
 // 規則：raw 檔不進版控；normalize* 是純函式，必須在 tests/pipeline.test.ts 有單元測試。
 import { mkdir, mkdtemp, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
-import { DEFAULT_RADIUS_M } from '../src/shared/geo';
+import { DEFAULT_RADIUS_M, haversineMeters } from '../src/shared/geo';
 import { buildNearbyIndex } from '../src/shared/nearby';
 import { parseHHMM } from '../src/shared/timetable';
-import type { DataMeta, FareByClass, FareTable, NearbyIndex, Poi, RailLine, Station, Timetable, TrainClass } from '../src/shared/types';
+import { AWARD_NAMES } from '../src/shared/types';
+import type { AwardName, DataMeta, FareByClass, FareTable, NearbyIndex, Poi, RailLine, Station, Timetable, TrainClass } from '../src/shared/types';
 import { download, extractLists, isFresh, readJson } from './lib/data-io';
 import { compareText, records, roundCoord } from './lib/records';
 import { normalizeTourism } from './lib/tourism';
@@ -395,18 +397,151 @@ export function normalizeExtraMarkets(raw: unknown): Poi[] {
   });
 }
 
-/** 「市場」分頁＝market＋nightmarket；其他各自一組。nearby 的補位按組各自算（D14：一次只看一類）。 */
-export const POI_GROUPS: Record<'spot' | 'food' | 'market', Poi['kind'][]> = {
-  spot: ['spot'], food: ['food'], market: ['market', 'nightmarket'],
-};
+// ---- 傳統小吃與名店認證（D20，規格 collab/discuss-food/DECISION.md）----
+export const SNACK_SOURCE = 'OpenStreetMap';
+/** 只在名店名單、OSM 與觀光署都沒有的店：座標由地址推估。 */
+export const FAMOUS_SOURCE = '名店認證名單（依地址推估位置）';
+/** 同一家店跨來源合併的距離上限（公尺）。 */
+export const FOOD_MERGE_M = 150;
 
 /**
- * 每組各呼叫一次 buildNearbyIndex(stations, 該組 pois, { radiusM: DEFAULT_RADIUS_M, fallbackN: 3 })，
+ * 比對同名店用的鍵：
+ * 1. 去掉全形或半形括號及其內容（「阿婆麵（總店）」→「阿婆麵」）；2. 去掉所有空白；3. 英文轉小寫；
+ * 4. 結尾若是「總店」「本店」「小吃店」「小吃」「店」其中之一（依此順序比對，只去一次），去掉後至少剩 2 個字才去。
+ */
+export function foodNameKey(name: string): string {
+  let key = name.replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').toLowerCase();
+  const suffix = ['總店', '本店', '小吃店', '小吃', '店'].find((item) => key.endsWith(item));
+  if (suffix && [...key].length - [...suffix].length >= 2) key = key.slice(0, key.length - suffix.length);
+  return key;
+}
+
+/**
+ * data/curated/osm-snacks.json（{ fetchedAt: string, items: { id, name, lat, lng }[] }）→ Poi[]。
+ * - 輸出 { id: 'osm:' + id, kind: 'snack', name, lat, lng（roundCoord）, source: SNACK_SOURCE }，其他欄位不填。
+ * - 格式檢查：raw 不是物件、items 不是陣列、id 不符 /^[nwr]\d+$/、name 空字串、座標不是數字 → 丟 Error（訊息含該列 JSON）。
+ * - 輸出順序同輸入。
+ */
+export function normalizeOsmSnacks(raw: unknown): Poi[] {
+  const items = (raw as { items?: unknown } | null)?.items;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || !Array.isArray(items)) throw new Error('OSM 小吃快照格式錯誤');
+  return items.map((item: { id?: unknown; name?: unknown; lat?: unknown; lng?: unknown }) => {
+    const bad = typeof item !== 'object' || item === null || typeof item.id !== 'string' || !/^[nwr]\d+$/.test(item.id)
+      || typeof item.name !== 'string' || item.name === '' || typeof item.lat !== 'number' || typeof item.lng !== 'number';
+    if (bad) throw new Error('OSM 小吃格式錯誤 ' + JSON.stringify(item));
+    const ok = item as { id: string; name: string; lat: number; lng: number };
+    return { id: 'osm:' + ok.id, kind: 'snack' as const, name: ok.name, lat: roundCoord(ok.lat), lng: roundCoord(ok.lng), source: SNACK_SOURCE };
+  });
+}
+
+/**
+ * 把 data/curated/famous.json 的名店套到地點上（回新陣列，不改輸入物件；被改到的 Poi 是新物件）。
+ * famous.json 每列只用 id（"fam:" 開頭）、name、lat、lng、awards（物件，key 為獎項名，例 { "500碗": ["2024(1)"] }）、addr（可無）、osm（可無，例 "n123"）；
+ * station、stationName、m、loc 等欄位不進網站。格式錯（id 不是 fam: 開頭、name 空、座標不是數字、awards 不是物件或沒有任何 AWARD_NAMES 內的 key）→ 丟 Error。
+ * 每列：
+ *   awards ＝ AWARD_NAMES 中出現在該列 awards 的 key（依 AWARD_NAMES 順序）；不在 AWARD_NAMES 的 key 忽略。
+ *   q ＝ addr 有值時「name + ' ' + addr」，否則不設。
+ *   找目標：① osm 有值且 pois 有 id 'osm:' + osm 的點 → 它；
+ *          ② 否則 kind 為 snack 或 food、foodNameKey(name) 相同、距離 <= FOOD_MERGE_M 的點中最近的一個（同距離取陣列中較前者）；
+ *          ③ 都沒有 → 新增 { id: 該列 id, kind: 'snack', name, lat, lng（roundCoord）, source: FAMOUS_SOURCE }，依輸入順序接在陣列最後。
+ *   套用：目標的 awards ＝ 原有 awards 與本列 awards 聯集（依 AWARD_NAMES 順序）；目標沒有 q 才設 q。目標的 name、座標、source 不變。
+ * 多列套到同一點時依序累加。
+ */
+export function applyFamous(pois: Poi[], rawFamous: unknown): Poi[] {
+  if (!Array.isArray(rawFamous)) throw new Error('名店名單格式錯誤');
+  const out = [...pois];
+  const unionAwards = (a: AwardName[] | undefined, b: AwardName[]) => AWARD_NAMES.filter((name) => a?.includes(name) || b.includes(name));
+  for (const row of rawFamous as { id?: unknown; name?: unknown; lat?: unknown; lng?: unknown; awards?: unknown; addr?: unknown; osm?: unknown }[]) {
+    const bad = typeof row !== 'object' || row === null || typeof row.id !== 'string' || !row.id.startsWith('fam:')
+      || typeof row.name !== 'string' || row.name === '' || typeof row.lat !== 'number' || typeof row.lng !== 'number'
+      || typeof row.awards !== 'object' || row.awards === null || Array.isArray(row.awards);
+    if (bad) throw new Error('名店格式錯誤 ' + JSON.stringify(row));
+    const ok = row as { id: string; name: string; lat: number; lng: number; awards: object; addr?: unknown; osm?: unknown };
+    const rowAwards = AWARD_NAMES.filter((name) => name in ok.awards);
+    if (rowAwards.length === 0) throw new Error('名店沒有有效獎項 ' + JSON.stringify(row));
+    const name = ok.name;
+    const q = typeof ok.addr === 'string' && ok.addr !== '' ? name + ' ' + ok.addr : undefined;
+    let target = typeof ok.osm === 'string' && ok.osm !== '' ? out.findIndex((poi) => poi.id === 'osm:' + ok.osm) : -1;
+    if (target < 0) {
+      const key = foodNameKey(name);
+      let best = Infinity;
+      out.forEach((poi, index) => {
+        if ((poi.kind !== 'snack' && poi.kind !== 'food') || foodNameKey(poi.name) !== key) return;
+        const distance = haversineMeters(ok, poi);
+        if (distance <= FOOD_MERGE_M && distance < best) { best = distance; target = index; }
+      });
+    }
+    if (target < 0) {
+      out.push({ id: ok.id, kind: 'snack', name, lat: roundCoord(ok.lat), lng: roundCoord(ok.lng), source: FAMOUS_SOURCE, awards: rowAwards, ...(q ? { q } : {}) });
+      continue;
+    }
+    const old = out[target];
+    out[target] = { ...old, awards: unionAwards(old.awards, rowAwards), ...(old.q === undefined && q ? { q } : {}) };
+  }
+  return out;
+}
+
+/**
+ * 同一家店跨來源合併（DECISION 第 5 點）：kind 'snack' 的點，若有 kind 'food'（觀光署）的點 foodNameKey 相同且距離 <= FOOD_MERGE_M，
+ * 就移除這個 snack，把它的 awards 聯集進最近的那個 food（依 AWARD_NAMES 順序）、food 沒有 q 時帶入 snack 的 q。
+ * 回新陣列（不改輸入物件），其餘點保持原順序。
+ */
+export function dedupeFoods(pois: Poi[]): Poi[] {
+  const out = [...pois];
+  const removed = new Set<number>();
+  pois.forEach((snack, index) => {
+    if (snack.kind !== 'snack') return;
+    const key = foodNameKey(snack.name);
+    let target = -1;
+    let best = Infinity;
+    out.forEach((food, foodIndex) => {
+      if (food.kind !== 'food' || foodNameKey(food.name) !== key) return;
+      const distance = haversineMeters(snack, food);
+      if (distance <= FOOD_MERGE_M && distance < best) { best = distance; target = foodIndex; }
+    });
+    if (target < 0) return;
+    removed.add(index);
+    const food = out[target];
+    out[target] = {
+      ...food,
+      ...(snack.awards || food.awards ? { awards: AWARD_NAMES.filter((name) => food.awards?.includes(name) || snack.awards?.includes(name)) } : {}),
+      ...(food.q === undefined && snack.q !== undefined ? { q: snack.q } : {}),
+    };
+  });
+  return out.filter((_, index) => !removed.has(index));
+}
+
+/**
+ * data/curated/food-overrides.json（{ exclude: string[] }，人工排除清單，值為 Poi id，例 "osm:n123"、"fam:店名:區"、"food:C3_..."）→ 移除這些點。
+ * 格式錯（不是物件、exclude 不是字串陣列）→ 丟 Error；清單中找不到的 id 用 console.warn 列出，不丟錯。回新陣列。
+ */
+export function applyFoodOverrides(pois: Poi[], rawOverrides: unknown): Poi[] {
+  const exclude = (rawOverrides as { exclude?: unknown } | null)?.exclude;
+  if (typeof rawOverrides !== 'object' || rawOverrides === null || !Array.isArray(exclude) || exclude.some((id) => typeof id !== 'string')) {
+    throw new Error('food-overrides 格式錯誤');
+  }
+  const ids = new Set(pois.map((poi) => poi.id));
+  const missing = (exclude as string[]).filter((id) => !ids.has(id));
+  if (missing.length > 0) console.warn('food-overrides 找不到這些 id：' + missing.join(', '));
+  const drop = new Set(exclude as string[]);
+  return pois.filter((poi) => !drop.has(poi.id));
+}
+
+/** 「市場」分頁＝market＋nightmarket；「吃東西」＝觀光署 food＋傳統小吃 snack（D20）；景點自成一組。nearby 的補位按組各自算（D14：一次只看一類）。 */
+export const POI_GROUPS: Record<'spot' | 'food' | 'market', Poi['kind'][]> = {
+  spot: ['spot'], food: ['food', 'snack'], market: ['market', 'nightmarket'],
+};
+
+/** 各組 2 km 內一個都沒有時的補位筆數。吃東西不補位（D20 第 7 點：0 家顯示「附近尚未收錄傳統小吃」＋Google 找附近）。 */
+export const GROUP_FALLBACK_N: Record<keyof typeof POI_GROUPS, number> = { spot: 3, food: 0, market: 3 };
+
+/**
+ * 每組各呼叫一次 buildNearbyIndex(stations, 該組 pois, { radiusM: DEFAULT_RADIUS_M, fallbackN: GROUP_FALLBACK_N[組] })，
  * 再按站合併三組，合併後依 m 升冪、同 m 依 poiId 升冪。
  */
 export function buildGroupedNearby(stations: Station[], pois: Poi[]): NearbyIndex {
-  const groups = Object.values(POI_GROUPS).map((kinds) => buildNearbyIndex(
-    stations, pois.filter((poi) => kinds.includes(poi.kind)), { radiusM: DEFAULT_RADIUS_M, fallbackN: 3 },
+  const groups = (Object.keys(POI_GROUPS) as (keyof typeof POI_GROUPS)[]).map((name) => buildNearbyIndex(
+    stations, pois.filter((poi) => POI_GROUPS[name].includes(poi.kind)), { radiusM: DEFAULT_RADIUS_M, fallbackN: GROUP_FALLBACK_N[name] },
   ));
   return Object.fromEntries(stations.map(({ id }) => [
     id, groups.flatMap((group) => group[id]).sort((a, b) => a.m - b.m || compareText(a.poiId, b.poiId)),
@@ -480,7 +615,13 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const spots = normalizeSpots(await readJson(attractionPath), await readJson('data/raw/attraction/AttractionServiceTimeList.json'));
   const foods = normalizeRestaurants(await readJson(restaurantPath), await readJson('data/raw/restaurant/RestaurantServiceTimeList.json'));
   const markets = [...normalizeMarkets(await readJson(marketsPath)), ...normalizeExtraMarkets(await readJson(extraMarketsPath))];
-  const allPois = [...spots, ...foods, ...markets];
+  const snacksPath = 'data/curated/osm-snacks.json';
+  const famousPath = 'data/curated/famous.json';
+  const overridesPath = 'data/curated/food-overrides.json';
+  const snacksRaw = await readJson(snacksPath);
+  const snacks = normalizeOsmSnacks(snacksRaw);
+  const eats = applyFoodOverrides(dedupeFoods(applyFamous([...foods, ...snacks], await readJson(famousPath))), await readJson(overridesPath));
+  const allPois = [...spots, ...eats, ...markets];
   const nearby = buildGroupedNearby(stations, allPois);
   const usedIds = new Set(Object.values(nearby).flatMap((entries) => entries.map((entry) => entry.poiId)));
   const usedPois = allPois.filter((poi) => usedIds.has(poi.id)).sort((a, b) => compareText(a.id, b.id));
@@ -497,11 +638,13 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
     { name: '交通部觀光署餐飲', url: RESTAURANT_ZIP_URL, path: restaurantPath, license: openLicense },
     { name: '經濟部商業發展署市場與夜市', url: 'https://www.aoc.gov.tw/', path: marketsPath, license: openLicense },
     { name: 'OpenStreetMap 市場與自行定位（名冊漏收，自行查證）', url: 'https://www.openstreetmap.org/', path: extraMarketsPath, license: 'ODbL' },
+    { name: 'OpenStreetMap 傳統小吃（每月快照）', url: 'https://www.openstreetmap.org/copyright', path: snacksPath, license: 'ODbL', fetchedAt: (snacksRaw as { fetchedAt: string }).fetchedAt },
+    { name: '名店認證：500碗、500盤、500甜、米其林必比登推介得獎名單（依地址推估位置）', url: 'https://guide.michelin.com/tw/zh_TW', path: famousPath, license: '僅引用店名與獎項' },
   ];
   const meta: DataMeta = {
     builtAt,
-    sources: await Promise.all(sources.map(async ({ path, ...source }) => ({
-      ...source, fetchedAt: (await stat(path)).mtime.toISOString(),
+    sources: await Promise.all(sources.map(async ({ path, fetchedAt, ...source }) => ({
+      ...source, fetchedAt: fetchedAt ?? (await stat(path)).mtime.toISOString(),
     }))),
     counts: {
       stations: stations.length, lines: lines.length,
@@ -509,6 +652,8 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
       markets: usedPois.filter((poi) => poi.kind === 'market').length,
       nightmarkets: usedPois.filter((poi) => poi.kind === 'nightmarket').length,
       foods: usedPois.filter((poi) => poi.kind === 'food').length,
+      snacks: usedPois.filter((poi) => poi.kind === 'snack').length,
+      famous: usedPois.filter((poi) => poi.awards !== undefined).length,
     },
     timetableDates: timetables.map((table) => table.date),
   };
