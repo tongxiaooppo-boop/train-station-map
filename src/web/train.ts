@@ -10,16 +10,12 @@ import { h, link, simpleHeader, stationById } from './dom';
 import { getHome, getPosition, setHome } from './near';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
-import { countdownText, dayLabel, viewToHash } from './view';
+import { countdownText, dayLabel, taipeiNow, timetableUpdatedText, viewToHash } from './view';
 import type { View } from './view';
 
 export const LAST_ROUTE_KEY = 'train.lastRoute' as const;
 const BOOKING_URL = 'https://www.railway.gov.tw/tra-tip-web/tip';
 
-function localDate(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
 
 function readLastRoute(data: CoreData): { from: string; to: string } | null {
   try {
@@ -55,13 +51,15 @@ function swapButton(onClick: () => void): HTMLButtonElement {
   return b;
 }
 
-export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go): void {
+export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHint?: string): void {
   const last = readLastRoute(data);
-  let from = last?.from ?? '';
-  let to = last?.to ?? '';
+  // C13：網址帶出發站（車站頁按「查車次」）時以它為準，localStorage 被擋也不會變空白。
+  const hinted = fromHint && stationById(data, fromHint) ? fromHint : undefined;
+  let from = hinted ?? last?.from ?? '';
+  let to = hinted && last?.from !== hinted ? '' : last?.to ?? '';
 
   const body = h('main', 'body train-start');
-  el.replaceChildren(simpleHeader('查火車', () => go({ kind: 'overview' })), body);
+  el.replaceChildren(simpleHeader('查火車', () => go({ kind: 'overview' }), { sub: timetableUpdatedText(data.meta) || undefined }), body);
 
   // 一次只開一個選站區，放在起訖框下方（全寬）；不自動聚焦輸入框，免得手機鍵盤蓋住按鈕。
   // 'home'＝出發站按「家」但還沒設定家裡的車站：選完存成家，也當出發站。
@@ -130,8 +128,8 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go): void 
       const which = open;
       const isFrom = which !== 'to';
       const near = stationById(data, (isFrom ? to : from) || (isFrom ? from : to));
-      const guide = which === 'home' ? '先選家裡的車站（只存在這支手機）：打站名，或在下面點地區、縣市'
-        : which === 'from' ? '先選出發站：打站名，或在下面點地區、縣市' : '再選目的站：打站名，或在下面點地區、縣市';
+      const guide = which === 'home' ? '先選家裡的車站（只存在這支手機）：點地區、縣市、站名，或在最下面打站名'
+        : which === 'from' ? '先選出發站：點地區、縣市、站名，或在最下面打站名' : '再選目的站：點地區、縣市、站名，或在最下面打站名';
       // R7-U4：明講現在要選哪一站、怎麼選
       nodes.push(h('section', 'ts-slot', undefined,
         h('h2', 'ts-guide', guide),
@@ -167,7 +165,7 @@ export async function renderTrain(
   const from = stationById(data, stationId);
   const to = toId ? stationById(data, toId) : undefined;
 
-  const header = simpleHeader('查火車', () => go({ kind: 'trainStart' }));
+  const header = simpleHeader('查火車', () => go({ kind: 'trainStart' }), { sub: timetableUpdatedText(data.meta) || undefined });
   const results = h('div', 'results');
   const body = h('main', 'body', undefined, results);
   el.replaceChildren(header, body);
@@ -175,7 +173,7 @@ export async function renderTrain(
   if (!toId) {
     // 從車站頁、清單頁按「查車次」：以這站為出發站，直接進查火車選目的站（不留這一頁的歷史）
     saveLastRoute(stationId, '');
-    location.replace(viewToHash({ kind: 'trainStart' }));
+    location.replace(viewToHash({ kind: 'trainStart', from: stationId }));
     return;
   }
   if (!to) {
@@ -200,8 +198,11 @@ export async function renderTrain(
     return;
   }
 
-  const today = localDate(new Date());
-  let date = dates.includes(today) ? today : dates[0];
+  const today = taipeiNow().date;
+  // C04：缺今天時不預選過去的日期——有未來日期選最近的一天；全部都是過去的日期＝資料過期，選最新一天並明示。
+  const future = dates.filter((d) => d > today);
+  let date = dates.includes(today) ? today : future[0] ?? dates[dates.length - 1];
+  const stale = !dates.includes(today) && future.length === 0;
   let allDay = false;
   let seq = 0;
 
@@ -245,19 +246,26 @@ export async function renderTrain(
   dayBtn.type = 'button';
   const list = h('div', 'train-list');
   const foot = h('div', 'tr-foot');
+  if (stale) {
+    results.append(h('p', 'note warn', `時刻表資料過期（最新到 ${dates[dates.length - 1]}），請以台鐵官網為準`));
+  } else if (!dates.includes(today)) {
+    results.append(h('p', 'note warn', '沒有今天的時刻表資料，以下是其他日期'));
+  }
   results.append(dayRow, dayBtn, list, foot);
 
-  async function refresh(): Promise<void> {
+  /** quiet：定時重繪（C06）時不先清成「讀取中…」，避免畫面閃。 */
+  async function refresh(quiet = false): Promise<void> {
     const mine = ++seq;
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const nowMin = taipeiNow().min;
     const isToday = date === today;
     dayBtn.textContent = allDay ? '只看現在起' : '看全天';
     dayBtn.hidden = !isToday;
     for (const { d, b } of quickBtns) b.classList.toggle('on', d === date);
     if (!quick.includes(date)) dateSel.value = date;
-    list.replaceChildren(h('p', 'note', '讀取中…'));
-    foot.replaceChildren();
+    if (!quiet) {
+      list.replaceChildren(h('p', 'note', '讀取中…'));
+      foot.replaceChildren();
+    }
     try {
       const [tt, fares] = await Promise.all([loadTimetable(date), loadFareTable(stationId).catch((): FareTable => ({}))]);
       if (mine !== seq) return;
@@ -275,7 +283,7 @@ export async function renderTrain(
         }
       }
       const book = link('去台鐵訂票', BOOKING_URL, 'btn-primary');
-      foot.append(
+      foot.replaceChildren(
         book,
         h('p', 'note', '敬老、愛心票請帶證件，以台鐵官網為準'),
         h('p', 'note', `資料日期 ${tt.date}`),
@@ -283,6 +291,7 @@ export async function renderTrain(
     } catch {
       if (mine !== seq) return;
       list.replaceChildren(h('p', 'note warn', '時刻表讀取失敗，請稍後再試'));
+      foot.replaceChildren();
     }
   }
 
@@ -291,6 +300,19 @@ export async function renderTrain(
     void refresh();
   });
   await refresh();
+
+  // C06：看今天「現在起」的班次時，頁面可見就每分鐘重新篩選，倒數與已開走的車才會更新；離開這頁（元素被換掉）就停。
+  const live = () => date === today && !allDay && document.visibilityState === 'visible';
+  const onVisible = () => { if (results.isConnected && live()) void refresh(true); };
+  const timer = window.setInterval(() => {
+    if (!results.isConnected) {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      return;
+    }
+    if (live()) void refresh(true);
+  }, 60_000);
+  document.addEventListener('visibilitychange', onVisible);
 }
 
 function durText(min: number): string {

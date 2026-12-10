@@ -1,6 +1,6 @@
 // 畫面狀態與純函式（框架 v2026-12-11a：D20 吃東西分段＋名店；前版 v2026-12-10h 依 D14、D17、D19）。實作者不得改簽名與規則，有問題停下回報。
 // 這裡只放不碰 DOM、不碰 Leaflet 的純函式，測試在 tests/web.test.ts。
-import type { NearbyEntry, Poi } from '../shared/types';
+import type { DataMeta, NearbyEntry, Poi } from '../shared/types';
 import type { RegionId } from '../shared/regions';
 
 const REGION_IDS: string[] = ['north', 'central', 'south', 'east'];
@@ -32,7 +32,7 @@ export const DEFAULT_REGION: RegionId = 'north';
  *   stroll         出站就逛（D19）：「我附近的景點、夜市」＋分區站卡＋篩選 全部／景點／夜市
  *   nearStroll     我附近的景點＋夜市清單（D19）
  *   goHome         回家（D19）：定位 → 最近站 → 家的車次（沒設家先設定）
- *   trainStart     查火車起點（D19）：選從／到 → train
+ *   trainStart     查火車起點（D19）：選從／到 → train；from 有值＝從車站頁按「查車次」帶來的出發站（C13：不靠 localStorage）
  *   station        車站首頁（設計稿 C）：三張大卡片（景點／餐飲／市場，附 2 km 內筆數）＋ Google 找附近 ＋「查直達車次與票價」
  *   list           車站清單頁（設計稿 A）：上方三格切換 group、小地圖（2 km 圈＋編號標記）、市場多一排次篩選、近到遠清單
  *   train          直達車查詢：選目的站 → 列班次與票價
@@ -47,7 +47,7 @@ export type View =
   | { kind: 'stroll'; region: RegionId; filter: StrollFilter }
   | { kind: 'nearStroll' }
   | { kind: 'goHome' }
-  | { kind: 'trainStart' }
+  | { kind: 'trainStart'; from?: string }
   | { kind: 'station'; stationId: string }
   | { kind: 'list'; stationId: string; group: PoiGroup; sub: ListSub }
   | { kind: 'train'; stationId: string; toId?: string }
@@ -99,7 +99,7 @@ export function viewToHash(v: View): string {
     case 'stroll': return v.filter === 'all' ? `#/stroll/${v.region}` : `#/stroll/${v.region}/${v.filter}`;
     case 'nearStroll': return '#/near/stroll';
     case 'goHome': return '#/gohome';
-    case 'trainStart': return '#/train';
+    case 'trainStart': return v.from ? `#/train/${v.from}` : '#/train';
     case 'station': return `#/s/${v.stationId}`;
     case 'list':
       return `#/s/${v.stationId}/${groupPath(v.group, v.sub)}`;
@@ -144,7 +144,7 @@ export function hashToView(hash: string): View {
     return f === 'all' || f === 'spot' || f === 'nightmarket' ? { kind: 'stroll', region, filter: f } : overview;
   }
   if (parts[0] === 'gohome') return { kind: 'goHome' };
-  if (parts[0] === 'train') return { kind: 'trainStart' };
+  if (parts[0] === 'train') return parts[1] ? { kind: 'trainStart', from: parts[1] } : { kind: 'trainStart' };
   if (parts[0] === 'near') {
     if (parts[1] === undefined) return { kind: 'near' };
     if (parts[1] === 'stroll') return { kind: 'nearStroll' };
@@ -270,6 +270,15 @@ const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
  * 同一天 → '今天'；隔天 → '明天'；其他 → 'M/D（週X）'，例 '12/13（週日）'。
  * 日期用 new Date(y, m-1, d) 本地時間計算，不用 Date.parse（會當 UTC）。
  */
+/** C02：班表是台灣時間，日期與「現在幾分」一律用台灣時區算，不看手機時區設定。 */
+const TAIPEI = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+export function taipeiNow(d = new Date()): { date: string; min: number } {
+  const part = Object.fromEntries(TAIPEI.formatToParts(d).map((p) => [p.type, p.value]));
+  return { date: `${part.year}-${part.month}-${part.day}`, min: Number(part.hour) * 60 + Number(part.minute) };
+}
+
 export function dayLabel(date: string, today: string): string {
   const toDate = (s: string) => {
     const [y, m, d] = s.split('-').map(Number);
@@ -280,4 +289,17 @@ export function dayLabel(date: string, today: string): string {
   if (diff === 0) return '今天';
   if (diff === 1) return '明天';
   return `${a.getMonth() + 1}/${a.getDate()}（週${WEEKDAYS[a.getDay()]}）`;
+}
+
+/**
+ * 查火車標題下的副標（使用者 2026-12-11）：meta.sources 裡「逐日班表」最新的 fetchedAt，台灣時間
+ * 「時刻表 M/D HH:mm 更新」；沒有班表來源時用 builtAt；時間無法解析回 ''。
+ */
+export function timetableUpdatedText(meta: Pick<DataMeta, 'builtAt' | 'sources'>): string {
+  const times = meta.sources.filter((s) => s.name.includes('逐日班表')).map((s) => Date.parse(s.fetchedAt)).filter((t) => !Number.isNaN(t));
+  const t = times.length ? Math.max(...times) : Date.parse(meta.builtAt);
+  if (Number.isNaN(t)) return '';
+  const d = new Date(t + 8 * 3600000); // 台灣 UTC+8，無夏令時間
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `時刻表 ${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} 更新`;
 }

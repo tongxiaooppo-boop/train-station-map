@@ -37,6 +37,12 @@ jobs:
             rm -rf public/data && mkdir -p public
             gh release download data-latest -p data.tar.gz -D /tmp
             tar -xzf /tmp/data.tar.gz -C public
+            # C04：備份沒有今天的班表就不部署（保留線上現有版本），並讓這次 Actions 失敗提醒重跑 update-tw.bat
+            today=$(date +%F)
+            if ! node -e "process.exit(require('./public/data/meta.json').timetableDates.includes(process.argv[1]) ? 0 : 1)" "$today"; then
+              echo "::error::備份 data-latest 沒有今天（$today）的班表，請在本機跑 update-tw.bat"
+              exit 1
+            fi
           fi
       - run: npm run build
         env:

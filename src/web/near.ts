@@ -7,16 +7,19 @@ import type { LatLng, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
 import { isNoiseSpot } from './rank';
-import { buildMiniMap, disposeListMap, foodCredit, foodEmpty, foodPaging, foodSubRow, renderPoiCard } from './list';
+import { disposeListMap, foodCredit, foodEmpty, foodPaging, foodSubRow, renderPoiCard } from './list';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
-import { FOOD_PAGE_SIZE, NEAR_ACTIONS, formatDistance, nearListTitle, poiInGroup, viewToHash } from './view';
+import { NEAR_ACTIONS, formatDistance, nearListTitle, poiInGroup, viewToHash } from './view';
 import type { FoodSub, PoiGroup } from './view';
 import type { View } from './view';
 
 export const HOME_KEY = 'train.homeStationId' as const;
 
 let cached: LatLng | null = null;
+let cachedAt = 0;
+/** C12：模組快取的時效，和瀏覽器 maximumAge 一致；過期就重新定位（搭車移動後按「最近車站」不會沿用舊位置）。 */
+const POSITION_TTL_MS = 60_000;
 
 export function getHome(data: CoreData): string | null {
   let id: string | null = null;
@@ -37,7 +40,7 @@ export function setHome(id: string): void {
 }
 
 export function getPosition(force?: boolean): Promise<LatLng> {
-  if (cached && force !== true) return Promise.resolve(cached);
+  if (cached && force !== true && Date.now() - cachedAt < POSITION_TTL_MS) return Promise.resolve(cached);
   return new Promise<LatLng>((resolve, reject) => {
     if (!('geolocation' in navigator)) {
       reject(new Error('這個瀏覽器不能定位'));
@@ -46,6 +49,7 @@ export function getPosition(force?: boolean): Promise<LatLng> {
     navigator.geolocation.getCurrentPosition(
       (p) => {
         cached = { lat: p.coords.latitude, lng: p.coords.longitude };
+        cachedAt = Date.now();
         resolve(cached);
       },
       (e) => {
@@ -120,7 +124,7 @@ export async function renderNear(el: HTMLElement, data: CoreData, go: Go): Promi
     h('div', 'near-dist', `${formatDistance(first.m)}・步行 ${estimateMinutes(first.m, 'walk')} 分`),
     h('div', 'near-actions', undefined,
       button('btn-primary', '看車站周邊', () => go({ kind: 'station', stationId: nearest.id })),
-      link('走到車站', directionsUrl(pos, nearest, 'walking'))));
+      link('走到車站', directionsUrl(null, nearest, 'walking'))));
   if (others.length > 0) {
     stationCard.append(
       h('div', 'near-label', '其他附近車站'),
@@ -236,11 +240,9 @@ async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearI
   const notes: HTMLElement[] = [];
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
-  const mapDiv = h('div', 'mini-map');
   const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `離你 2 公里內有 ${inside} 處，從最近的開始` : `最近的 ${items.length} 處，從最近的開始`);
   let list: HTMLElement;
   const tail: HTMLElement[] = [];
-  let shownItems = items;
   let subRow: HTMLElement | null = null;
   if (o.foodSub !== undefined) {
     const fs = o.foodSub;
@@ -248,19 +250,17 @@ async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearI
     list = h('ul', 'poi-list');
     if (items.length === 0) list.append(foodEmpty(fs, nearMeSearchUrl('小吃')));
     else {
-      shownItems = items.slice(0, FOOD_PAGE_SIZE);
-      const more = foodPaging(list, items, (n, entry) => renderPoiCard(n, pos, entry, data),
-        (shown) => buildMiniMap(mapDiv, pos, 'me', shown, group));
+      const more = foodPaging(list, items, (n, entry) => renderPoiCard(n, 'here', entry, data), () => undefined);
       if (more) tail.push(more);
     }
     tail.push(foodCredit());
   } else {
-    list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, pos, entry, data)));
+    list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, 'here', entry, data)));
     if (items.length === 0) list.append(h('li', 'empty', '附近沒有這類地點'));
   }
 
-  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, subRow, summary, ...notes, mapDiv, list, ...tail));
-  buildMiniMap(mapDiv, pos, 'me', shownItems, group);
+  // 不畫小地圖（使用者 12-10）：地圖圖磚要向 OSM 下載使用者附近的圖，會透露大略位置；要看路用每筆的「看地圖／步行導航」開 Google 地圖。
+  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, subRow, summary, ...notes, list, ...tail));
 }
 
 /** 回家：定位 → 最近站 → 家的車次；沒設家先設定。 */

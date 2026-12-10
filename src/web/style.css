@@ -254,8 +254,8 @@ html.big .hc-icon svg { width: 40px; height: 40px; }
 
 /* 查火車：大站上色、「從」的三顆快捷鍵（使用者 2026-12-10） */
 .st-btn.st-major { background: #f7dba6; border: 2px solid #d9a441; }
-.ts-quick-row { display: flex; gap: 10px; }
-.ts-quick { flex: 1; min-width: 0; padding: 0 8px; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-quick-row { display: flex; flex-wrap: wrap; gap: 10px; } /* C05：360 px＋大字時三顆放不下就換列，不溢出到交換鍵 */
+.ts-quick { flex: 1 1 auto; padding: 0 6px; font-size: 17px; font-weight: 700; white-space: nowrap; } /* 依字數分寬度、不截字（12-11：平分時「最近車站」被截成…，大字時更明顯） */
 
 /* 桌面也只有手機版（使用者 2026-12-10：桌面與手機要一樣）：所有畫面限制在手機寬度、置中，兩側留底色。 */
 :root { --app-w: 430px; }

@@ -61,7 +61,7 @@ export declare function renderList(el: HTMLElement, data: CoreData, v: Extract<V
  * 地點卡片：編號圓點、名稱、「{formatDistance}・步行 {estimateMinutes walk} 分」、營業時間（有才顯示，最多 2 行）、
  * 兩個連結「地圖」（placeUrl）與「走過去」（directionsUrl walking，起點＝車站），新分頁開。outside 時距離後加「（超過 2 公里）」。
  */
-export declare function renderPoiCard(n: number, origin: LatLng | undefined, entry: { poiId: string; m: number; outside?: true }, data: CoreData): HTMLElement;
+export declare function renderPoiCard(n: number, origin: LatLng | 'here' | undefined, entry: { poiId: string; m: number; outside?: true }, data: CoreData): HTMLElement;
 // D17：第二個參數由 stationId 改成 origin（「走過去」的起點）。車站清單頁傳車站座標，我附近清單傳目前位置；undefined 時不顯示「走過去」。
 
 /**
@@ -102,7 +102,7 @@ export declare function getPosition(force?: boolean): Promise<LatLng>;
  * 定位中：顯示「定位中…」。失敗：note warn 顯示錯誤訊息＋ btn-primary「再試一次」＋ note「也可以回首頁用搜尋找車站」。
  * 成功（nearestStations(data.stations, pos, 3)）依序：
  *   1. 最近車站卡片（class near-station）：小標「最近的車站」、站名大字、「{formatDistance}・步行 {estimateMinutes walk} 分」，
- *      兩顆按鈕：btn-primary「看車站周邊」→ go(station)；link「走到車站」＝ directionsUrl(pos, 車站, 'walking')。
+ *      兩顆按鈕：btn-primary「看車站周邊」→ go(station)；link「走到車站」＝ directionsUrl(null, 車站, 'walking')（C08：不帶使用者座標）。
  *      下面一行「其他附近車站」：第 2、3 近的站做成 chip 按鈕（站名＋距離）→ go(station)。
  *   2. 「回家」區塊（sec，標題「回家」）：
  *      - 沒設定：note「先設定家裡的車站（只存在這支手機）」＋ stationPicker('輸入家裡的車站') → setHome 後 go(train, 最近站 → 家)。
@@ -119,7 +119,7 @@ export declare function renderNear(el: HTMLElement, data: CoreData, go: Go): Pro
  * getPosition()（有快取直接用；失敗顯示同 renderNear 的錯誤區塊）。
  * 候選＝data.pois 中 groupOfKind(kind)===group 且（group 不是 market 或 sub 為 all 或 kind===sub）；
  * nearbyFor(pos, 候選, { radiusM: DEFAULT_RADIUS_M, fallbackN: 5 }) → 轉成 { poi, entry }。
- * 版面同 renderList（不含分段切換與次篩選）：buildMiniMap(…, 'me', …)、summary、food 註記、全部 outside 的 warn、
+ * 版面同 renderList（不含分段切換與次篩選）：不畫小地圖（12-10：圖磚會透露使用者大略位置）、summary、food 註記、全部 outside 的 warn、
  * renderPoiCard(i + 1, pos, entry, data)。沒資料顯示「附近沒有這類地點」。
  */
 export declare function renderNearList(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'nearList' }>, go: Go): Promise<void>;

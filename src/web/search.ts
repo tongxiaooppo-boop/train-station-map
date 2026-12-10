@@ -97,8 +97,9 @@ export function stationBrowser(
     levels.replaceChildren(...nodes);
   };
   draw();
+  // 點選在上、輸入站名在最下面（使用者 12-11：長輩多用點的）
   return h('div', 'station-browser', undefined,
-    stationPicker(data, placeholder, onPick),
-    h('p', 'sb-step', '或依地區找：'),
-    levels);
+    levels,
+    h('p', 'sb-step', '或輸入站名：'),
+    stationPicker(data, placeholder, onPick));
 }

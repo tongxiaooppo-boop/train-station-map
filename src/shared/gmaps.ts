@@ -39,10 +39,12 @@ export function nearbySearchUrl(stationName: string, keyword: string): string {
 /**
  * 從 origin 導航到 dest：https://www.google.com/maps/dir/?api=1&origin={lat,lng}&destination={lat,lng}&travelmode={mode}
  * dest 有 q（D20 名店）時 destination 改用 q 文字。
+ * origin 為 null＝使用者目前位置：省略 origin，由 Google 地圖自己定位（C08：使用者座標不放進網址，說明頁承諾位置不傳出去）。
  */
-export function directionsUrl(origin: LatLng, dest: LatLng & { q?: string }, mode: GmapsTravelMode): string {
+export function directionsUrl(origin: LatLng | null, dest: LatLng & { q?: string }, mode: GmapsTravelMode): string {
   const destination = dest.q ? encodeURIComponent(dest.q) : encodeCoordinates(dest);
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeCoordinates(origin)}&destination=${destination}&travelmode=${encodeURIComponent(mode)}`;
+  const from = origin ? `&origin=${encodeCoordinates(origin)}` : '';
+  return `https://www.google.com/maps/dir/?api=1${from}&destination=${destination}&travelmode=${encodeURIComponent(mode)}`;
 }
 
 /** 以使用者目前位置搜尋附近（D20：我附近吃東西 0 家時用）：https://www.google.com/maps/search/?api=1&query={關鍵字} */

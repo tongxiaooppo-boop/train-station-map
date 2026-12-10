@@ -92,7 +92,7 @@ export function buildMiniMap(
 
 export function renderPoiCard(
   n: number,
-  origin: LatLng | undefined,
+  origin: LatLng | 'here' | undefined,
   entry: { poiId: string; m: number; outside?: true },
   data: CoreData,
 ): HTMLElement {
@@ -103,7 +103,7 @@ export function renderPoiCard(
   // R7-U1：兩顆有框大按鈕（熱區 >= 48px、間距 12px），避免長輩點錯
   const tag = foodTag(poi);
   const links = h('div', 'poi-links', undefined, link('看地圖', placeUrl(poi), 'poi-btn'));
-  if (origin) links.append(link('步行導航', directionsUrl(origin, poi, 'walking'), 'poi-btn poi-btn-go'));
+  if (origin) links.append(link('步行導航', directionsUrl(origin === 'here' ? null : origin, poi, 'walking'), 'poi-btn poi-btn-go'));
   li.append(
     h('div', 'num-dot', String(n)),
     h('div', 'poi-main', undefined,

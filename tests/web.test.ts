@@ -1,6 +1,6 @@
 // 畫面純函式測試（框架 v2026-12-11a，D20 段在最後）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
-import { FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, poiInGroup, countdownText, dayLabel, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
+import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -227,5 +227,33 @@ describe('桌面模擬手機（desk）', () => {
   it('框內網址保留 query 與 hash', () => {
     expect(frameSrc('/train-station-map/', '', '#/st/1000')).toBe('/train-station-map/?app=1#/st/1000');
     expect(frameSrc('/', '?x=2', '')).toBe('/?x=2&app=1');
+  });
+});
+
+describe('timetableUpdatedText（2026-12-11）', () => {
+  const src = (name: string, fetchedAt: string) => ({ name, url: '', license: '', fetchedAt });
+  it('取逐日班表最新的抓取時間，換台灣時間', () => {
+    expect(timetableUpdatedText({ builtAt: '2026-12-10T13:14:43Z', sources: [
+      src('台鐵 ODS 票價', '2026-12-10T05:00:00Z'),
+      src('台鐵 ODS 逐日班表 20261210', '2026-12-10T02:51:50Z'),
+      src('台鐵 ODS 逐日班表 20261211', '2026-12-10T16:05:00Z'),
+    ] })).toBe('時刻表 12/11 00:05 更新');
+  });
+  it('沒有班表來源用 builtAt；無法解析回空字串', () => {
+    expect(timetableUpdatedText({ builtAt: '2026-12-10T13:14:43Z', sources: [] })).toBe('時刻表 12/10 21:14 更新');
+    expect(timetableUpdatedText({ builtAt: 'x', sources: [] })).toBe('');
+  });
+});
+
+// ---- 2026-12-10 sol 審查修正（C02、C13） ----
+describe('sol 審查修正', () => {
+  it('taipeiNow_不看裝置時區_C02', () => {
+    expect(taipeiNow(new Date('2026-12-10T16:10:00Z'))).toEqual({ date: '2026-12-11', min: 10 });
+    expect(taipeiNow(new Date('2026-12-10T15:59:00Z'))).toEqual({ date: '2026-12-10', min: 23 * 60 + 59 });
+  });
+  it('trainStart_帶出發站_C13', () => {
+    expect(viewToHash({ kind: 'trainStart', from: '1000' })).toBe('#/train/1000');
+    expect(hashToView('#/train/1000')).toEqual({ kind: 'trainStart', from: '1000' });
+    expect(hashToView('#/train')).toEqual({ kind: 'trainStart' });
   });
 });

@@ -58,6 +58,11 @@ describe('gmaps', () => {
       'https://www.google.com/maps/dir/?api=1&origin=25.047800%2C121.517000&destination=25.037200%2C121.499900&travelmode=walking',
     );
   });
+  it('directionsUrl_目前位置不帶origin', () => {
+    expect(directionsUrl(null, { lat: 25.0372, lng: 121.4999 }, 'walking')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=25.037200%2C121.499900&travelmode=walking',
+    );
+  });
   it('placeUrl_名店用q', () => {
     expect(placeUrl({ name: '阿婆麵', lat: 25, lng: 121, q: '阿婆麵 臺南市中西區民族路 1 號' })).toBe(
       'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('阿婆麵 臺南市中西區民族路 1 號'),

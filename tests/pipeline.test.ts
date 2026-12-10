@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
-  FAMOUS_SOURCE, FOOD_MERGE_M, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, dedupeFoods, foodNameKey, normalizeOsmSnacks,
+  ADDRESS_MATCH_MAX_M, FAMOUS_SOURCE, FOOD_MERGE_M, carryOverTrains, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, dedupeFoods, foodNameKey, normalizeOsmSnacks,
   buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
@@ -291,4 +291,42 @@ test('applyFamous_同名同門牌併入觀光署不看距離', () => {
   expect(out).toEqual([{ ...base[0], awards: ['500碗'], q: '白沙屯外省牛肉麵 苗栗縣通霄鎮中山路 127 號' }]);
   // 同名但門牌不同、又離很遠 → 自成一點
   expect(applyFamous(base, [{ id: 'fam:x', name: '白沙屯外省牛肉麵', lat: 24.49, lng: 120.67, addr: '通霄鎮中正路 1 號', awards: { '500碗': [] } }])).toHaveLength(2);
+});
+
+// ---- 2026-12-10 sol 審查修正（C07、C09、C10、C11） ----
+test('normalizeTimetable_UpdateTime壞值用建置時間_C11', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  expect(normalizeTimetable({ UpdateTime: 'bad', TrainInfos: [] }, date, builtAt).updatedAt).toBe(builtAt);
+  expect(String(warn.mock.calls[0])).toContain(date);
+  warn.mockRestore();
+});
+
+test('carryOverTrains_前一日過午夜班次_C07', () => {
+  const prev: Timetable = { date, updatedAt: builtAt, trains: [
+    { no: '1', trainClass: 'tze', typeName: '自強', direction: 0, stops: [
+      { stationId: 'A', arr: 1430, dep: 1432 }, { stationId: 'B', arr: 1438, dep: 1441 }, { stationId: 'C', arr: 1455, dep: 1456 }, { stationId: 'D', arr: 1470, dep: 1470 }] },
+    { no: '2', trainClass: 'local', typeName: '區間', direction: 0, stops: [{ stationId: 'A', arr: 600, dep: 601 }, { stationId: 'B', arr: 610, dep: 611 }] },
+    { no: '3', trainClass: 'local', typeName: '區間', direction: 0, stops: [{ stationId: 'A', arr: 1430, dep: 1431 }, { stationId: 'B', arr: 1445, dep: 1445 }] },
+  ] };
+  expect(carryOverTrains(prev)).toEqual([
+    { no: '1', trainClass: 'tze', typeName: '自強', direction: 0, stops: [
+      { stationId: 'B', arr: 0, dep: 1 }, { stationId: 'C', arr: 15, dep: 16 }, { stationId: 'D', arr: 30, dep: 30 }] },
+  ]); // 3 號過午夜只剩 1 站，略過；2 號沒過午夜
+});
+
+test('applyFamous_門牌比對超過距離上限不併_C09', () => {
+  const far = { ...poi('food:K', 'food', '甲麵', 22.6, 120.3), address: '高雄市某區中山路127號' };
+  const out = applyFamous([far], [{ id: 'fam:甲:臺北', name: '甲麵', lat: 25.04, lng: 121.5, addr: '臺北市某區中山路 127 號', awards: { '500碗': [] } }]);
+  expect(ADDRESS_MATCH_MAX_M).toBe(20_000);
+  expect(out.map((p) => p.id)).toEqual(['food:K', 'fam:甲:臺北']);
+  expect(out[0].awards).toBeUndefined();
+  const near = { ...far, lat: 25.0, lng: 121.5 }; // 約 4.4 km：同縣市地址推估誤差，照樣併
+  expect(applyFamous([near], [{ id: 'fam:甲:臺北', name: '甲麵', lat: 25.04, lng: 121.5, addr: '臺北市某區中山路 127 號', awards: { '500碗': [] } }])[0].awards).toEqual(['500碗']);
+});
+
+test('applyFoodOverrides_knownIds不算找不到_C10', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  applyFoodOverrides([poi('osm:n1', 'snack', 'a', 0, 0)], { exclude: ['fam:x'] }, ['fam:x']);
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
 });

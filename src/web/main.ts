@@ -74,7 +74,7 @@ async function start(): Promise<void> {
     else if (v.kind === 'markets' || v.kind === 'stroll') renderHub(page, data, v, go);
     else if (v.kind === 'nearStroll') renderNearStroll(page, data, go).catch(() => showError('清單載入失敗，請重新整理頁面再試一次。'));
     else if (v.kind === 'goHome') renderGoHome(page, data, go).catch(() => showError('回家頁載入失敗，請重新整理頁面再試一次。'));
-    else if (v.kind === 'trainStart') renderTrainStart(page, data, go);
+    else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from);
     else if (v.kind === 'station') renderStation(page, data, v.stationId, go);
     else if (v.kind === 'list') renderList(page, data, v, go);
     else if (v.kind === 'near') renderNear(page, data, go).catch(() => showError('我附近載入失敗，請重新整理頁面再試一次。'));

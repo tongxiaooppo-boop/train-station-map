@@ -249,7 +249,7 @@ export function typeNameOfCarClass(code: string): string {
  * - 每班：no＝Train；trainClass／typeName 用上面兩個函式（classOfCarClass 回 null 的整班略過）；direction：LineDir "1"→0、"2"→1；note＝Note（空字串不填）。
  * - stops 依 Order 數字升冪；Station 套 STATION_ALIAS；EXCLUDED 站略過該停靠。
  * - "HH:MM:SS" 用 parseHHMM 轉分鐘；跨午夜處理：沿停靠順序，若某個時刻小於前一個時刻（含同站 arr→dep），之後全部加 1440（可能不只一次）。
- * - updatedAt＝外層 UpdateTime 轉 ISO（缺就用 builtAt 參數）。trains 依 no 字串升冪。
+ * - updatedAt＝外層 UpdateTime 轉 ISO（缺或無法解析就用 builtAt 參數；無法解析時 console.warn 日期與原值，C11）。trains 依 no 字串升冪。
  */
 export function normalizeTimetable(raw: unknown, date: string, builtAt: string): Timetable {
   interface TimetableRow {
@@ -259,11 +259,13 @@ export function normalizeTimetable(raw: unknown, date: string, builtAt: string):
     Note?: string;
     TimeInfos: { Station: string; Order: string; ARRTime: string; DEPTime: string }[];
   }
-  const updated = (raw as { UpdateTime?: string }).UpdateTime?.trim();
-  const updatedAt = updated
-    ? new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(updated)
-      ? updated.replace(' ', 'T') + '+08:00' : updated).toISOString()
-    : builtAt;
+  const updated = (raw as { UpdateTime?: unknown }).UpdateTime;
+  const text = typeof updated === 'string' ? updated.trim() : '';
+  const parsed = text ? new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(text)
+    ? text.replace(' ', 'T') + '+08:00' : text) : null;
+  const valid = parsed !== null && !Number.isNaN(parsed.getTime());
+  if (updated !== undefined && !valid) console.warn('班表 ' + date + ' 的 UpdateTime 無法解析：' + JSON.stringify(updated) + '，改用建置時間');
+  const updatedAt = valid ? parsed.toISOString() : builtAt;
   const trains: Timetable['trains'] = [];
   for (const row of records<TimetableRow>(raw, 'TrainInfos')) {
     const trainClass = classOfCarClass(row.CarClass);
@@ -286,6 +288,24 @@ export function normalizeTimetable(raw: unknown, date: string, builtAt: string):
   }
   return { date, updatedAt, trains: trains.sort((a, b) => compareText(a.no, b.no)) };
 }
+
+/**
+ * 前一日開出、過午夜才停靠的班次（C07）：prev 中有停靠時刻 >= 1440 的車，所有時刻減 1440，只留 dep >= 0 的停靠
+ * （arr 小於 0 的改成 0）；留下不到 2 站的略過。回傳的車接在當日 trains 後面，查當日 00:xx 才找得到。
+ */
+export function carryOverTrains(prev: Timetable): Timetable['trains'] {
+  const out: Timetable['trains'] = [];
+  for (const train of prev.trains) {
+    if (!train.stops.some((stop) => stop.dep >= 1440 || stop.arr >= 1440)) continue;
+    const stops = train.stops.filter((stop) => stop.dep >= 1440)
+      .map((stop) => ({ ...stop, arr: Math.max(stop.arr - 1440, 0), dep: stop.dep - 1440 }));
+    if (stops.length >= 2) out.push({ ...train, stops });
+  }
+  return out;
+}
+
+/** 線上建置的班表最低門檻（C03）：今天的班表要在，且車次 >= 這個數（平日約 900 班）；不到就丟錯，讓 Actions 改用備份。 */
+export const MIN_TODAY_TRAINS = 300;
 
 /**
  * ODS 票價 JSON → 起站id → FareTable。
@@ -403,6 +423,8 @@ export const SNACK_SOURCE = 'OpenStreetMap';
 export const FAMOUS_SOURCE = '名店認證名單（依地址推估位置）';
 /** 同一家店跨來源合併的距離上限（公尺）。 */
 export const FOOD_MERGE_M = 150;
+/** 門牌鍵比對（applyFamous ①'）的距離上限（C09）：addressKey 不含縣市，跨縣市同路名同門牌不可併；同縣市地址推估最遠見過 8.5 km。 */
+export const ADDRESS_MATCH_MAX_M = 20_000;
 
 /**
  * 比對同名店用的鍵：
@@ -453,7 +475,7 @@ export function normalizeOsmSnacks(raw: unknown): Poi[] {
  *   awards ＝ AWARD_NAMES 中出現在該列 awards 的 key（依 AWARD_NAMES 順序）；不在 AWARD_NAMES 的 key 忽略。
  *   q ＝ addr 有值時「name + ' ' + addr」，否則不設。
  *   找目標：① osm 有值且 pois 有 id 'osm:' + osm 的點 → 它；
- *          ①' 否則 kind 為 food（觀光署）、foodNameKey 相同、且 addressKey(addr) 與 addressKey(food.address) 相同（都非 null）的第一個點，不看距離
+ *          ①' 否則 kind 為 food（觀光署）、foodNameKey 相同、addressKey(addr) 與 addressKey(food.address) 相同（都非 null）、且距離 <= ADDRESS_MATCH_MAX_M 的第一個點
  *             （2026-12-11：名店座標由地址推估，同名路段不同里時會錯到幾公里外，例白沙屯外省牛肉麵；觀光署座標是官方的）；
  *          ② 否則 kind 為 snack 或 food、foodNameKey(name) 相同、距離 <= FOOD_MERGE_M 的點中最近的一個（同距離取陣列中較前者）；
  *          ③ 都沒有 → 新增 { id: 該列 id, kind: 'snack', name, lat, lng（roundCoord）, source: FAMOUS_SOURCE }，依輸入順序接在陣列最後。
@@ -479,7 +501,7 @@ export function applyFamous(pois: Poi[], rawFamous: unknown): Poi[] {
     if (target < 0 && addrKey) {
       const key = foodNameKey(name);
       target = out.findIndex((poi) => poi.kind === 'food' && poi.address !== undefined
-        && foodNameKey(poi.name) === key && addressKey(poi.address) === addrKey);
+        && foodNameKey(poi.name) === key && addressKey(poi.address) === addrKey && haversineMeters(ok, poi) <= ADDRESS_MATCH_MAX_M);
     }
     if (target < 0) {
       const key = foodNameKey(name);
@@ -532,18 +554,23 @@ export function dedupeFoods(pois: Poi[]): Poi[] {
 
 /**
  * data/curated/food-overrides.json（{ exclude: string[] }，人工排除清單，值為 Poi id，例 "osm:n123"、"fam:店名:區"、"food:C3_..."）→ 移除這些點。
- * 格式錯（不是物件、exclude 不是字串陣列）→ 丟 Error；清單中找不到的 id 用 console.warn 列出，不丟錯。回新陣列。
+ * 格式錯（不是物件、exclude 不是字串陣列）→ 丟 Error；清單中找不到的 id（pois 與 knownIds 都沒有）用 console.warn 列出，不丟錯。回新陣列。
  */
-export function applyFoodOverrides(pois: Poi[], rawOverrides: unknown): Poi[] {
+export function applyFoodOverrides(pois: Poi[], rawOverrides: unknown, knownIds: Iterable<string> = []): Poi[] {
+  const drop = foodOverrideIds(rawOverrides);
+  const ids = new Set([...pois.map((poi) => poi.id), ...knownIds]);
+  const missing = [...drop].filter((id) => !ids.has(id));
+  if (missing.length > 0) console.warn('food-overrides 找不到這些 id：' + missing.join(', '));
+  return pois.filter((poi) => !drop.has(poi.id));
+}
+
+/** food-overrides 的 exclude 清單（格式錯丟 Error，同 applyFoodOverrides）。 */
+export function foodOverrideIds(rawOverrides: unknown): Set<string> {
   const exclude = (rawOverrides as { exclude?: unknown } | null)?.exclude;
   if (typeof rawOverrides !== 'object' || rawOverrides === null || !Array.isArray(exclude) || exclude.some((id) => typeof id !== 'string')) {
     throw new Error('food-overrides 格式錯誤');
   }
-  const ids = new Set(pois.map((poi) => poi.id));
-  const missing = (exclude as string[]).filter((id) => !ids.has(id));
-  if (missing.length > 0) console.warn('food-overrides 找不到這些 id：' + missing.join(', '));
-  const drop = new Set(exclude as string[]);
-  return pois.filter((poi) => !drop.has(poi.id));
+  return new Set(exclude as string[]);
 }
 
 /** 「市場」分頁＝market＋nightmarket；「吃東西」＝觀光署 food＋傳統小吃 snack（D20）；景點自成一組。nearby 的補位按組各自算（D14：一次只看一類）。 */
@@ -639,14 +666,32 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const overridesPath = 'data/curated/food-overrides.json';
   const snacksRaw = await readJson(snacksPath);
   const snacks = normalizeOsmSnacks(snacksRaw);
-  const eats = applyFoodOverrides(dedupeFoods(applyFamous([...foods, ...snacks], await readJson(famousPath))), await readJson(overridesPath));
+  // C10：排除要在合併前做——被排除的名店不套獎項；被排除的 OSM／觀光署點不在去重時把獎項併給別的點。
+  const overrides = await readJson(overridesPath);
+  const dropIds = foodOverrideIds(overrides);
+  const famousRows = await readJson(famousPath);
+  if (!Array.isArray(famousRows)) throw new Error('名店名單格式錯誤');
+  const keptFamous = famousRows.filter((row: { id?: unknown }) => !dropIds.has(row.id as string));
+  const famousIds = famousRows.map((row: { id?: unknown }) => String(row.id));
+  const eats = dedupeFoods(applyFoodOverrides(applyFamous([...foods, ...snacks], keptFamous), overrides, famousIds));
   const allPois = [...spots, ...eats, ...markets];
   const nearby = buildGroupedNearby(stations, allPois);
   const usedIds = new Set(Object.values(nearby).flatMap((entries) => entries.map((entry) => entry.poiId)));
   const usedPois = allPois.filter((poi) => usedIds.has(poi.id)).sort((a, b) => compareText(a.id, b.id));
   const fares = normalizeFares(await readJson(faresPath));
-  const timetables = await Promise.all(dates.filter((_, index) => scheduleFiles.includes(schedulePath(compactDates[index])))
+  const daily = await Promise.all(dates.filter((_, index) => scheduleFiles.includes(schedulePath(compactDates[index])))
     .map(async (date) => normalizeTimetable(await readJson(schedulePath(date.replaceAll('-', ''))), date, builtAt)));
+  // C03：線上建置時今天的班表一定要有、且車次夠多，否則這次建置算失敗（Actions 會改用 Release 備份）；離線建置不檢查。
+  const todayTable = daily.find((table) => table.date === today);
+  if (!opts?.offline && (!todayTable || todayTable.trains.length < MIN_TODAY_TRAINS)) {
+    throw new Error('今天（' + today + '）的班表' + (todayTable ? '只有 ' + todayTable.trains.length + ' 班' : '缺少') + '，建置失敗');
+  }
+  // C07：每天接上前一天過午夜的班次。今天的前一天 ODS 不提供，用今天班表自己的過午夜班次近似（每天班表大致相同）。
+  const timetables = daily.map((table, index) => {
+    const prev = index > 0 && daily[index - 1].date === dates[dates.indexOf(table.date) - 1] ? daily[index - 1] : table;
+    const trains = [...table.trains, ...carryOverTrains(prev)];
+    return { ...table, trains };
+  });
   const openLicense = '政府資料開放授權條款第 1 版';
   const sources = [
     { name: '台鐵 ODS 車站', url: ODS_STATIONS_URL, path: stationsPath, license: openLicense },
@@ -691,7 +736,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
     await mkdir(stage + '/timetable');
     const write = (file: string, data: unknown) => writeFile(stage + '/' + file + '.json', JSON.stringify(data));
     const writes = await Promise.allSettled([
-      write('stations', markMajorStations(stations, timetables[0])), write('lines', lines), write('pois', usedPois), write('nearby', nearby),
+      write('stations', markMajorStations(stations, daily[0])), write('lines', lines), write('pois', usedPois), write('nearby', nearby),
       ...Object.entries(fares).map(([id, table]) => write('fares/' + id, table)),
       ...timetables.map((table) => write('timetable/' + table.date, table)),
     ]);
