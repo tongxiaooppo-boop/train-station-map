@@ -1,0 +1,47 @@
+# 第 4 階段：每天重建資料並部署到 GitHub Pages（框架 v2026-12-10e，repo 建立後啟用）。
+name: build-and-deploy
+on:
+  push:
+    branches: [main, master]
+  schedule:
+    - cron: '30 20 * * *' # 台灣時間 04:30（ODS 班表約 03:40 更新）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run data
+        env:
+          TZ: Asia/Taipei
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

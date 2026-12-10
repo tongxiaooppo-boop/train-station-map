@@ -1,0 +1,498 @@
+// 資料管線介面（框架 v2026-12-10d：依 D1–D14 與 R1/R2 結果修訂）。實作者不得改簽名、常數與規則，有問題停下回報。
+// 來源：車站／逐日時刻表／票價＝台鐵 ODS（免金鑰，D1、D2）；路線、站序、線形＝data/curated/tdx/（D3，已存好，不再下載）；
+// 景點＝觀光署 Attraction ZIP（D8）；餐飲＝觀光署 Restaurant ZIP（D12）；市場與夜市＝data/curated/markets-geo.json（R1＋R2 產出，D9、D10）。
+// 流程：fetch*（下載到 data/raw/）→ normalize*（純函式，轉成 src/shared/types）→ buildAll（寫 public/data/）
+// 規則：raw 檔不進版控；normalize* 是純函式，必須在 tests/pipeline.test.ts 有單元測試。
+import { mkdir, mkdtemp, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+import { DEFAULT_RADIUS_M } from '../src/shared/geo';
+import { buildNearbyIndex } from '../src/shared/nearby';
+import { parseHHMM } from '../src/shared/timetable';
+import type { DataMeta, FareByClass, FareTable, NearbyIndex, Poi, RailLine, Station, Timetable, TrainClass } from '../src/shared/types';
+import { download, extractLists, isFresh, readJson } from './lib/data-io';
+import { compareText, records, roundCoord } from './lib/records';
+import { normalizeTourism } from './lib/tourism';
+
+const stationsPath = 'data/raw/ods-stations.json';
+const faresPath = 'data/raw/ods-fares.json';
+function schedulePath(date: string): string {
+  return 'data/raw/ods-schedule/' + date + '.json';
+}
+
+// ---- 下載（有網路、有副作用）----
+export const ODS = 'https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource';
+export const ODS_STATIONS_URL = `${ODS}/0518b833e8964d53bfea3f7691aea0ee`;
+export const ODS_FARES_URL = `${ODS}/b9acae0f5fbf4e689e6aaff2109241b0`; // 約 171 MB JSON
+/** 逐日班表清單頁（HTML），列出 yyyyMMdd.json 與各自的下載連結；檔案 id 不能從日期推算，要解析清單。 */
+export const ODS_SCHEDULE_LIST_URL = `${ODS}/railway_schedule/JSON/list`;
+export const ATTRACTION_ZIP_URL = 'https://media.taiwan.net.tw/XMLReleaseALL_public/v2.0/Zh_tw/Attraction-json.zip';
+export const RESTAURANT_ZIP_URL = 'https://media.taiwan.net.tw/XMLReleaseALL_public/v2.0/Zh_tw/Restaurant-json.zip';
+
+const tourism = [
+  { dir: 'attraction', prefix: 'Attraction', url: ATTRACTION_ZIP_URL },
+  { dir: 'restaurant', prefix: 'Restaurant', url: RESTAURANT_ZIP_URL },
+] as const;
+
+/** 下載存成 data/raw/ 底下的檔案，回傳路徑。檔案已存在且未滿 maxAgeH 小時就不重抓。 */
+export function fetchTraStations(maxAgeH?: number): Promise<string> { // data/raw/ods-stations.json
+  return download(ODS_STATIONS_URL, stationsPath, maxAgeH ?? 24);
+}
+export function fetchTraFares(maxAgeH?: number): Promise<string> { // data/raw/ods-fares.json
+  return download(ODS_FARES_URL, faresPath, maxAgeH ?? 24);
+}
+/** 解析清單頁，下載 dates 每一天，存 data/raw/ods-schedule/{yyyyMMdd}.json。清單沒有的日期略過並在 log 警告。 */
+export async function fetchTraTimetables(dates: string[], maxAgeH?: number): Promise<string[]> {
+  const age = maxAgeH ?? 24;
+  if (dates.some((date) => !/^\d{8}$/.test(date))) throw new Error('班表日期須為 yyyyMMdd');
+  const requested = [...new Set(dates)];
+  const fresh = await Promise.all(requested.map((date) => isFresh(schedulePath(date), age)));
+  if (fresh.every(Boolean)) return requested.map(schedulePath);
+
+  const response = await fetch(ODS_SCHEDULE_LIST_URL, { signal: AbortSignal.timeout(60_000) });
+  if (!response.ok) throw new Error('班表清單下載失敗 (' + response.status + ')');
+  const links = new Map<string, string>();
+  for (const [, href, date] of (await response.text()).matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>\s*(\d{8})\.json\s*<\/a>/gi)) {
+    const link = new URL(href, ODS_SCHEDULE_LIST_URL).href;
+    if (link.startsWith(ODS + '/')) links.set(date, link);
+  }
+  const paths: string[] = [];
+  for (const [index, date] of requested.entries()) {
+    const path = schedulePath(date);
+    const url = links.get(date);
+    if (fresh[index]) paths.push(path);
+    else if (url) paths.push(await download(url, path, age));
+    else console.warn('ODS 班表清單缺少日期 ' + date);
+  }
+  return paths;
+}
+/** 下載並解壓到 data/raw/attraction/、data/raw/restaurant/（用 Node 內建或已裝套件解壓；不准新增套件，做不到就停下回報）。 */
+export async function fetchTourism(maxAgeH?: number): Promise<void> {
+  const age = maxAgeH ?? 24;
+  for (const { dir, prefix, url } of tourism) {
+    const target = 'data/raw/' + dir;
+    const names = [prefix + 'List.json', prefix + 'ServiceTimeList.json'];
+    const cached = await Promise.all(names.map((name) => isFresh(target + '/' + name, age)));
+    if (cached.every(Boolean)) continue;
+    const zip = await download(url, target + '.zip', age);
+    await extractLists(zip, target, names);
+  }
+}
+
+// ---- 轉換（純函式）----
+/** 不載客的站：調車場、基地，地圖上不顯示。 */
+export const EXCLUDED_STATIONS = ['1998', '5998', '5999'] as const; // 樹林調車場、南方小站、潮州基地
+
+/** 虛擬站併入實體站：時刻表與票價遇到左邊的 id 一律換成右邊的。 */
+export const STATION_ALIAS: Record<string, string> = { '1001': '1000' }; // 臺北-環島（與臺北同座標）→ 臺北
+
+/**
+ * ODS 車站 JSON → Station[]。
+ * - id＝stationCode；name＝stationName；nameEn＝stationEName；gps "緯度 經度" → lat/lng。
+ * - county＝stationAddrTw 去空白後前 3 字，「台」→「臺」；地址空的不填。
+ * - 去掉 EXCLUDED_STATIONS 與 STATION_ALIAS 的左邊。operator 'TRA'。
+ * - lineIds 依 TDX StationOfLine 填（stationOfLine 參數）；不在任何路線的站 lineIds 為 []。
+ * - 依 id 升冪。
+ */
+export function normalizeStations(raw: unknown, rawStationOfLine: unknown): Station[] {
+  interface StationRow {
+    stationCode: string;
+    stationName: string;
+    stationEName?: string;
+    stationAddrTw?: string;
+    gps: string;
+  }
+  const lineIds = new Map<string, string[]>();
+  for (const [line, stations] of lineStationIds(rawStationOfLine)) {
+    for (const id of new Set(stations)) {
+      const ids = lineIds.get(id) ?? [];
+      ids.push(line);
+      lineIds.set(id, ids);
+    }
+  }
+  return records<StationRow>(raw, 'Stations')
+    .filter(({ stationCode: id }) => !excluded(id) && !Object.hasOwn(STATION_ALIAS, id))
+    .map(({ stationCode: id, stationName: name, stationEName: nameEn, stationAddrTw, gps }): Station => {
+      const coords = gps.trim().split(/\s+/).map(Number);
+      if (coords.length !== 2 || !coords.every(Number.isFinite)) throw new Error('車站座標無效 ' + id);
+      const county = stationAddrTw?.replace(/\s/g, '').slice(0, 3).replaceAll('台', '臺');
+      return {
+        id, name, operator: 'TRA', lat: roundCoord(coords[0]), lng: roundCoord(coords[1]),
+        ...(nameEn && { nameEn }), ...(county && { county }), lineIds: lineIds.get(id) ?? [],
+      };
+    })
+    .sort((a, b) => compareText(a.id, b.id));
+}
+
+/**
+ * TDX Line.LineID → 線形來源（D3 查證：Shape 的代碼和 Line 不一致）。
+ * 'SL#0' 表示 Shape SL 的 MULTILINESTRING 第 0 段；'stations' 表示沒有線形，用站序座標連直線。
+ */
+export const SHAPE_MAP: Record<string, string[]> = {
+  WL: ['WL'], 'WL-C': ['WL-C'], EL: ['EL'],
+  SL: ['SL#1'], // 南迴線＝Shape SL 第 1 段（枋寮→臺東）
+  SH: ['SL#0'], // 沙崙線＝Shape SL 第 0 段
+  PX: ['PX'], SA: ['SA'], NW: ['NW'], LJ: ['LJ'], JJ: ['JJ'], CZ: ['CZ'],
+  SU: ['stations'], // 蘇澳線沒有線形
+};
+
+/** 路線顏色（手機地圖用，幹線深、支線亮）。 */
+export const LINE_COLORS: Record<string, string> = {
+  WL: '#1f4e9c', 'WL-C': '#2f7fd1', EL: '#0b7a52', SL: '#c2410c',
+  SH: '#a855f7', PX: '#db2777', SA: '#0891b2', NW: '#65a30d', LJ: '#ca8a04', JJ: '#dc2626', CZ: '#64748b', SU: '#0d9488',
+};
+
+/** 讀 data/curated/tdx/ 的三個檔，依 SHAPE_MAP 與 LINE_COLORS 組出 12 條 RailLine。對照表裡找不到的 LineID 直接丟 Error。站序裡的 STATION_ALIAS 左邊換成右邊，EXCLUDED 去掉。 */
+export function normalizeLines(rawLines: unknown, rawStationOfLine: unknown, rawShapes: unknown, stations: Station[]): RailLine[] {
+  interface LineRow { LineID: string; LineName: { Zh_tw: string } }
+  interface ShapeRow { LineID: string; Geometry: string }
+  const stationIdsByLine = lineStationIds(rawStationOfLine);
+  const stationById = new Map(stations.map((station) => [station.id, station]));
+  const shapes = new Map(records<ShapeRow>(rawShapes, 'Shapes').map((shape) => [shape.LineID, shape.Geometry]));
+  return records<LineRow>(rawLines, 'Lines').map(({ LineID: id, LineName }): RailLine => {
+    if (!Object.hasOwn(SHAPE_MAP, id) || !Object.hasOwn(LINE_COLORS, id)) throw new Error('路線缺少對照 ' + id);
+    const stationIds = stationIdsByLine.get(id);
+    if (!stationIds) throw new Error('路線缺少站序 ' + id);
+    const paths = SHAPE_MAP[id].flatMap((ref): [number, number][][] => {
+      if (ref === 'stations') {
+        return [stationIds.map((stationId) => {
+          const station = stationById.get(stationId);
+          if (!station) throw new Error('線形缺少車站 ' + stationId);
+          return [roundCoord(station.lat, 5), roundCoord(station.lng, 5)];
+        })];
+      }
+      const [shape, segment] = ref.split('#');
+      const geometry = shapes.get(shape);
+      if (!geometry) throw new Error('找不到線形 ' + ref);
+      const paths = wktToPaths(geometry);
+      if (segment === undefined) return paths;
+      const path = paths[Number(segment)];
+      if (!path) throw new Error('找不到線形區段 ' + ref);
+      return [path];
+    });
+    return { id, name: LineName.Zh_tw, operator: 'TRA', color: LINE_COLORS[id], stationIds, paths };
+  });
+}
+
+function excluded(id: string): boolean {
+  return (EXCLUDED_STATIONS as readonly string[]).includes(id);
+}
+
+function stationId(id: string): string {
+  return Object.hasOwn(STATION_ALIAS, id) ? STATION_ALIAS[id] : id;
+}
+
+function lineStationIds(raw: unknown): Map<string, string[]> {
+  interface LineStations { LineID: string; Stations: { Sequence: number; StationID: string }[] }
+  return new Map(records<LineStations>(raw, 'StationOfLines').map(({ LineID, Stations }) => [
+    LineID,
+    [...Stations].sort((a, b) => a.Sequence - b.Sequence).map((stop) => stationId(stop.StationID))
+      .filter((id) => !excluded(id)),
+  ]));
+}
+
+/** WKT LINESTRING / MULTILINESTRING → [lat,lng][][]（WKT 是 "lng lat" 順序）。座標四捨五入到 5 位小數。 */
+export function wktToPaths(wkt: string): [number, number][][] {
+  const match = /^\s*(LINESTRING|MULTILINESTRING)\s*\(([\s\S]*)\)\s*$/i.exec(wkt);
+  if (!match) throw new Error('不支援的 WKT 線形');
+  const body = match[2].trim();
+  const segments = match[1].toUpperCase() === 'LINESTRING'
+    ? [body]
+    : body.replace(/^\(\s*|\s*\)$/g, '').split(/\)\s*,\s*\(/);
+  return segments.map((segment) => segment.split(',').map((point) => {
+    const coords = point.trim().split(/\s+/).map(Number);
+    if (coords.length !== 2 || !coords.every(Number.isFinite)) throw new Error('無效的 WKT 座標 ' + point);
+    return [roundCoord(coords[1], 5), roundCoord(coords[0], 5)];
+  }));
+}
+
+/**
+ * ODS CarClass → 票價分級（types.ts TrainClass 註解，官方碼表 v1.6）。
+ * 110x 全系列（含 110A–110K）→ tze；111x → chu；1140、1141 → ordinary；112x、113x、115x → local。
+ * 不載客碼（12xx、4200、5230）回 null（該班不收）。其他未知碼 → local 並 console.warn。
+ */
+export function classOfCarClass(code: string): TrainClass | null {
+  if (/^110[A-Z0-9]$/.test(code)) return 'tze';
+  if (/^111\d$/.test(code)) return 'chu';
+  if (/^114[01]$/.test(code)) return 'ordinary';
+  if (/^11[235]\d$/.test(code)) return 'local';
+  if (/^12\d\d$/.test(code) || code === '4200' || code === '5230') return null;
+  console.warn('未知 CarClass ' + code);
+  return 'local';
+}
+
+/** 顯示用車種名。1101 太魯閣、1107 普悠瑪、110G/110H/110K 新自強（EMU3000）、其餘 110x 自強；111x 莒光；112x 復興；1131、1135 區間；1132 區間快；1130 電車；1140 普快；1141 柴快；115x 普通車；未知碼回 '列車'。 */
+export function typeNameOfCarClass(code: string): string {
+  switch (code) {
+    case '1101': return '太魯閣';
+    case '1107': return '普悠瑪';
+    case '110G':
+    case '110H':
+    case '110K': return '新自強';
+    case '1131':
+    case '1135': return '區間';
+    case '1132': return '區間快';
+    case '1130': return '電車';
+    case '1140': return '普快';
+    case '1141': return '柴快';
+  }
+  if (/^110[A-Z0-9]$/.test(code)) return '自強';
+  if (/^111\d$/.test(code)) return '莒光';
+  if (/^112\d$/.test(code)) return '復興';
+  if (/^115\d$/.test(code)) return '普通車';
+  return '列車';
+}
+
+/**
+ * ODS 單日班表 → Timetable。
+ * - 每班：no＝Train；trainClass／typeName 用上面兩個函式（classOfCarClass 回 null 的整班略過）；direction：LineDir "1"→0、"2"→1；note＝Note（空字串不填）。
+ * - stops 依 Order 數字升冪；Station 套 STATION_ALIAS；EXCLUDED 站略過該停靠。
+ * - "HH:MM:SS" 用 parseHHMM 轉分鐘；跨午夜處理：沿停靠順序，若某個時刻小於前一個時刻（含同站 arr→dep），之後全部加 1440（可能不只一次）。
+ * - updatedAt＝外層 UpdateTime 轉 ISO（缺就用 builtAt 參數）。trains 依 no 字串升冪。
+ */
+export function normalizeTimetable(raw: unknown, date: string, builtAt: string): Timetable {
+  interface TimetableRow {
+    Train: string;
+    CarClass: string;
+    LineDir: string;
+    Note?: string;
+    TimeInfos: { Station: string; Order: string; ARRTime: string; DEPTime: string }[];
+  }
+  const updated = (raw as { UpdateTime?: string }).UpdateTime?.trim();
+  const updatedAt = updated
+    ? new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(updated)
+      ? updated.replace(' ', 'T') + '+08:00' : updated).toISOString()
+    : builtAt;
+  const trains: Timetable['trains'] = [];
+  for (const row of records<TimetableRow>(raw, 'TrainInfos')) {
+    const trainClass = classOfCarClass(row.CarClass);
+    if (trainClass === null) continue;
+    let dayOffset = 0;
+    let previous = 0;
+    const minute = (time: string): number => {
+      const value = parseHHMM(time);
+      if (value < previous) dayOffset += 1440;
+      previous = value;
+      return value + dayOffset;
+    };
+    const stops = [...row.TimeInfos].sort((a, b) => Number(a.Order) - Number(b.Order))
+      .filter((stop) => !excluded(stationId(stop.Station)))
+      .map((stop) => ({ stationId: stationId(stop.Station), arr: minute(stop.ARRTime), dep: minute(stop.DEPTime) }));
+    trains.push({
+      no: row.Train, trainClass, typeName: typeNameOfCarClass(row.CarClass),
+      direction: row.LineDir === '2' ? 1 : 0, stops, ...(row.Note && { note: row.Note }),
+    });
+  }
+  return { date, updatedAt, trains: trains.sort((a, b) => compareText(a.no, b.no)) };
+}
+
+/**
+ * ODS 票價 JSON → 起站id → FareTable。
+ * - 起訖套 STATION_ALIAS、去掉 EXCLUDED；套完起訖相同的略過。
+ * - 同一起訖有兩列（環島兩方向）：取 mileage 較小那列（D6）。
+ * - details 依 trnclassCode：1、2、3、11 → tze；4 → chu；5、6、10 → local；7 → ordinary；其他碼略過。
+ * - 同級多個碼取 adultTktPrice 最低的那組（adult、child 同一組），價格不一致時 console.warn（每種起訖最多一行，總數超過 20 行只印總數）。
+ * - adultTktPrice 或 childTktPrice 是 null 的該碼略過。
+ */
+export function normalizeFares(raw: unknown): Record<string, FareTable> {
+  interface FareRow {
+    startStaCode: string;
+    endStaCode: string;
+    mileage: number;
+    details: { trnclassCode: number; adultTktPrice: number | null; childTktPrice: number | null }[];
+  }
+  const fareClass: Partial<Record<number, TrainClass>> = {
+    1: 'tze', 2: 'tze', 3: 'tze', 11: 'tze', 4: 'chu', 5: 'local', 6: 'local', 10: 'local', 7: 'ordinary',
+  };
+  const chosen = new Map<string, Map<string, FareRow>>();
+  for (const row of records<FareRow>(raw, 'Fares')) {
+    const from = stationId(row.startStaCode);
+    const to = stationId(row.endStaCode);
+    if (from === to || excluded(from) || excluded(to)) continue;
+    const destinations = chosen.get(from) ?? new Map<string, FareRow>();
+    const previous = destinations.get(to);
+    if (!previous || row.mileage < previous.mileage) destinations.set(to, row);
+    chosen.set(from, destinations);
+  }
+  const conflicts: string[] = [];
+  const fares: Record<string, FareTable> = Object.fromEntries([...chosen].map(([from, destinations]) => [
+    from,
+    Object.fromEntries([...destinations].map(([to, row]) => {
+      const prices: FareByClass = {};
+      let conflict = false;
+      for (const { trnclassCode, adultTktPrice: adult, childTktPrice: child } of row.details) {
+        const grade = fareClass[trnclassCode];
+        if (!grade || adult == null || child == null) continue;
+        const previous = prices[grade];
+        if (previous && (previous.adult !== adult || previous.child !== child)) conflict = true;
+        if (!previous || adult < previous.adult) prices[grade] = { adult, child };
+      }
+      if (conflict) conflicts.push(from + '→' + to);
+      return [to, prices];
+    })),
+  ]));
+  if (conflicts.length > 20) console.warn('票價價格不一致：' + conflicts.length + ' 筆起訖');
+  else for (const pair of conflicts) console.warn('票價價格不一致：' + pair);
+  return fares;
+}
+
+/**
+ * 觀光署 AttractionList.json（Opus 2026-12-10 實測：5,944 筆，全部有座標）→ kind='spot'，id "tour:" + AttractionID，source「交通部觀光署」。
+ * - 名稱去掉「宜蘭：」這種「縣市名＋全形或半形冒號」前綴。
+ * - 去重：去前綴後同名，且相距 < 100 m → 保留 Description 較長的那筆。不同名、同座標的不合併。
+ * - address＝PostalAddress.City＋Town＋StreetAddress（缺的略過）。
+ * - hours 取 ServiceTimeInfo；空字串時改用 AttractionServiceTimeList.json（同 AttractionID）的 ServiceTimes 組成一行文字，格式自訂但要寫在測試裡。
+ * - desc 取 Description 前 200 字（以 Array.from 算字，不切斷代理字元）。
+ * - sourceUrl＝WebsiteURL（有才填）。座標四捨五入到 6 位小數。
+ */
+export function normalizeSpots(raw: unknown, rawServiceTime?: unknown): Poi[] {
+  return normalizeTourism(raw, rawServiceTime, 'Attraction');
+}
+
+/**
+ * 觀光署 RestaurantList.json → kind='food'（Opus 實測：4,644 筆，2 筆沒座標）。id "food:" + RestaurantID。
+ * - 排除名稱符合 RESTAURANT_EXCLUDE 的；沒座標的略過。
+ * - 其餘規則與 normalizeSpots 相同（ServiceTime 對應 RestaurantServiceTimeList.json）。
+ */
+export const RESTAURANT_EXCLUDE = /飯店|酒店|渡假|度假|會館|旅館|旅店|民宿|villa|resort|hotel/i;
+export function normalizeRestaurants(raw: unknown, rawServiceTime?: unknown): Poi[] {
+  return normalizeTourism(raw, rawServiceTime, 'Restaurant', RESTAURANT_EXCLUDE);
+}
+
+/**
+ * data/curated/markets-geo.json → Poi[]。
+ * - method 'none' 或 lat/lng 為 null 的略過。
+ * - id、kind（market／nightmarket）沿用；name、address、hours 沿用（空字串不填）。
+ * - source「經濟部商業發展署（2024-11 名冊）」；不填 desc。
+ */
+export function normalizeMarkets(rawGeo: unknown): Poi[] {
+  type MarketRow = Pick<Poi, 'id' | 'kind' | 'name' | 'address' | 'hours'>
+    & { method: string; lat: number | null; lng: number | null };
+  const markets: Poi[] = [];
+  for (const { method, id, kind, name, address, hours, lat, lng } of records<MarketRow>(rawGeo, 'Markets')) {
+    if (method === 'none' || lat == null || lng == null) continue;
+    markets.push({
+      id, kind, name, lat: roundCoord(lat), lng: roundCoord(lng),
+      source: '經濟部商業發展署（2024-11 名冊）', ...(address && { address }), ...(hours && { hours }),
+    });
+  }
+  return markets;
+}
+
+/** 「市場」分頁＝market＋nightmarket；其他各自一組。nearby 的補位按組各自算（D14：一次只看一類）。 */
+export const POI_GROUPS: Record<'spot' | 'food' | 'market', Poi['kind'][]> = {
+  spot: ['spot'], food: ['food'], market: ['market', 'nightmarket'],
+};
+
+/**
+ * 每組各呼叫一次 buildNearbyIndex(stations, 該組 pois, { radiusM: DEFAULT_RADIUS_M, fallbackN: 3 })，
+ * 再按站合併三組，合併後依 m 升冪、同 m 依 poiId 升冪。
+ */
+export function buildGroupedNearby(stations: Station[], pois: Poi[]): NearbyIndex {
+  const groups = Object.values(POI_GROUPS).map((kinds) => buildNearbyIndex(
+    stations, pois.filter((poi) => kinds.includes(poi.kind)), { radiusM: DEFAULT_RADIUS_M, fallbackN: 3 },
+  ));
+  return Object.fromEntries(stations.map(({ id }) => [
+    id, groups.flatMap((group) => group[id]).sort((a, b) => a.m - b.m || compareText(a.poiId, b.poiId)),
+  ]));
+}
+
+// ---- 輸出 ----
+/** 時刻表保留天數（D2）。 */
+export const TIMETABLE_DAYS = 7;
+
+/**
+ * 寫出 public/data/（先清空該目錄）：
+ *   meta.json（DataMeta）、stations.json、lines.json、
+ *   pois.json（只收 nearby 用到的 Poi，依 id 升冪）、nearby.json、
+ *   fares/{起站id}.json（每個起站一檔）、timetable/{YYYY-MM-DD}.json（今天起 TIMETABLE_DAYS 天，台灣時區）
+ * JSON 不縮排；座標 6 位小數（線形 5 位）。
+ * 選項 offline: true 時不下載，只用 data/raw/ 現有檔案。
+ */
+export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
+  const builtAt = new Date().toISOString();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei', dateStyle: 'short' })
+    .format(new Date(builtAt));
+  const dates = Array.from({ length: TIMETABLE_DAYS }, (_, index) =>
+    new Date(Date.parse(today + 'T00:00:00Z') + index * 86_400_000).toISOString().slice(0, 10));
+  const compactDates = dates.map((date) => date.replaceAll('-', ''));
+  let scheduleFiles: string[];
+  if (opts?.offline) {
+    const available = await Promise.all(compactDates.map((date) => isFresh(schedulePath(date), Infinity)));
+    scheduleFiles = compactDates.filter((date, index) => {
+      if (!available[index]) console.warn('離線班表缺少日期 ' + date);
+      return available[index];
+    }).map(schedulePath);
+  } else {
+    const results = await Promise.all([fetchTraStations(), fetchTraFares(), fetchTourism(), fetchTraTimetables(compactDates)]);
+    scheduleFiles = results[3];
+  }
+
+  const tdx = 'data/curated/tdx/tdx-';
+  const marketsPath = 'data/curated/markets-geo.json';
+  const attractionPath = 'data/raw/attraction/AttractionList.json';
+  const restaurantPath = 'data/raw/restaurant/RestaurantList.json';
+  const stationOfLine = await readJson(tdx + 'StationOfLine.json');
+  const stations = normalizeStations(await readJson(stationsPath), stationOfLine);
+  const lines = normalizeLines(await readJson(tdx + 'Line.json'), stationOfLine, await readJson(tdx + 'Shape.json'), stations);
+  const spots = normalizeSpots(await readJson(attractionPath), await readJson('data/raw/attraction/AttractionServiceTimeList.json'));
+  const foods = normalizeRestaurants(await readJson(restaurantPath), await readJson('data/raw/restaurant/RestaurantServiceTimeList.json'));
+  const markets = normalizeMarkets(await readJson(marketsPath));
+  const allPois = [...spots, ...foods, ...markets];
+  const nearby = buildGroupedNearby(stations, allPois);
+  const usedIds = new Set(Object.values(nearby).flatMap((entries) => entries.map((entry) => entry.poiId)));
+  const usedPois = allPois.filter((poi) => usedIds.has(poi.id)).sort((a, b) => compareText(a.id, b.id));
+  const fares = normalizeFares(await readJson(faresPath));
+  const timetables = await Promise.all(dates.filter((_, index) => scheduleFiles.includes(schedulePath(compactDates[index])))
+    .map(async (date) => normalizeTimetable(await readJson(schedulePath(date.replaceAll('-', ''))), date, builtAt)));
+  const openLicense = '政府資料開放授權條款第 1 版';
+  const sources = [
+    { name: '台鐵 ODS 車站', url: ODS_STATIONS_URL, path: stationsPath, license: openLicense },
+    { name: '台鐵 ODS 票價', url: ODS_FARES_URL, path: faresPath, license: openLicense },
+    ...scheduleFiles.map((path) => ({ name: '台鐵 ODS 逐日班表 ' + path.slice(-13, -5), url: ODS_SCHEDULE_LIST_URL, path, license: openLicense })),
+    { name: 'TDX 鐵道路線', url: 'https://tdx.transportdata.tw/', path: tdx + 'Line.json', license: 'TDX 服務條款' },
+    { name: '交通部觀光署景點', url: ATTRACTION_ZIP_URL, path: attractionPath, license: openLicense },
+    { name: '交通部觀光署餐飲', url: RESTAURANT_ZIP_URL, path: restaurantPath, license: openLicense },
+    { name: '經濟部商業發展署市場與夜市', url: 'https://www.aoc.gov.tw/', path: marketsPath, license: openLicense },
+  ];
+  const meta: DataMeta = {
+    builtAt,
+    sources: await Promise.all(sources.map(async ({ path, ...source }) => ({
+      ...source, fetchedAt: (await stat(path)).mtime.toISOString(),
+    }))),
+    counts: {
+      stations: stations.length, lines: lines.length,
+      spots: usedPois.filter((poi) => poi.kind === 'spot').length,
+      markets: usedPois.filter((poi) => poi.kind === 'market').length,
+      nightmarkets: usedPois.filter((poi) => poi.kind === 'nightmarket').length,
+      foods: usedPois.filter((poi) => poi.kind === 'food').length,
+    },
+    timetableDates: timetables.map((table) => table.date),
+  };
+
+  const workspace = await realpath('.');
+  const parent = resolve(workspace, 'public');
+  const cache = resolve(workspace, 'data/cache');
+  await mkdir(parent, { recursive: true });
+  await mkdir(cache, { recursive: true });
+  if (await realpath(parent) !== parent || await realpath(cache) !== cache) throw new Error('建置目錄有重新導向');
+
+  const stage = await mkdtemp(cache + sep + 'public-data-');
+  const output = resolve(parent, 'data');
+  try {
+    await mkdir(stage + '/fares');
+    await mkdir(stage + '/timetable');
+    const write = (file: string, data: unknown) => writeFile(stage + '/' + file + '.json', JSON.stringify(data));
+    const writes = await Promise.allSettled([
+      write('stations', stations), write('lines', lines), write('pois', usedPois), write('nearby', nearby),
+      ...Object.entries(fares).map(([id, table]) => write('fares/' + id, table)),
+      ...timetables.map((table) => write('timetable/' + table.date, table)),
+    ]);
+    const failed = writes.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    await write('meta', meta);
+    await rm(output, { recursive: true, force: true });
+    await rename(stage, output);
+  } finally {
+    await rm(stage, { recursive: true, force: true });
+  }
+}

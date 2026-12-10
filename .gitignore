@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/raw/
+data/cache/
+public/data/
+.env
+*.log
+docs/*.pdf
+docs/*.jpg

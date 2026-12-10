@@ -1,0 +1,50 @@
+// 車站首頁（設計稿 C，介面見 ./ui.ts）。
+import { NEARBY_KEYWORDS, nearbySearchUrl } from '../shared/gmaps';
+import type { CoreData } from './data';
+import { h, link, stationById, stationHeader } from './dom';
+import type { Go } from './ui';
+import { countByGroup } from './view';
+import type { PoiGroup } from './view';
+
+export const GROUP_LABEL: Record<PoiGroup, string> = { spot: '景點', food: '餐飲', market: '市場' };
+const GROUP_DESC: Record<PoiGroup, string> = {
+  spot: '古蹟、博物館、公園',
+  food: '觀光署推薦餐廳',
+  market: '菜市場、夜市',
+};
+const GROUPS: PoiGroup[] = ['spot', 'food', 'market'];
+
+export function renderStation(el: HTMLElement, data: CoreData, stationId: string, go: Go): void {
+  const st = stationById(data, stationId);
+  const counts = countByGroup(data.nearby[stationId] ?? [], data.pois);
+
+  const cards = GROUPS.map((g) => {
+    const card = h('button', `group-card g-${g}`, undefined,
+      h('div', 'gc-text', undefined,
+        h('div', 'gc-title', GROUP_LABEL[g]),
+        h('div', 'gc-desc', GROUP_DESC[g])),
+      h('div', 'gc-count', String(counts[g])));
+    card.type = 'button';
+    card.setAttribute('aria-label', `${GROUP_LABEL[g]}，2 公里內 ${counts[g]} 筆`);
+    card.addEventListener('click', () => go({ kind: 'list', stationId, group: g, sub: 'all' }));
+    return card;
+  });
+
+  const nearby = h('section', 'sec', undefined,
+    h('h2', 'sec-title', 'Google 找附近'),
+    h('div', 'chip-row', undefined,
+      ...NEARBY_KEYWORDS.map((k) => link(k, nearbySearchUrl(st?.name ?? stationId, k), 'chip'))));
+
+  const train = h('button', 'btn-primary', '查直達車次與票價');
+  train.type = 'button';
+  train.addEventListener('click', () => go({ kind: 'train', stationId }));
+
+  el.replaceChildren(
+    stationHeader(data, stationId, go),
+    h('main', 'body', undefined,
+      h('div', 'cards', undefined, ...cards),
+      h('p', 'note', '筆數為車站 2 公里內（約步行 30 分鐘）'),
+      nearby,
+      train),
+  );
+}
