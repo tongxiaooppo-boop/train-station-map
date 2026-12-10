@@ -1,6 +1,6 @@
-// 畫面純函式測試（框架 v2026-12-10g）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
+// 畫面純函式測試（框架 v2026-12-10h）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
-import { NEAR_ACTIONS, countByGroup, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
+import { NEAR_ACTIONS, countByGroup, countdownText, dayLabel, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -39,10 +39,10 @@ describe('hash', () => {
   it('parentView', () => {
     const regionOf = (id: string) => (id === '1000' ? 'north' as const : null);
     expect(parentView({ kind: 'list', stationId: '1000', group: 'food', sub: 'all' }, regionOf)).toEqual({ kind: 'station', stationId: '1000' });
-    expect(parentView({ kind: 'train', stationId: '1000' }, regionOf)).toEqual({ kind: 'station', stationId: '1000' });
-    expect(parentView({ kind: 'station', stationId: '1000' }, regionOf)).toEqual({ kind: 'region', region: 'north' });
+    expect(parentView({ kind: 'train', stationId: '1000' }, regionOf)).toEqual({ kind: 'trainStart' });
+    expect(parentView({ kind: 'station', stationId: '1000' }, regionOf)).toEqual({ kind: 'pick', region: 'north' });
     expect(parentView({ kind: 'station', stationId: '9999' }, regionOf)).toEqual({ kind: 'overview' });
-    expect(parentView({ kind: 'region', region: 'east' }, regionOf)).toEqual({ kind: 'overview' });
+    expect(parentView({ kind: 'region', region: 'east' }, regionOf)).toEqual({ kind: 'pick', region: 'east' });
   });
 });
 
@@ -93,9 +93,55 @@ describe('near（D17）', () => {
     expect(parentView({ kind: 'near' }, regionOf)).toEqual({ kind: 'overview' });
   });
   it('near_標題', () => {
-    expect(NEAR_ACTIONS.map((a) => a.label)).toEqual(['買菜', '逛夜市', '吃東西', '出門走走']);
-    expect(nearListTitle('market', 'market')).toBe('買菜');
-    expect(nearListTitle('spot', 'all')).toBe('出門走走');
-    expect(nearListTitle('market', 'all')).toBe('市場');
+    expect(NEAR_ACTIONS.map((a) => a.label)).toEqual(['吃東西']);
+    expect(nearListTitle('market', 'market')).toBe('附近的菜市場');
+    expect(nearListTitle('market', 'nightmarket')).toBe('附近的夜市');
+    expect(nearListTitle('spot', 'all')).toBe('附近的景點');
+    expect(nearListTitle('food', 'all')).toBe('吃東西');
+    expect(nearListTitle('market', 'all')).toBe('附近的市場');
+  });
+});
+
+describe('D19 新畫面', () => {
+  it('hash', () => {
+    expect(viewToHash({ kind: 'pick', region: 'south' })).toBe('#/pick/south');
+    expect(viewToHash({ kind: 'markets', region: 'east' })).toBe('#/markets/east');
+    expect(viewToHash({ kind: 'stroll', region: 'north', filter: 'all' })).toBe('#/stroll/north');
+    expect(viewToHash({ kind: 'stroll', region: 'central', filter: 'nightmarket' })).toBe('#/stroll/central/nightmarket');
+    expect(viewToHash({ kind: 'nearStroll' })).toBe('#/near/stroll');
+    expect(viewToHash({ kind: 'goHome' })).toBe('#/gohome');
+    expect(viewToHash({ kind: 'trainStart' })).toBe('#/train');
+    for (const h of ['#/pick/east', '#/markets/south', '#/stroll/north/spot', '#/stroll/east', '#/near/stroll', '#/gohome', '#/train']) {
+      expect(viewToHash(hashToView(h))).toBe(h);
+    }
+  });
+  it('hash_預設與容錯', () => {
+    expect(hashToView('#/pick')).toEqual({ kind: 'pick', region: 'north' });
+    expect(hashToView('#/markets')).toEqual({ kind: 'markets', region: 'north' });
+    expect(hashToView('#/stroll')).toEqual({ kind: 'stroll', region: 'north', filter: 'all' });
+    expect(hashToView('#/pick/moon')).toEqual({ kind: 'overview' });
+    expect(hashToView('#/stroll/north/xx')).toEqual({ kind: 'overview' });
+  });
+  it('parentView', () => {
+    const regionOf = () => null;
+    for (const v of [{ kind: 'pick', region: 'east' }, { kind: 'markets', region: 'east' }, { kind: 'stroll', region: 'east', filter: 'spot' },
+      { kind: 'nearStroll' }, { kind: 'goHome' }, { kind: 'trainStart' }] as const) {
+      expect(parentView(v, regionOf)).toEqual({ kind: 'overview' });
+    }
+    expect(parentView({ kind: 'nearList', group: 'market', sub: 'market' }, regionOf)).toEqual({ kind: 'overview' });
+    expect(parentView({ kind: 'nearList', group: 'market', sub: 'all' }, regionOf)).toEqual({ kind: 'near' });
+  });
+  it('countdownText', () => {
+    expect(countdownText(0)).toBe('即將開車');
+    expect(countdownText(1)).toBe('還有 1 分鐘');
+    expect(countdownText(59)).toBe('還有 59 分鐘');
+    expect(countdownText(60)).toBe('還有 1 小時');
+    expect(countdownText(135)).toBe('還有 2 小時 15 分');
+  });
+  it('dayLabel', () => {
+    expect(dayLabel('2026-12-10', '2026-12-10')).toBe('今天');
+    expect(dayLabel('2026-12-11', '2026-12-10')).toBe('明天');
+    expect(dayLabel('2026-12-13', '2026-12-10')).toBe('12/13（週日）');
+    expect(dayLabel('2027-01-01', '2026-12-31')).toBe('明天');
   });
 });

@@ -1,7 +1,7 @@
 // 主地圖：OSM 圖磚、鐵道線、分區按鈕、分區站點（介面見 ./ui.ts）。
 import L from 'leaflet';
 import type { Map as LeafletMap } from 'leaflet';
-import { REGIONS, regionBounds, regionOfStation } from '../shared/regions';
+import { regionBounds, regionOfStation } from '../shared/regions';
 import type { CoreData } from './data';
 import { h } from './dom';
 import type { Go } from './ui';
@@ -47,7 +47,7 @@ function ensureRegionBox(map: LeafletMap): HTMLElement {
 
 export function applyViewToMap(map: LeafletMap, data: CoreData, v: View, go: Go): void {
   const box = ensureRegionBox(map);
-  if (v.kind !== 'overview' && v.kind !== 'region') {
+  if (v.kind !== 'region') {
     box.hidden = true;
     return;
   }
@@ -57,23 +57,6 @@ export function applyViewToMap(map: LeafletMap, data: CoreData, v: View, go: Go)
   if (!labelsBound) {
     labelsBound = true;
     map.on('zoomend', () => syncLabels(map));
-  }
-
-  if (v.kind === 'overview') {
-    const points = data.stations.map((s) => [s.lat, s.lng] as [number, number]);
-    if (points.length > 0) map.fitBounds(points, { padding: [24, 24] });
-    map.getContainer().classList.remove('labels-on');
-    const nearBtn = h('button', 'near-btn', '📍 我附近：最近車站・回家・買菜');
-    nearBtn.type = 'button';
-    nearBtn.addEventListener('click', () => go({ kind: 'near' }));
-    box.replaceChildren(nearBtn, ...REGIONS.map((r) => {
-      const b = h('button', 'region-btn', r.name);
-      b.type = 'button';
-      b.addEventListener('click', () => go({ kind: 'region', region: r.id }));
-      return b;
-    }));
-    box.hidden = false;
-    return;
   }
 
   box.hidden = true;

@@ -34,23 +34,18 @@ export function stationPicker(data: CoreData, placeholder: string, onPick: (st: 
 }
 
 export function renderTop(el: HTMLElement, data: CoreData, v: View, go: Go): void {
-  const show = v.kind === 'overview' || v.kind === 'region';
-  el.hidden = !show;
-  if (!show) {
+  el.hidden = v.kind !== 'region';
+  if (v.kind !== 'region') {
     el.replaceChildren();
     return;
   }
   const picker = stationPicker(data, '搜尋車站', (st) => go({ kind: 'station', stationId: st.id }));
-  if (v.kind === 'region') {
-    const back = h('button', 'btn-back', '返回');
-    back.type = 'button';
-    back.setAttribute('aria-label', '返回全台總圖');
-    back.addEventListener('click', () => go({ kind: 'overview' }));
-    const nearBtn = h('button', 'btn-small near-top', '附近');
-    nearBtn.type = 'button';
-    nearBtn.addEventListener('click', () => go({ kind: 'near' }));
-    el.replaceChildren(h('div', 'top-bar', undefined, back, picker, nearBtn));
-  } else {
-    el.replaceChildren(h('div', 'top-bar', undefined, picker));
-  }
+  const back = h('button', 'btn-back', '返回');
+  back.type = 'button';
+  back.setAttribute('aria-label', '返回選車站');
+  back.addEventListener('click', () => go({ kind: 'pick', region: v.region }));
+  const nearBtn = h('button', 'btn-small near-top', '附近');
+  nearBtn.type = 'button';
+  nearBtn.addEventListener('click', () => go({ kind: 'near' }));
+  el.replaceChildren(h('div', 'top-bar', undefined, back, picker, nearBtn));
 }

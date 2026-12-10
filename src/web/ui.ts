@@ -131,3 +131,113 @@ export declare function renderNearList(el: HTMLElement, data: CoreData, v: Extra
  * 頁尾：「資料日期 {date}，以台鐵官網為準」＋台鐵訂票連結 https://www.railway.gov.tw/tra-tip-web/tip
  */
 export declare function renderTrain(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'train' }>, go: Go): Promise<void>;
+
+// =====================================================================================
+// D19 首頁改版（框架 v2026-12-10h）。設計稿 https://claude.ai/artifact/GqkpKfbV7PdnmZRxBJNdgz
+// 以下取代上面 overview／region／renderTop／near 中與 D19 衝突的描述（衝突時以本段為準）。
+// 圖示一律用固定字串的行內 SVG（線條圖示，stroke="currentColor"、aria-hidden），不用 emoji；sol 插圖之後再換。
+// =====================================================================================
+
+// ---- 版面改變（main.ts、map.ts、search.ts）----
+// - overview 不再顯示地圖：#page 顯示 renderHome。只有 region 顯示 #map 與 #top。
+// - applyViewToMap：只有 region 做事（同現行 region 行為）；其他 View 一律隱藏 region-box（overview 的分區按鈕與 near-btn 拿掉）。
+// - renderTop：只在 region 顯示；返回鍵 → go(pick, 同區)，aria-label「返回選車站」；保留搜尋框與「附近」。
+// - main.ts render()：region 以外 page.hidden = false；離開頁面時呼叫 disposeListMap() 與 disposePickMap()。
+// - 尚未做的畫面（markets、stroll、nearStroll、goHome、trainStart）先用 renderTodo 佔位，之後輪次替換。
+
+// ---- prefs.ts（新檔）大字 ----
+/** localStorage key：'1' 表示開啟大字。 */
+export declare const BIG_KEY: 'train.bigText';
+/** 讀設定（localStorage 例外時回 false）。 */
+export declare function isBig(): boolean;
+/** 存設定並 applyBig()。localStorage 例外忽略。 */
+export declare function setBig(on: boolean): void;
+/** document.documentElement.classList.toggle('big', isBig())。main.ts 啟動時呼叫一次。
+ *  CSS：html.big #page { zoom: 1.15; }（只放大 #page，不動地圖）。 */
+export declare function applyBig(): void;
+
+// ---- home.ts（新檔）首頁 ----
+/**
+ * 版面（class home）：上方一列 h1「坐火車逛逛」＋右側 button「大字」（aria-pressed＝isBig()，點了 setBig 反轉並更新 aria-pressed 與樣式）。
+ * 下方 HOME_CARDS 的 2 欄 × 3 列大圖卡（class home-grid；min-height: calc(100dvh - 120px)，每格 min-height 150px），
+ * 每張卡是 <button class="home-card c-{id}">：右上圓形底的線條圖示（約 88px 圓、52px 圖示）、左下 title 大字（1.45em、900）＋ sub 小字。
+ * 點卡 → go(card.view)。不放「最近看過」。
+ */
+export declare function renderHome(el: HTMLElement, data: CoreData, go: Go): void;
+/**
+ * 首頁卡片（順序固定）：
+ *   near    我附近       最近車站、吃東西        → { kind: 'near' }                底 #2b2520 字 #fffdf9 圓 #4a3f36
+ *   home    回家         最近車站到家的班次      → { kind: 'goHome' }              底 #f2c879 字 #2b2520 圓 #f7dba6
+ *   train   查火車       下一班、票價            → { kind: 'trainStart' }          底 #3d566e 字 #fffdf9 圓 #4f6d8a
+ *   market  菜市場       我附近，或下車走路就到  → { kind: 'markets', region: DEFAULT_REGION }        底 #5e7a3a 字 #fffdf9 圓 #738f4c
+ *   stroll  出站就逛     景點、老街、夜市        → { kind: 'stroll', region: DEFAULT_REGION, filter: 'all' } 底 #4f6d8a 字 #fffdf9 圓 #6583a0
+ *   pick    選車站       北中南東、搜尋站名      → { kind: 'pick', region: DEFAULT_REGION }           底 #fffdf9（框線 #e8dfd2）字 #2b2520 圓 #efe8dc
+ * 實作放 home.ts 的 const HOME_CARDS（id、title、sub、view、圖示 SVG 字串），顏色寫在 style.css 的 .c-{id}。
+ */
+
+// ---- pick.ts（新檔）選車站 ----
+/**
+ * 標頭 simpleHeader('選車站', 回 overview)。
+ * 1. stationPicker(data, '輸入站名，例：花蓮') → go(station)。
+ * 2. 分區分頁（class seg4，4 格，熱區 >= 48px，選中深色）：REGIONS 順序 → go(pick, 該區)（用 location.replace 換 hash，不留歷史，避免返回鍵要按很多次）。
+ * 3. stationsByLine(data.stations, data.lines, v.region)：每組小標 lineName，下面 3 欄站名大按鈕（class st-btn，高 >= 56px，20px 粗體）→ go(station)。
+ * 4. 「在地圖上找」區：小標＋右側 btn-small「放大地圖」→ go(region, 同區)。
+ *    下方 div.pick-map（高 360px，圓角）放一個獨立 Leaflet 地圖：dragging、touchZoom、scrollWheelZoom、doubleClickZoom、boxZoom、keyboard 全關，zoomControl 關，
+ *    OSM 圖磚＋© 標示（同 createMap）；fitBounds 全台所有車站（padding 12）；畫 data.lines 線形（細線 2、opacity 0.5）；
+ *    目前分區的車站畫 CircleMarker（半徑 4，深色，interactive false）。
+ *    地圖上疊 4 顆分區按鈕（absolute，class map-region，熱區 >= 44px；位置：北部右上、中部左中、南部左下、東部右中；選中的深色），點了同第 2 點換區。
+ *    下一個 frame invalidateSize 再 fitBounds。
+ * 5. note「小地圖不能拖，避免捲頁面時卡住；要拖曳縮放請按「放大地圖」。」
+ */
+export declare function renderPick(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'pick' }>, go: Go): void;
+/** 移除 pick 的 Leaflet 實例（沒有就不動）。main.ts 每次 render 前呼叫。 */
+export declare function disposePickMap(): void;
+
+// ---- hub.ts（新檔，第 2 輪）菜市場／出站就逛 ----
+/**
+ * markets：標頭 simpleHeader('菜市場', 回 overview)；說明卡（淡綠 #eef2e6，標題「菜市場」＋「找我附近的，或挑一個下車走路就到的車站」＋圖示）；
+ *   大按鈕「我附近的菜市場」（深綠，高 >= 64px）→ go(nearList, market, market)；小標「下車走路就到的車站」；分區分頁（同 pick，location.replace）；
+ *   摘要「{分區名} {N} 站・走 500 公尺內就到的有 {M} 站」；
+ *   rankStations(…, kindsOf('market','all')) 每站一張卡（button.hub-card）→ go(list, 站, 'market', 'market')：
+ *     左：「{站名}站」22px 粗、「最近：{items[0].poi.name}」、「2 公里內 {items.length} 個菜市場」；
+ *     右：距離方塊（formatDistance(items[0].m)＋「走 {estimateMinutes(m,'walk')} 分鐘」；m < 300 深綠底白字，否則淡綠底）。
+ *   沒有站：note「這一區目前沒有資料」。
+ * stroll：同上結構，藍色系（#edf1f5／#3d566e）；標題「出站就逛」、說明「景點、老街、夜市，出了車站走幾步就到」；
+ *   大按鈕「我附近的景點、夜市」→ go(nearStroll)；小標「出站就到的車站」；分區分頁；篩選 chip「全部／景點／夜市」→ go(stroll, 同區, filter)（location.replace）；
+ *   rankStations(…, kindsOf('stroll', filter))；卡片：「{站名}站」＋右側「2 公里內 {N} 處」，下面 items 前 2 筆做成 chip（「{距離} {名稱}」，景點藍底、夜市橘底）；
+ *   點卡 → go(list, 站, filter 為 nightmarket ? 'market' : 'spot', filter 為 nightmarket ? 'nightmarket' : 'all')。
+ *   頁尾 note「車站本身、自行車道、租車行不算。距離為直線距離。」
+ */
+export declare function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'markets' | 'stroll' }>, go: Go): void;
+
+// ---- near.ts 追加（第 2 輪）----
+/** 我附近首頁：NEAR_ACTIONS 只剩「吃東西」，改成橫跨整列的一張大方塊；其餘不變。 */
+/**
+ * 我附近的景點＋夜市：同 renderNearList，候選＝kind 為 spot（且不是 NOISE_SPOT_RE 雜訊）或 nightmarket；
+ * 標題「附近的景點、夜市」、sub「離你 2 公里內」、返回 → overview；小地圖 group 用 'spot'。
+ */
+export declare function renderNearStroll(el: HTMLElement, data: CoreData, go: Go): Promise<void>;
+/**
+ * 回家：getPosition → nearestStations(…, 1)。
+ *   家已設定且≠最近站 → location.replace(viewToHash({ kind: 'train', stationId: 最近站, toId: 家 }))（不留歷史，避免返回又被導回來）。
+ *   家未設定 → 標頭 simpleHeader('回家', 回 overview)，note「先設定家裡的車站（只存在這支手機）」＋ stationPicker → setHome 後同上 replace。
+ *   家＝最近站 → note「你就在家裡的車站附近」＋ btn-small「換家裡的車站」。定位失敗 → 同 renderNear 的錯誤區塊。
+ */
+export declare function renderGoHome(el: HTMLElement, data: CoreData, go: Go): Promise<void>;
+
+// ---- train.ts 改版（第 3 輪，長輩版）----
+/** localStorage key：上次查的路線 JSON {"from":"1000","to":"4220"}。renderTrain 有 toId 時寫入。 */
+export declare const LAST_ROUTE_KEY: 'train.lastRoute';
+/**
+ * 查火車起點：標頭 simpleHeader('查火車', 回 overview)。兩列大欄位「從」「到」（顯示已選站名，空的顯示提示；點了展開 stationPicker），
+ * 右側對調鈕（aria-label「起訖對調」）；預填上次路線（站不存在就忽略）。兩站都選了且不同 → btn-primary「查車次」→ go(train, from, to)。
+ */
+export declare function renderTrainStart(el: HTMLElement, data: CoreData, go: Go): void;
+/**
+ * renderTrain 長輩版（取代原版面，資料邏輯不變）：
+ *   標頭 simpleHeader('查火車', 回 trainStart)；起訖大字（30px）＋對調鈕 → go(train, to, from)；
+ *   日期：今天、明天兩顆大按鈕（dayLabel；只列在 timetableDates 裡的）＋其他日期放一個小 select「其他日期」；
+ *   今天：從現在起；第一班做成「下一班」大卡（深藍 #3d566e）：countdownText(depMin − 現在分鐘)、44px 時間「出發 → 抵達」、車種車次與行車時間、
+ *     兩格票價「全票」「敬老、愛心、孩童」（child 價）；其餘「再來的班次」大字卡（時間 28px、車種、全／敬老票價）。其他日期沒有下一班大卡，只列班次。
+ *   保留「看全天」切換（今天才有）、資料日期註記、去台鐵訂票（btn-primary）、note「敬老、愛心票請帶證件，以台鐵官網為準」。
+ */

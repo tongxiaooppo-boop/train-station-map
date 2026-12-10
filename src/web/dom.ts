@@ -84,3 +84,17 @@ export function simpleHeader(
     opts.sub ? h('div', 'hd-sub', opts.sub) : null);
   return h('header', 'hd', undefined, back, titleBox, opts.right ?? null);
 }
+
+/**
+ * 圖卡圓形圖示：先放線條 SVG（固定字串，非外部資料），public/illustrations/<name>.png 載入成功才換成插圖；
+ * 圖檔不存在或載入失敗就維持線條圖。
+ */
+export function illustIcon(cls: string, name: string, svg: string): HTMLSpanElement {
+  const ic = h('span', cls);
+  ic.innerHTML = svg;
+  const img = new Image();
+  img.alt = '';
+  img.addEventListener('load', () => ic.replaceChildren(img));
+  img.src = `${import.meta.env.BASE_URL}illustrations/${name}.png`;
+  return ic;
+}

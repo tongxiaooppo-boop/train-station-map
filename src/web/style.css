@@ -102,7 +102,6 @@ ul { list-style: none; }
 .leaflet-container { font-family: inherit; }
 
 /* D17：我附近 */
-.region-box .near-btn { grid-column: 1 / -1; min-height: 60px; border: 0; border-radius: 16px; background: var(--btn); color: var(--btn-ink); font-size: 18px; font-weight: 700; }
 .near-top { min-height: 48px; }
 .near-station { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .near-label { font-size: 14px; color: var(--ink2); }
@@ -119,3 +118,99 @@ ul { list-style: none; }
 .st-label { padding: 2px 6px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.82); color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: none; display: none; }
 .st-label::before { display: none; }
 .labels-on .st-label { display: block; }
+
+/* D19：首頁、選車站 */
+.home-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top) + 14px) 14px 10px; }
+.home-title { font-size: 28px; font-weight: 900; line-height: 1.2; }
+.big-toggle { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 16px; font-weight: 700; flex: none; }
+.big-toggle.on { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.home-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(150px, 1fr); gap: 12px; padding: 0 14px 24px; min-height: calc(100dvh - 120px); }
+.home-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 150px; padding: 16px 14px; border: 1px solid transparent; border-radius: 22px; text-align: left; overflow: hidden; }
+.hc-icon { position: absolute; top: 12px; right: 12px; width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.hc-icon svg { width: 52px; height: 52px; }
+.hc-icon img { width: 80px; height: 80px; object-fit: contain; border-radius: 50%; }
+.hub-intro-icon img { width: 58px; height: 58px; object-fit: contain; border-radius: 50%; }
+.hc-text { display: flex; flex-direction: column; gap: 2px; }
+.hc-title { font-size: 1.45em; font-weight: 900; line-height: 1.2; }
+.hc-sub { font-size: 14px; opacity: 0.9; }
+.c-near { background: #2b2520; color: #fffdf9; }
+.c-near .hc-icon { background: #4a3f36; }
+.c-home { background: #f2c879; color: #2b2520; }
+.c-home .hc-icon { background: #f7dba6; }
+.c-train { background: #3d566e; color: #fffdf9; }
+.c-train .hc-icon { background: #4f6d8a; }
+.c-market { background: #5e7a3a; color: #fffdf9; }
+.c-market .hc-icon { background: #738f4c; }
+.c-stroll { background: #4f6d8a; color: #fffdf9; }
+.c-stroll .hc-icon { background: #6583a0; }
+.c-pick { background: #fffdf9; color: #2b2520; border-color: #e8dfd2; }
+.c-pick .hc-icon { background: #efe8dc; }
+html.big #page { zoom: 1.15; }
+
+.seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--seg); border-radius: 14px; }
+.seg4 .seg-btn { min-height: 48px; }
+.seg4 .seg-btn.on { background: var(--btn); color: var(--btn-ink); font-weight: 700; }
+.st-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.st-btn { min-height: 56px; padding: 0 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 20px; font-weight: 700; }
+.pick-map-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pick-map-wrap { position: relative; }
+.pick-map { height: 360px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--seg); }
+.map-region { position: absolute; z-index: 500; min-height: 44px; min-width: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 16px; font-weight: 700; }
+.map-region.on { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+
+/* D19-2：菜市場、出站就逛 */
+.near-grid-one { grid-template-columns: 1fr; }
+.hub-body { gap: 12px; }
+.hub-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid var(--bd); border-radius: 18px; background: var(--soft); color: var(--dk); }
+.hub-intro-title { font-size: 24px; font-weight: 900; line-height: 1.2; }
+.hub-intro-desc { font-size: 14px; }
+.hub-intro-icon { flex: none; width: 64px; height: 64px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; }
+.hub-near { display: block; width: 100%; min-height: 64px; border: 0; border-radius: 16px; background: var(--dk); color: #fff; font-size: 20px; font-weight: 700; }
+.chip-btn { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 16px; font-weight: 500; }
+.chip-btn.on { background: var(--dk); border-color: var(--dk); color: #fff; font-weight: 700; }
+.hub-list { display: flex; flex-direction: column; gap: 10px; }
+.hub-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 88px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 16px; background: var(--card); text-align: left; }
+.hub-card-col { flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; }
+.hub-card-main { flex: 1; min-width: 0; }
+.hub-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hub-st { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.hub-line { font-size: 14px; color: var(--ink2); overflow-wrap: anywhere; }
+.hub-count { font-size: 14px; color: var(--ink2); }
+.hub-dist { flex: none; min-width: 84px; padding: 8px 10px; border-radius: 14px; background: var(--soft); color: var(--dk); text-align: center; }
+.hub-dist-near { background: var(--dk); color: #fff; }
+.hub-dist-m { font-size: 20px; font-weight: 900; line-height: 1.2; }
+.hub-dist-t { font-size: 14px; }
+.hub-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hub-chip { display: inline-block; max-width: 100%; padding: 4px 10px; border-radius: 12px; background: var(--soft); color: var(--dk); font-size: 14px; overflow-wrap: anywhere; }
+.hub-chip.night { background: #fbeadb; color: #9a5a1f; }
+
+/* D19-3 查火車長輩版 */
+.train-start .ts-box { display: flex; gap: 10px; align-items: stretch; }
+.ts-fields { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ts-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); text-align: left; }
+.ts-label { font-size: 16px; font-weight: 700; color: var(--ink2); flex: none; }
+.ts-name { font-size: 26px; font-weight: 900; }
+.ts-name.empty { font-size: 18px; font-weight: 500; color: var(--ink2); }
+.ts-slot { margin-top: 6px; }
+.swap-btn { flex: none; width: 56px; min-height: 56px; align-self: center; border: 0; border-radius: 16px; background: var(--seg); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.tr-route { display: flex; align-items: center; gap: 10px; }
+.tr-route-names { flex: 1; font-size: 30px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.day-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.day-btn { min-height: 52px; padding: 0 22px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); font-size: 20px; font-weight: 700; }
+.day-btn.on { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.day-other { flex: 1; min-width: 120px; min-height: 48px; font-size: 16px; }
+.all-day { align-self: flex-start; min-height: 48px; }
+.next-card { padding: 16px; border-radius: 20px; background: #3d566e; color: #fffdf9; display: flex; flex-direction: column; gap: 8px; }
+.nc-label { font-size: 16px; font-weight: 700; }
+.nc-count { align-self: flex-start; padding: 4px 14px; border-radius: 999px; background: #f2c879; color: #2b2520; font-size: 18px; font-weight: 900; }
+.nc-time { font-size: 44px; font-weight: 900; line-height: 1.1; }
+.nc-meta { font-size: 16px; }
+.nc-fares { display: flex; gap: 8px; }
+.fare-box { flex: 1; display: flex; flex-direction: column; padding: 8px 10px; border-radius: 12px; background: rgba(255, 253, 249, 0.14); }
+.fare-label { font-size: 14px; }
+.fare-val { font-size: 22px; font-weight: 900; }
+.train-card .tr-time { font-size: 28px; font-weight: 900; }
+.train-card .tr-top { font-size: 16px; }
+.train-card .tr-fare { font-size: 16px; color: var(--ink); }
+.tr-foot { display: flex; flex-direction: column; gap: 10px; }
+.tr-foot .btn-primary { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }

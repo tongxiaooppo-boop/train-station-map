@@ -3,13 +3,15 @@
 import { DEFAULT_RADIUS_M, estimateMinutes } from '../shared/geo';
 import { directionsUrl } from '../shared/gmaps';
 import { nearbyFor, nearestStations } from '../shared/nearby';
-import type { LatLng } from '../shared/types';
+import type { LatLng, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
+import { NOISE_SPOT_RE } from './rank';
 import { buildMiniMap, disposeListMap, renderPoiCard } from './list';
 import { stationPicker } from './search';
 import type { Go } from './ui';
-import { NEAR_ACTIONS, formatDistance, groupOfKind, nearListTitle } from './view';
+import { NEAR_ACTIONS, formatDistance, groupOfKind, nearListTitle, viewToHash } from './view';
+import type { PoiGroup } from './view';
 import type { View } from './view';
 
 export const HOME_KEY = 'train.homeStationId' as const;
@@ -152,7 +154,7 @@ export async function renderNear(el: HTMLElement, data: CoreData, go: Go): Promi
       button('btn-small btn-light', '換家裡的車站', showPicker));
   }
 
-  const grid = h('div', 'near-grid', undefined, ...NEAR_ACTIONS.map((a) => {
+  const grid = h('div', 'near-grid near-grid-one', undefined, ...NEAR_ACTIONS.map((a) => {
     const tile = h('button', `near-tile g-${a.group}`, undefined,
       h('div', 'near-tile-label', a.label),
       h('div', 'near-tile-desc', a.desc));
@@ -170,18 +172,44 @@ export async function renderNear(el: HTMLElement, data: CoreData, go: Go): Promi
       h('p', 'note', '位置只在這支手機上計算，不會傳出去。地點只收各車站 2 公里內的資料。')));
 }
 
-export async function renderNearList(
+export function renderNearList(
   el: HTMLElement,
   data: CoreData,
   v: Extract<View, { kind: 'nearList' }>,
   go: Go,
 ): Promise<void> {
+  const { group, sub } = v;
+  return renderNearItems(el, data, go, {
+    title: nearListTitle(group, sub),
+    group,
+    back: () => go({ kind: 'near' }),
+    pick: (p) => groupOfKind(p.kind) === group && (group !== 'market' || sub === 'all' || p.kind === sub),
+  });
+}
+
+/** 我附近的景點＋夜市（景點排除雜訊）。 */
+export function renderNearStroll(el: HTMLElement, data: CoreData, go: Go): Promise<void> {
+  return renderNearItems(el, data, go, {
+    title: '附近的景點、夜市',
+    group: 'spot',
+    back: () => go({ kind: 'overview' }),
+    pick: (p) => p.kind === 'nightmarket' || (p.kind === 'spot' && !NOISE_SPOT_RE.test(p.name)),
+  });
+}
+
+interface NearItemsOpts {
+  title: string;
+  group: PoiGroup;
+  back: () => void;
+  pick: (p: Poi) => boolean;
+}
+
+async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearItemsOpts): Promise<void> {
   disposeListMap();
   const hash = location.hash;
-  const { group, sub } = v;
-  const back = () => go({ kind: 'near' });
-  const header = () => simpleHeader(nearListTitle(group, sub), back, { sub: '離你 2 公里內' });
-  const retry = () => { void renderNearList(el, data, v, go).catch(() => undefined); };
+  const { group } = o;
+  const header = () => simpleHeader(o.title, o.back, { sub: '離你 2 公里內' });
+  const retry = () => { void renderNearItems(el, data, go, o).catch(() => undefined); };
 
   el.replaceChildren(header(), h('main', 'body', undefined, h('p', 'note', '定位中…')));
   let pos: LatLng;
@@ -194,8 +222,7 @@ export async function renderNearList(
   }
   if (location.hash !== hash) return;
 
-  const candidates = [...data.pois.values()].filter((p) =>
-    groupOfKind(p.kind) === group && (group !== 'market' || sub === 'all' || p.kind === sub));
+  const candidates = [...data.pois.values()].filter(o.pick);
   const entries = nearbyFor(pos, candidates, { radiusM: DEFAULT_RADIUS_M, fallbackN: 5 });
   const items = entries.flatMap((entry) => {
     const poi = data.pois.get(entry.poiId);
@@ -214,4 +241,52 @@ export async function renderNearList(
 
   el.replaceChildren(header(), h('main', `body g-${group}`, undefined, mapDiv, summary, ...notes, list));
   buildMiniMap(mapDiv, pos, 'me', items, group);
+}
+
+/** 回家：定位 → 最近站 → 家的車次；沒設家先設定。 */
+export async function renderGoHome(el: HTMLElement, data: CoreData, go: Go): Promise<void> {
+  const hash = location.hash;
+  const header = () => simpleHeader('回家', () => go({ kind: 'overview' }));
+  const retry = () => { void renderGoHome(el, data, go).catch(() => undefined); };
+
+  el.replaceChildren(header(), h('main', 'body', undefined, h('p', 'note', '定位中…')));
+  let pos: LatLng;
+  try {
+    pos = await getPosition();
+  } catch (e) {
+    if (location.hash !== hash) return;
+    el.replaceChildren(header(), errorBody((e as Error).message, () => { cached = null; retry(); }));
+    return;
+  }
+  if (location.hash !== hash) return;
+
+  const first = nearestStations(data.stations, pos, 1)[0];
+  if (!first) {
+    el.replaceChildren(header(), errorBody('找不到車站資料', () => { cached = null; retry(); }));
+    return;
+  }
+  const nearest = first.station;
+  const toTrain = (homeId: string) => location.replace(viewToHash({ kind: 'train', stationId: nearest.id, toId: homeId }));
+
+  const homeId = getHome(data);
+  if (homeId && homeId !== nearest.id) {
+    toTrain(homeId);
+    return;
+  }
+  const showPicker = () => {
+    el.replaceChildren(header(), h('main', 'body', undefined,
+      h('p', 'note', '先設定家裡的車站（只存在這支手機）'),
+      stationPicker(data, '輸入家裡的車站', (st) => {
+        setHome(st.id);
+        if (st.id === nearest.id) retry();
+        else toTrain(st.id);
+      })));
+  };
+  if (!homeId) {
+    showPicker();
+    return;
+  }
+  el.replaceChildren(header(), h('main', 'body', undefined,
+    h('p', 'note', '你就在家裡的車站附近'),
+    button('btn-small btn-light', '換家裡的車站', showPicker)));
 }

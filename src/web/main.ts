@@ -6,9 +6,13 @@ import type { CoreData } from './data';
 import { applyViewToMap, createMap, drawLines } from './map';
 import { disposeListMap, renderList } from './list';
 import { renderTop } from './search';
-import { renderNear, renderNearList } from './near';
+import { renderHome } from './home';
+import { renderHub } from './hub';
+import { renderGoHome, renderNear, renderNearList, renderNearStroll } from './near';
+import { disposePickMap, renderPick } from './pick';
+import { applyBig } from './prefs';
 import { renderStation } from './station';
-import { renderTrain } from './train';
+import { renderTrain, renderTrainStart } from './train';
 import type { Go } from './ui';
 import { hashToView, viewToHash } from './view';
 import type { View } from './view';
@@ -35,6 +39,7 @@ async function start(): Promise<void> {
     return;
   }
 
+  applyBig();
   const map = createMap(mapEl);
   drawLines(map, data);
   const go: Go = (v: View) => {
@@ -50,17 +55,26 @@ async function start(): Promise<void> {
       return;
     }
     disposeListMap();
+    disposePickMap();
+    mapEl!.hidden = v.kind !== 'region';
     applyViewToMap(map, data, v, go);
     renderTop(topEl as HTMLElement, data, v, go);
     const page = pageEl as HTMLElement;
-    if (v.kind === 'overview' || v.kind === 'region') {
+    if (v.kind === 'region') {
       page.hidden = true;
       page.replaceChildren();
       return;
     }
     page.hidden = false;
+    page.className = 'page';
     page.scrollTop = 0;
-    if (v.kind === 'station') renderStation(page, data, v.stationId, go);
+    if (v.kind === 'overview') renderHome(page, data, go);
+    else if (v.kind === 'pick') renderPick(page, data, v, go);
+    else if (v.kind === 'markets' || v.kind === 'stroll') renderHub(page, data, v, go);
+    else if (v.kind === 'nearStroll') renderNearStroll(page, data, go).catch(() => showError('清單載入失敗，請重新整理頁面再試一次。'));
+    else if (v.kind === 'goHome') renderGoHome(page, data, go).catch(() => showError('回家頁載入失敗，請重新整理頁面再試一次。'));
+    else if (v.kind === 'trainStart') renderTrainStart(page, data, go);
+    else if (v.kind === 'station') renderStation(page, data, v.stationId, go);
     else if (v.kind === 'list') renderList(page, data, v, go);
     else if (v.kind === 'near') renderNear(page, data, go).catch(() => showError('我附近載入失敗，請重新整理頁面再試一次。'));
     else if (v.kind === 'nearList') renderNearList(page, data, v, go).catch(() => showError('清單載入失敗，請重新整理頁面再試一次。'));

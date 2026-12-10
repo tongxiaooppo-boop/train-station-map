@@ -1,4 +1,4 @@
-// 畫面狀態與純函式（框架 v2026-12-10g，依 D14、D17）。實作者不得改簽名與規則，有問題停下回報。
+// 畫面狀態與純函式（框架 v2026-12-10h，依 D14、D17、D19）。實作者不得改簽名與規則，有問題停下回報。
 // 這裡只放不碰 DOM、不碰 Leaflet 的純函式，測試在 tests/web.test.ts。
 import type { NearbyEntry, Poi } from '../shared/types';
 import type { RegionId } from '../shared/regions';
@@ -10,10 +10,22 @@ export type PoiGroup = 'spot' | 'food' | 'market';
 /** 市場分頁的次篩選：全部／菜市場／夜市。 */
 export type MarketSub = 'all' | 'market' | 'nightmarket';
 
+/** 出站就逛的篩選（D19）：全部＝景點＋夜市。 */
+export type StrollFilter = 'all' | 'spot' | 'nightmarket';
+
+/** 沒指定分區時的預設分區（D19）。 */
+export const DEFAULT_REGION: RegionId = 'north';
+
 /**
- * 畫面狀態機（D14）：
- *   overview       全台總圖：鐵道線＋四個分區按鈕＋搜尋框
- *   region         分區：縮放到 regionBounds，畫站點（熱區 >= 44px）
+ * 畫面狀態機（D14、D17、D19）：
+ *   overview       首頁（D19）：6 張入口圖卡＋「大字」切換；不顯示地圖
+ *   pick           選車站（D19）：搜尋＋北中南東分頁＋站名大按鈕（依路線順序）＋下方全台小地圖（不能拖）
+ *   region         分區地圖（全螢幕，可拖曳縮放）：從選車站的「放大地圖」進來，畫站點（熱區 >= 44px）
+ *   markets        菜市場（D19）：「我附近的菜市場」＋分區站卡（依最近菜市場距離排）
+ *   stroll         出站就逛（D19）：「我附近的景點、夜市」＋分區站卡＋篩選 全部／景點／夜市
+ *   nearStroll     我附近的景點＋夜市清單（D19）
+ *   goHome         回家（D19）：定位 → 最近站 → 家的車次（沒設家先設定）
+ *   trainStart     查火車起點（D19）：選從／到 → train
  *   station        車站首頁（設計稿 C）：三張大卡片（景點／餐飲／市場，附 2 km 內筆數）＋ Google 找附近 ＋「查直達車次與票價」
  *   list           車站清單頁（設計稿 A）：上方三格切換 group、小地圖（2 km 圈＋編號標記）、市場多一排次篩選、近到遠清單
  *   train          直達車查詢：選目的站 → 列班次與票價
@@ -22,26 +34,31 @@ export type MarketSub = 'all' | 'market' | 'nightmarket';
  */
 export type View =
   | { kind: 'overview' }
+  | { kind: 'pick'; region: RegionId }
   | { kind: 'region'; region: RegionId }
+  | { kind: 'markets'; region: RegionId }
+  | { kind: 'stroll'; region: RegionId; filter: StrollFilter }
+  | { kind: 'nearStroll' }
+  | { kind: 'goHome' }
+  | { kind: 'trainStart' }
   | { kind: 'station'; stationId: string }
   | { kind: 'list'; stationId: string; group: PoiGroup; sub: MarketSub }
   | { kind: 'train'; stationId: string; toId?: string }
   | { kind: 'near' }
   | { kind: 'nearList'; group: PoiGroup; sub: MarketSub };
 
-/** 「我附近」的清單捷徑，依序顯示（D17）。「最近車站」「回家」另有專屬區塊，不在這裡。 */
+/**
+ * 「我附近」頁的清單捷徑（D19 起只剩吃東西：買菜在「菜市場」頁、景點與夜市在「出站就逛」頁，首頁不重複）。
+ */
 export const NEAR_ACTIONS: { label: string; desc: string; group: PoiGroup; sub: MarketSub }[] = [
-  { label: '買菜', desc: '附近的菜市場', group: 'market', sub: 'market' },
-  { label: '逛夜市', desc: '附近的夜市', group: 'market', sub: 'nightmarket' },
   { label: '吃東西', desc: '觀光署推薦餐廳', group: 'food', sub: 'all' },
-  { label: '出門走走', desc: '景點、公園、古蹟', group: 'spot', sub: 'all' },
 ];
 
-/** nearList 的標題：NEAR_ACTIONS 有對應（group 與 sub 都相同）就用其 label，否則用分組名（景點／餐飲／市場）。 */
+/** nearList 的標題（D19）：菜市場／夜市／景點／吃東西／市場。 */
 export function nearListTitle(group: PoiGroup, sub: MarketSub): string {
-  const hit = NEAR_ACTIONS.find((a) => a.group === group && a.sub === sub);
-  if (hit) return hit.label;
-  return group === 'spot' ? '景點' : group === 'food' ? '餐飲' : '市場';
+  if (group === 'food') return '吃東西';
+  if (group === 'spot') return '附近的景點';
+  return sub === 'market' ? '附近的菜市場' : sub === 'nightmarket' ? '附近的夜市' : '附近的市場';
 }
 
 /**
@@ -53,13 +70,23 @@ export function nearListTitle(group: PoiGroup, sub: MarketSub): string {
  *   train               → '#/s/{id}/train'；有 toId 時 '#/s/{id}/train/{toId}'
  *   near                → '#/near'
  *   nearList            → '#/near/{group}'；group 為 market 且 sub 不是 'all' 時 '#/near/market/{sub}'（規則同 list）
- * hashToView：無法解析（空字串、未知 region、未知 group、未知 sub）一律回 { kind: 'overview' }；
+ *   pick                → '#/pick/{region}'；markets → '#/markets/{region}'
+ *   stroll              → '#/stroll/{region}'；filter 不是 'all' 時 '#/stroll/{region}/{filter}'
+ *   nearStroll          → '#/near/stroll'；goHome → '#/gohome'；trainStart → '#/train'
+ * hashToView：無法解析（空字串、未知 region、未知 group、未知 sub、未知 filter）一律回 { kind: 'overview' }；
+ * pick／markets／stroll 缺 region 時用 DEFAULT_REGION；stroll 缺 filter 為 'all'；
  * list 的 sub 缺省為 'all'；spot／food 後面多帶的段落忽略。不檢查站 id 是否存在（交給呼叫端）。
  */
 export function viewToHash(v: View): string {
   switch (v.kind) {
     case 'overview': return '#/';
     case 'region': return `#/r/${v.region}`;
+    case 'pick': return `#/pick/${v.region}`;
+    case 'markets': return `#/markets/${v.region}`;
+    case 'stroll': return v.filter === 'all' ? `#/stroll/${v.region}` : `#/stroll/${v.region}/${v.filter}`;
+    case 'nearStroll': return '#/near/stroll';
+    case 'goHome': return '#/gohome';
+    case 'trainStart': return '#/train';
     case 'station': return `#/s/${v.stationId}`;
     case 'list':
       return v.group === 'market' && v.sub !== 'all'
@@ -91,8 +118,20 @@ export function hashToView(hash: string): View {
     const region = parts[1];
     return REGION_IDS.includes(region) ? { kind: 'region', region: region as RegionId } : overview;
   }
+  const isRegion = (x: string | undefined): x is RegionId => x !== undefined && REGION_IDS.includes(x);
+  if (parts[0] === 'pick' || parts[0] === 'markets' || parts[0] === 'stroll') {
+    if (parts[1] !== undefined && !isRegion(parts[1])) return overview;
+    const region = parts[1] === undefined ? DEFAULT_REGION : parts[1];
+    if (parts[0] === 'pick') return { kind: 'pick', region };
+    if (parts[0] === 'markets') return { kind: 'markets', region };
+    const f = parts[2] ?? 'all';
+    return f === 'all' || f === 'spot' || f === 'nightmarket' ? { kind: 'stroll', region, filter: f } : overview;
+  }
+  if (parts[0] === 'gohome') return { kind: 'goHome' };
+  if (parts[0] === 'train') return { kind: 'trainStart' };
   if (parts[0] === 'near') {
     if (parts[1] === undefined) return { kind: 'near' };
+    if (parts[1] === 'stroll') return { kind: 'nearStroll' };
     const g = parseGroup(parts[1], parts[2]);
     return g ? { kind: 'nearList', ...g } : overview;
   }
@@ -105,15 +144,23 @@ export function hashToView(hash: string): View {
   return g ? { kind: 'list', stationId, ...g } : overview;
 }
 
-/** 上一層：nearList → near；near → overview；list／train → station；station → 該站所屬分區的 region（regionOf 回 null 則 overview）；region → overview；overview → overview。 */
+/**
+ * 上一層（D19）：
+ *   list → station；train → trainStart；
+ *   nearList：group 為 food、spot 或 sub 為 all → near；sub 為 market／nightmarket（從菜市場頁進來）→ overview；
+ *   nearStroll → overview；region → pick(同區)；station → 該站所屬分區的 pick（regionOf 回 null 則 overview）；
+ *   其餘（pick、markets、stroll、near、goHome、trainStart、overview）→ overview。
+ */
 export function parentView(v: View, regionOf: (stationId: string) => RegionId | null): View {
   switch (v.kind) {
-    case 'list':
-    case 'train': return { kind: 'station', stationId: v.stationId };
-    case 'nearList': return { kind: 'near' };
+    case 'list': return { kind: 'station', stationId: v.stationId };
+    case 'train': return { kind: 'trainStart' };
+    case 'nearList':
+      return v.group === 'market' && v.sub !== 'all' ? { kind: 'overview' } : { kind: 'near' };
+    case 'region': return { kind: 'pick', region: v.region };
     case 'station': {
       const region = regionOf(v.stationId);
-      return region ? { kind: 'region', region } : { kind: 'overview' };
+      return region ? { kind: 'pick', region } : { kind: 'overview' };
     }
     default: return { kind: 'overview' };
   }
@@ -159,4 +206,35 @@ export function countByGroup(entries: NearbyEntry[], pois: Map<string, Poi>): Re
     if (poi && !entry.outside) counts[groupOfKind(poi.kind)]++;
   }
   return counts;
+}
+
+/**
+ * 查火車「下一班」倒數（D19）。diffMin＝發車分鐘 − 現在分鐘（呼叫端保證 >= 0）。
+ * 0 → '即將開車'；1–59 → '還有 N 分鐘'；>= 60 → '還有 H 小時 M 分'（M 為 0 時 '還有 H 小時'）。
+ */
+export function countdownText(diffMin: number): string {
+  if (diffMin <= 0) return '即將開車';
+  if (diffMin < 60) return `還有 ${diffMin} 分鐘`;
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return m === 0 ? `還有 ${h} 小時` : `還有 ${h} 小時 ${m} 分`;
+}
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+/**
+ * 日期按鈕標籤（D19）。date、today 都是 'YYYY-MM-DD'（本地日期）。
+ * 同一天 → '今天'；隔天 → '明天'；其他 → 'M/D（週X）'，例 '12/13（週日）'。
+ * 日期用 new Date(y, m-1, d) 本地時間計算，不用 Date.parse（會當 UTC）。
+ */
+export function dayLabel(date: string, today: string): string {
+  const toDate = (s: string) => {
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const a = toDate(date);
+  const diff = Math.round((a.getTime() - toDate(today).getTime()) / 86400000);
+  if (diff === 0) return '今天';
+  if (diff === 1) return '明天';
+  return `${a.getMonth() + 1}/${a.getDate()}（週${WEEKDAYS[a.getDay()]}）`;
 }

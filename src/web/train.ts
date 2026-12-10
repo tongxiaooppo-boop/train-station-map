@@ -4,16 +4,99 @@ import { formatMinutes, trainsBetween } from '../shared/timetable';
 import type { FareTable, Journey } from '../shared/types';
 import type { CoreData } from './data';
 import { loadFareTable, loadTimetable } from './data';
-import { h, link, stationById, stationHeader } from './dom';
+import { h, link, simpleHeader, stationById } from './dom';
 import { stationPicker } from './search';
 import type { Go } from './ui';
+import { countdownText, dayLabel } from './view';
 import type { View } from './view';
 
+export const LAST_ROUTE_KEY = 'train.lastRoute' as const;
 const BOOKING_URL = 'https://www.railway.gov.tw/tra-tip-web/tip';
 
 function localDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function readLastRoute(data: CoreData): { from: string; to: string } | null {
+  try {
+    const raw = localStorage.getItem(LAST_ROUTE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw) as { from?: unknown; to?: unknown };
+    if (typeof o.from !== 'string' || typeof o.to !== 'string') return null;
+    if (!stationById(data, o.from) || !stationById(data, o.to)) return null;
+    return { from: o.from, to: o.to };
+  } catch {
+    return null;
+  }
+}
+
+function saveLastRoute(from: string, to: string): void {
+  try {
+    localStorage.setItem(LAST_ROUTE_KEY, JSON.stringify({ from, to }));
+  } catch {
+    // 無痕模式等無法寫入時忽略。
+  }
+}
+
+const SWAP_SVG = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>';
+
+function swapButton(onClick: () => void): HTMLButtonElement {
+  const b = h('button', 'swap-btn');
+  b.type = 'button';
+  b.setAttribute('aria-label', '起訖對調');
+  b.innerHTML = SWAP_SVG; // 固定字串，非外部資料
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go): void {
+  const last = readLastRoute(data);
+  let from = last?.from ?? '';
+  let to = last?.to ?? '';
+
+  const body = h('main', 'body train-start');
+  el.replaceChildren(simpleHeader('查火車', () => go({ kind: 'overview' })), body);
+
+  function field(label: string, id: string, hint: string, onPick: (stId: string) => void): HTMLElement {
+    const wrap = h('div', 'ts-field');
+    const btn = h('button', 'ts-btn');
+    btn.type = 'button';
+    const name = id ? (stationById(data, id)?.name ?? '') : '';
+    btn.append(h('span', 'ts-label', label), h('span', name ? 'ts-name' : 'ts-name empty', name || hint));
+    const slot = h('div', 'ts-slot');
+    btn.addEventListener('click', () => {
+      if (slot.childElementCount > 0) {
+        slot.replaceChildren();
+        return;
+      }
+      slot.replaceChildren(stationPicker(data, '輸入站名，例：花蓮', (st) => onPick(st.id)));
+      slot.querySelector('input')?.focus();
+    });
+    wrap.append(btn, slot);
+    return wrap;
+  }
+
+  function draw(): void {
+    const fields = h('div', 'ts-fields', undefined,
+      field('從', from, '點此選出發站', (id) => { from = id; draw(); }),
+      field('到', to, '點此選目的站', (id) => { to = id; draw(); }));
+    const swap = swapButton(() => {
+      [from, to] = [to, from];
+      draw();
+    });
+    const nodes: HTMLElement[] = [h('div', 'ts-box', undefined, fields, swap)];
+    if (from && to && from !== to) {
+      const go2 = h('button', 'btn-primary', '查車次');
+      go2.type = 'button';
+      go2.addEventListener('click', () => go({ kind: 'train', stationId: from, toId: to }));
+      nodes.push(go2);
+    } else {
+      nodes.push(h('p', 'note', '選好出發站和目的站，就能看下一班車'));
+    }
+    body.replaceChildren(...nodes);
+  }
+  draw();
 }
 
 export async function renderTrain(
@@ -26,18 +109,26 @@ export async function renderTrain(
   const from = stationById(data, stationId);
   const to = toId ? stationById(data, toId) : undefined;
 
-  const picker = stationPicker(data, to ? `目的站：${to.name}（點此換站）` : '輸入目的站', (st) =>
-    go({ kind: 'train', stationId, toId: st.id }));
+  const header = simpleHeader('查火車', () => go({ kind: 'trainStart' }));
   const results = h('div', 'results');
-  const body = h('main', 'body', undefined,
-    h('div', 'sec', undefined, h('h2', 'sec-title', '目的站'), picker),
-    results);
-  el.replaceChildren(stationHeader(data, stationId, go, { title: `${from?.name ?? stationId} 出發` }), body);
+  const body = h('main', 'body', undefined, results);
+  el.replaceChildren(header, body);
 
   if (!toId || !to) {
     results.append(h('p', 'note', toId ? '找不到這個目的站' : '先選目的站，再看直達車次與票價'));
+    const back = h('button', 'btn-primary', '選起訖站');
+    back.type = 'button';
+    back.addEventListener('click', () => go({ kind: 'trainStart' }));
+    results.append(back);
     return;
   }
+  saveLastRoute(stationId, toId);
+
+  const routeBox = h('div', 'tr-route', undefined,
+    h('div', 'tr-route-names', `${from?.name ?? stationId} → ${to.name}`),
+    swapButton(() => go({ kind: 'train', stationId: toId, toId: stationId })));
+  results.append(routeBox);
+
   const dates = data.meta.timetableDates;
   if (dates.length === 0) {
     results.append(h('p', 'note warn', '目前沒有時刻表資料'));
@@ -49,43 +140,80 @@ export async function renderTrain(
   let allDay = false;
   let seq = 0;
 
-  const dateSel = h('select', 'select');
-  dateSel.setAttribute('aria-label', '日期');
+  const dayRow = h('div', 'day-row');
+  const quick = dates.filter((d) => {
+    const l = dayLabel(d, today);
+    return l === '今天' || l === '明天';
+  });
+  const quickBtns = quick.map((d) => {
+    const b = h('button', 'day-btn', dayLabel(d, today));
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      date = d;
+      allDay = false;
+      dateSel.value = '';
+      void refresh();
+    });
+    dayRow.append(b);
+    return { d, b };
+  });
+  const dateSel = h('select', 'select day-other');
+  dateSel.setAttribute('aria-label', '其他日期');
+  const ph = h('option', undefined, '其他日期');
+  ph.value = '';
+  dateSel.append(ph);
   for (const d of dates) {
-    const o = h('option', undefined, d === today ? `${d}（今天）` : d);
+    if (quick.includes(d)) continue;
+    const o = h('option', undefined, dayLabel(d, today));
     o.value = d;
     dateSel.append(o);
   }
-  dateSel.value = date;
-  const dayBtn = h('button', 'btn-small');
+  dateSel.addEventListener('change', () => {
+    if (!dateSel.value) return;
+    date = dateSel.value;
+    allDay = false;
+    void refresh();
+  });
+  if (dateSel.options.length > 1) dayRow.append(dateSel);
+
+  const dayBtn = h('button', 'btn-small all-day');
   dayBtn.type = 'button';
   const list = h('div', 'train-list');
-  const foot = h('p', 'note');
-  results.append(
-    h('div', 'ctrl-row', undefined, dateSel, dayBtn),
-    h('div', 'route', `${from?.name ?? stationId} → ${to.name}`),
-    list,
-    foot,
-  );
+  const foot = h('div', 'tr-foot');
+  results.append(dayRow, dayBtn, list, foot);
 
   async function refresh(): Promise<void> {
     const mine = ++seq;
     const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const isToday = date === today;
     dayBtn.textContent = allDay ? '只看現在起' : '看全天';
-    dayBtn.hidden = date !== today;
+    dayBtn.hidden = !isToday;
+    for (const { d, b } of quickBtns) b.classList.toggle('on', d === date);
+    if (!quick.includes(date)) dateSel.value = date;
     list.replaceChildren(h('p', 'note', '讀取中…'));
     foot.replaceChildren();
     try {
       const [tt, fares] = await Promise.all([loadTimetable(date), loadFareTable(stationId).catch((): FareTable => ({}))]);
       if (mine !== seq) return;
-      const after = date === today && !allDay ? now.getHours() * 60 + now.getMinutes() : 0;
+      const after = isToday && !allDay ? nowMin : 0;
       const journeys = trainsBetween(tt, stationId, toId as string, after);
-      list.replaceChildren(...(journeys.length === 0
-        ? [h('p', 'note', '沒有符合的直達車')]
-        : journeys.map((j) => trainRow(j, fares, stationId, toId as string))));
+      if (journeys.length === 0) {
+        list.replaceChildren(h('p', 'note', '沒有符合的直達車'));
+      } else {
+        const cards = journeys.map((j, i) => (isToday && !allDay && i === 0
+          ? nextCard(j, fares, stationId, toId as string, nowMin)
+          : trainRow(j, fares, stationId, toId as string)));
+        list.replaceChildren(...cards);
+        if (isToday && !allDay && journeys.length > 1) {
+          cards[1].before(h('h2', 'sec-title', '再來的班次'));
+        }
+      }
+      const book = link('去台鐵訂票', BOOKING_URL, 'btn-primary');
       foot.append(
-        document.createTextNode(`資料日期 ${tt.date}，以台鐵官網為準。`),
-        link('台鐵訂票', BOOKING_URL),
+        book,
+        h('p', 'note', '敬老、愛心票請帶證件，以台鐵官網為準'),
+        h('p', 'note', `資料日期 ${tt.date}`),
       );
     } catch {
       if (mine !== seq) return;
@@ -93,11 +221,6 @@ export async function renderTrain(
     }
   }
 
-  dateSel.addEventListener('change', () => {
-    date = dateSel.value;
-    allDay = false;
-    void refresh();
-  });
   dayBtn.addEventListener('click', () => {
     allDay = !allDay;
     void refresh();
@@ -105,13 +228,35 @@ export async function renderTrain(
   await refresh();
 }
 
+function durText(min: number): string {
+  return min >= 60 ? `${Math.floor(min / 60)} 小時 ${min % 60} 分` : `${min} 分`;
+}
+
+function fareBox(label: string, value: number | undefined): HTMLElement {
+  return h('div', 'fare-box', undefined,
+    h('span', 'fare-label', label),
+    h('span', 'fare-val', value === undefined ? '—' : `${value} 元`));
+}
+
+function nextCard(j: Journey, fares: FareTable, fromId: string, toId: string, nowMin: number): HTMLElement {
+  const fare = fareForClass(fares, fromId, toId, j.trainClass);
+  return h('article', 'next-card', undefined,
+    h('div', 'nc-label', '下一班'),
+    h('div', 'nc-count', countdownText(j.depMin - nowMin)),
+    h('div', 'nc-time', `${formatMinutes(j.depMin)} → ${formatMinutes(j.arrMin)}`),
+    h('div', 'nc-meta', `${j.typeName} ${j.trainNo} 次・${durText(j.durationMin)}`),
+    h('div', 'nc-fares', undefined,
+      fareBox('全票', fare?.adult),
+      fareBox('敬老、愛心、孩童', fare?.child)));
+}
+
 function trainRow(j: Journey, fares: FareTable, fromId: string, toId: string): HTMLElement {
   const fare = fareForClass(fares, fromId, toId, j.trainClass);
-  const fareText = fare ? `全票 ${fare.adult} 元／孩童 ${fare.child} 元` : '全票 —／孩童 —';
+  const f = (n: number | undefined) => (n === undefined ? '—' : `${n} 元`);
   return h('article', 'train-card', undefined,
+    h('div', 'tr-time', `${formatMinutes(j.depMin)} → ${formatMinutes(j.arrMin)}`),
     h('div', 'tr-top', undefined,
       h('span', 'tr-no', `${j.typeName} ${j.trainNo} 次`),
-      h('span', 'tr-dur', j.durationMin >= 60 ? `${Math.floor(j.durationMin / 60)} 小時 ${j.durationMin % 60} 分` : `${j.durationMin} 分`)),
-    h('div', 'tr-time', `${formatMinutes(j.depMin)} → ${formatMinutes(j.arrMin)}`),
-    h('div', 'tr-fare', fareText));
+      h('span', 'tr-dur', durText(j.durationMin))),
+    h('div', 'tr-fare', `全票 ${f(fare?.adult)}・敬老、愛心、孩童 ${f(fare?.child)}`));
 }
