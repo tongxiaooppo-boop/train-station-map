@@ -1,6 +1,6 @@
 // 資料管線介面（框架 v2026-12-10d：依 D1–D14 與 R1/R2 結果修訂）。實作者不得改簽名、常數與規則，有問題停下回報。
 // 來源：車站／逐日時刻表／票價＝台鐵 ODS（免金鑰，D1、D2）；路線、站序、線形＝data/curated/tdx/（D3，已存好，不再下載）；
-// 景點＝觀光署 Attraction ZIP（D8）；餐飲＝觀光署 Restaurant ZIP（D12）；市場與夜市＝data/curated/markets-geo.json（R1＋R2 產出，D9、D10）。
+// 景點＝觀光署 Attraction ZIP（D8）；餐飲＝觀光署 Restaurant ZIP（D12）；市場與夜市＝data/curated/markets-geo.json（R1＋R2 產出，D9、D10）＋ markets-extra.json（R4，D16）。
 // 流程：fetch*（下載到 data/raw/）→ normalize*（純函式，轉成 src/shared/types）→ buildAll（寫 public/data/）
 // 規則：raw 檔不進版控；normalize* 是純函式，必須在 tests/pipeline.test.ts 有單元測試。
 import { mkdir, mkdtemp, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -378,6 +378,23 @@ export function normalizeMarkets(rawGeo: unknown): Poi[] {
   return markets;
 }
 
+/**
+ * data/curated/markets-extra.json（D16，R4 查證的名冊漏收市場）→ Poi[]。
+ * 只輸出 id、kind、name、lat、lng、source（固定「OpenStreetMap（自行查證）」）；station、query 兩欄是對帳用，不進網站。
+ * id 必須以 extra: 開頭、kind 必須是 market／nightmarket、座標必須是數字，不符就丟 Error（資料檔是人工維護的，錯了要擋下來）。
+ */
+export function normalizeExtraMarkets(raw: unknown): Poi[] {
+  if (!Array.isArray(raw)) throw new Error('markets-extra.json 必須是陣列');
+  return raw.map((row: Record<string, unknown>) => {
+    const { id, kind, name, lat, lng } = row;
+    if (typeof id !== 'string' || !id.startsWith('extra:') || (kind !== 'market' && kind !== 'nightmarket')
+      || typeof name !== 'string' || !name || typeof lat !== 'number' || typeof lng !== 'number') {
+      throw new Error(`markets-extra.json 格式錯誤：${JSON.stringify(row)}`);
+    }
+    return { id, kind, name, lat: roundCoord(lat), lng: roundCoord(lng), source: 'OpenStreetMap（自行查證）' };
+  });
+}
+
 /** 「市場」分頁＝market＋nightmarket；其他各自一組。nearby 的補位按組各自算（D14：一次只看一類）。 */
 export const POI_GROUPS: Record<'spot' | 'food' | 'market', Poi['kind'][]> = {
   spot: ['spot'], food: ['food'], market: ['market', 'nightmarket'],
@@ -429,6 +446,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
 
   const tdx = 'data/curated/tdx/tdx-';
   const marketsPath = 'data/curated/markets-geo.json';
+  const extraMarketsPath = 'data/curated/markets-extra.json';
   const attractionPath = 'data/raw/attraction/AttractionList.json';
   const restaurantPath = 'data/raw/restaurant/RestaurantList.json';
   const stationOfLine = await readJson(tdx + 'StationOfLine.json');
@@ -436,7 +454,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const lines = normalizeLines(await readJson(tdx + 'Line.json'), stationOfLine, await readJson(tdx + 'Shape.json'), stations);
   const spots = normalizeSpots(await readJson(attractionPath), await readJson('data/raw/attraction/AttractionServiceTimeList.json'));
   const foods = normalizeRestaurants(await readJson(restaurantPath), await readJson('data/raw/restaurant/RestaurantServiceTimeList.json'));
-  const markets = normalizeMarkets(await readJson(marketsPath));
+  const markets = [...normalizeMarkets(await readJson(marketsPath)), ...normalizeExtraMarkets(await readJson(extraMarketsPath))];
   const allPois = [...spots, ...foods, ...markets];
   const nearby = buildGroupedNearby(stations, allPois);
   const usedIds = new Set(Object.values(nearby).flatMap((entries) => entries.map((entry) => entry.poiId)));
@@ -453,6 +471,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
     { name: '交通部觀光署景點', url: ATTRACTION_ZIP_URL, path: attractionPath, license: openLicense },
     { name: '交通部觀光署餐飲', url: RESTAURANT_ZIP_URL, path: restaurantPath, license: openLicense },
     { name: '經濟部商業發展署市場與夜市', url: 'https://www.aoc.gov.tw/', path: marketsPath, license: openLicense },
+    { name: 'OpenStreetMap 市場（名冊漏收，自行查證）', url: 'https://www.openstreetmap.org/', path: extraMarketsPath, license: 'ODbL' },
   ];
   const meta: DataMeta = {
     builtAt,

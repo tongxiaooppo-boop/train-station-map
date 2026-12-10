@@ -6,6 +6,7 @@ import type { CoreData } from './data';
 import { applyViewToMap, createMap, drawLines } from './map';
 import { disposeListMap, renderList } from './list';
 import { renderTop } from './search';
+import { renderNear, renderNearList } from './near';
 import { renderStation } from './station';
 import { renderTrain } from './train';
 import type { Go } from './ui';
@@ -61,6 +62,8 @@ async function start(): Promise<void> {
     page.scrollTop = 0;
     if (v.kind === 'station') renderStation(page, data, v.stationId, go);
     else if (v.kind === 'list') renderList(page, data, v, go);
+    else if (v.kind === 'near') renderNear(page, data, go).catch(() => showError('我附近載入失敗，請重新整理頁面再試一次。'));
+    else if (v.kind === 'nearList') renderNearList(page, data, v, go).catch(() => showError('清單載入失敗，請重新整理頁面再試一次。'));
     else {
       renderTrain(page, data, v, go).catch(() => showError('車次頁載入失敗，請重新整理頁面再試一次。'));
     }

@@ -68,3 +68,19 @@ function hashViewForBack(stationId: string) {
   const v = hashToView(location.hash);
   return v.kind === 'list' || v.kind === 'train' || v.kind === 'station' ? v : ({ kind: 'station', stationId } as const);
 }
+
+/** 一般標頭（返回鍵＋標題＋可選副標／右側元件），樣式同 stationHeader；我附近兩頁用。 */
+export function simpleHeader(
+  title: string,
+  onBack: () => void,
+  opts: { sub?: string; right?: HTMLElement } = {},
+): HTMLElement {
+  const back = h('button', 'btn-back', '返回');
+  back.type = 'button';
+  back.setAttribute('aria-label', '返回上一層');
+  back.addEventListener('click', onBack);
+  const titleBox = h('div', 'hd-title', undefined,
+    h('h1', 'hd-name', title),
+    opts.sub ? h('div', 'hd-sub', opts.sub) : null);
+  return h('header', 'hd', undefined, back, titleBox, opts.right ?? null);
+}

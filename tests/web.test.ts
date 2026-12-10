@@ -1,6 +1,6 @@
-// 畫面純函式測試（框架 v2026-12-10e）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
+// 畫面純函式測試（框架 v2026-12-10g）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
-import { countByGroup, entriesOf, formatDistance, groupOfKind, hashToView, parentView, viewToHash } from '../src/web/view';
+import { NEAR_ACTIONS, countByGroup, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -71,5 +71,31 @@ describe('entries', () => {
   });
   it('countByGroup_不算outside', () => {
     expect(countByGroup(E, pois)).toEqual({ spot: 1, food: 1, market: 2 });
+  });
+});
+
+describe('near（D17）', () => {
+  it('near_hash', () => {
+    expect(viewToHash({ kind: 'near' })).toBe('#/near');
+    expect(viewToHash({ kind: 'nearList', group: 'spot', sub: 'all' })).toBe('#/near/spot');
+    expect(viewToHash({ kind: 'nearList', group: 'market', sub: 'all' })).toBe('#/near/market');
+    expect(viewToHash({ kind: 'nearList', group: 'market', sub: 'market' })).toBe('#/near/market/market');
+    for (const h of ['#/near', '#/near/food', '#/near/market/nightmarket']) expect(viewToHash(hashToView(h))).toBe(h);
+  });
+  it('near_hash容錯', () => {
+    expect(hashToView('#/near/xx')).toEqual({ kind: 'overview' });
+    expect(hashToView('#/near/market/xx')).toEqual({ kind: 'overview' });
+    expect(hashToView('#/near/spot/extra')).toEqual({ kind: 'nearList', group: 'spot', sub: 'all' });
+  });
+  it('near_parentView', () => {
+    const regionOf = () => null;
+    expect(parentView({ kind: 'nearList', group: 'food', sub: 'all' }, regionOf)).toEqual({ kind: 'near' });
+    expect(parentView({ kind: 'near' }, regionOf)).toEqual({ kind: 'overview' });
+  });
+  it('near_標題', () => {
+    expect(NEAR_ACTIONS.map((a) => a.label)).toEqual(['買菜', '逛夜市', '吃東西', '出門走走']);
+    expect(nearListTitle('market', 'market')).toBe('買菜');
+    expect(nearListTitle('spot', 'all')).toBe('出門走走');
+    expect(nearListTitle('market', 'all')).toBe('市場');
   });
 });

@@ -1,0 +1,32 @@
+{
+  "name": "坐火車逛逛",
+  "short_name": "坐火車逛逛",
+  "description": "坐火車到站逛逛：台鐵車站周邊的景點、餐飲、菜市場與夜市，查直達車次與票價",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf4ee",
+  "theme_color": "#faf6ef",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

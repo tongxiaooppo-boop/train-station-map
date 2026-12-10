@@ -9,6 +9,14 @@ import type { View } from './view';
 
 let stationLayer: L.LayerGroup | null = null;
 let regionBox: HTMLElement | null = null;
+let labelsBound = false;
+
+/** 地圖 zoom 達此值才顯示站名標籤。 */
+const LABEL_MIN_ZOOM = 10;
+
+function syncLabels(map: LeafletMap): void {
+  map.getContainer().classList.toggle('labels-on', map.getZoom() >= LABEL_MIN_ZOOM);
+}
 
 export function createMap(el: HTMLElement): LeafletMap {
   const map = L.map(el, { zoomControl: false, attributionControl: false });
@@ -46,11 +54,19 @@ export function applyViewToMap(map: LeafletMap, data: CoreData, v: View, go: Go)
   stationLayer?.remove();
   stationLayer = null;
   map.invalidateSize();
+  if (!labelsBound) {
+    labelsBound = true;
+    map.on('zoomend', () => syncLabels(map));
+  }
 
   if (v.kind === 'overview') {
     const points = data.stations.map((s) => [s.lat, s.lng] as [number, number]);
     if (points.length > 0) map.fitBounds(points, { padding: [24, 24] });
-    box.replaceChildren(...REGIONS.map((r) => {
+    map.getContainer().classList.remove('labels-on');
+    const nearBtn = h('button', 'near-btn', '📍 我附近：最近車站・回家・買菜');
+    nearBtn.type = 'button';
+    nearBtn.addEventListener('click', () => go({ kind: 'near' }));
+    box.replaceChildren(nearBtn, ...REGIONS.map((r) => {
       const b = h('button', 'region-btn', r.name);
       b.type = 'button';
       b.addEventListener('click', () => go({ kind: 'region', region: r.id }));
@@ -63,6 +79,7 @@ export function applyViewToMap(map: LeafletMap, data: CoreData, v: View, go: Go)
   box.hidden = true;
   const bounds = regionBounds(data.stations, v.region);
   if (bounds) map.fitBounds(bounds);
+  syncLabels(map);
   const layer = L.layerGroup();
   for (const st of data.stations) {
     if (regionOfStation(st) !== v.region) continue;
@@ -70,11 +87,12 @@ export function applyViewToMap(map: LeafletMap, data: CoreData, v: View, go: Go)
     const dot = L.circleMarker([st.lat, st.lng], {
       radius: 7, color: '#faf6ef', weight: 2, fillColor: '#2b2520', fillOpacity: 1, interactive: false,
     });
-    hit.bindTooltip(st.name, { direction: 'top', offset: [0, -8] });
+    dot.bindTooltip(st.name, { permanent: true, direction: 'right', offset: [10, 0], className: 'st-label', interactive: false });
     hit.on('click', () => go({ kind: 'station', stationId: st.id }));
     layer.addLayer(dot);
     layer.addLayer(hit);
   }
   layer.addTo(map);
   stationLayer = layer;
+  syncLabels(map);
 }

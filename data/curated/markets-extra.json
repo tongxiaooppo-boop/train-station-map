@@ -1,0 +1,106 @@
+[
+  {
+    "id": "extra:node/2085990003",
+    "kind": "market",
+    "name": "社頭菜市場",
+    "lat": 23.897977,
+    "lng": 120.589419,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:node/4810908417",
+    "kind": "market",
+    "name": "十甲旺市場",
+    "lat": 24.145318,
+    "lng": 120.698189,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/1037484579",
+    "kind": "market",
+    "name": "內壢菜市場",
+    "lat": 24.974083,
+    "lng": 121.260489,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/1153329500",
+    "kind": "market",
+    "name": "頭家厝市場",
+    "lat": 24.193557,
+    "lng": 120.699844,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/272985487",
+    "kind": "market",
+    "name": "汐止秀豐市場",
+    "lat": 25.066215,
+    "lng": 121.658503,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/275465071",
+    "kind": "market",
+    "name": "三義公有市場",
+    "lat": 24.412978,
+    "lng": 120.771979,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/328305364",
+    "kind": "market",
+    "name": "新竹市果菜批發市場",
+    "lat": 24.813803,
+    "lng": 120.977786,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/339286590",
+    "kind": "market",
+    "name": "山佳市場",
+    "lat": 24.971916,
+    "lng": 121.393449,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/384169863",
+    "kind": "market",
+    "name": "自強市場",
+    "lat": 24.084551,
+    "lng": 120.534729,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/517754977",
+    "kind": "market",
+    "name": "虎林街市場",
+    "lat": 25.042608,
+    "lng": 121.577188,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/542649328",
+    "kind": "market",
+    "name": "安樂市場",
+    "lat": 25.131153,
+    "lng": 121.734631,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/817106801",
+    "kind": "market",
+    "name": "楊梅區公有第一市場",
+    "lat": 24.908163,
+    "lng": 121.143614,
+    "source": "OpenStreetMap"
+  },
+  {
+    "id": "extra:way/998996632",
+    "kind": "market",
+    "name": "新豐市場",
+    "lat": 24.870263,
+    "lng": 120.995476,
+    "source": "OpenStreetMap"
+  }
+]

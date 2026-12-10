@@ -1,0 +1,217 @@
+// 我附近（D17，介面與規則見 ./ui.ts 的 near.ts 段）。
+// 隱私：位置只存在這裡的模組變數（記憶體），不寫網址、localStorage，也不送出；localStorage 只存家裡的車站 id。
+import { DEFAULT_RADIUS_M, estimateMinutes } from '../shared/geo';
+import { directionsUrl } from '../shared/gmaps';
+import { nearbyFor, nearestStations } from '../shared/nearby';
+import type { LatLng } from '../shared/types';
+import type { CoreData } from './data';
+import { h, link, simpleHeader, stationById } from './dom';
+import { buildMiniMap, disposeListMap, renderPoiCard } from './list';
+import { stationPicker } from './search';
+import type { Go } from './ui';
+import { NEAR_ACTIONS, formatDistance, groupOfKind, nearListTitle } from './view';
+import type { View } from './view';
+
+export const HOME_KEY = 'train.homeStationId' as const;
+
+let cached: LatLng | null = null;
+
+export function getHome(data: CoreData): string | null {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(HOME_KEY);
+  } catch {
+    return null;
+  }
+  return id && data.stations.some((s) => s.id === id) ? id : null;
+}
+
+export function setHome(id: string): void {
+  try {
+    localStorage.setItem(HOME_KEY, id);
+  } catch {
+    // 無痕模式等無法寫入時忽略，下次再設定。
+  }
+}
+
+export function getPosition(force?: boolean): Promise<LatLng> {
+  if (cached && force !== true) return Promise.resolve(cached);
+  return new Promise<LatLng>((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error('這個瀏覽器不能定位'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        cached = { lat: p.coords.latitude, lng: p.coords.longitude };
+        resolve(cached);
+      },
+      (e) => {
+        const msg = e.code === 1 ? '沒有定位權限，請到瀏覽器設定允許這個網站使用位置'
+          : e.code === 2 ? '目前抓不到位置，請到室外或開啟 GPS 再試'
+            : e.code === 3 ? '定位逾時，請再試一次'
+              : '目前抓不到位置，請到室外或開啟 GPS 再試';
+        reject(new Error(msg));
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
+  });
+}
+
+function button(cls: string, text: string, onClick: () => void): HTMLButtonElement {
+  const b = h('button', cls, text);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function errorBody(message: string, retry: () => void): HTMLElement {
+  return h('main', 'body', undefined,
+    h('p', 'note warn', message),
+    button('btn-primary', '再試一次', retry),
+    h('p', 'note', '也可以回首頁用搜尋找車站'));
+}
+
+export async function renderNear(el: HTMLElement, data: CoreData, go: Go): Promise<void> {
+  const hash = location.hash;
+  const back = () => go({ kind: 'overview' });
+  const redraw = (force: boolean) => {
+    if (force) cached = null;
+    void renderNear(el, data, go).catch(() => undefined);
+  };
+  const relocate = button('btn-small', '重新定位', () => {
+    cached = null;
+    el.replaceChildren(
+      simpleHeader('我附近', back),
+      h('main', 'body', undefined, h('p', 'note', '定位中…')));
+    getPosition(true).then(
+      () => { if (location.hash === hash) redraw(false); },
+      (e: Error) => {
+        if (location.hash !== hash) return;
+        el.replaceChildren(simpleHeader('我附近', back, { right: relocate }), errorBody(e.message, () => redraw(true)));
+      },
+    );
+  });
+  const header = () => simpleHeader('我附近', back, { right: relocate });
+
+  el.replaceChildren(header(), h('main', 'body', undefined, h('p', 'note', '定位中…')));
+  let pos: LatLng;
+  try {
+    pos = await getPosition();
+  } catch (e) {
+    if (location.hash !== hash) return;
+    el.replaceChildren(header(), errorBody((e as Error).message, () => redraw(true)));
+    return;
+  }
+  if (location.hash !== hash) return;
+
+  const [first, ...others] = nearestStations(data.stations, pos, 3);
+  if (!first) {
+    el.replaceChildren(header(), errorBody('找不到車站資料', () => redraw(true)));
+    return;
+  }
+  const nearest = first.station;
+
+  const stationCard = h('section', 'near-station', undefined,
+    h('div', 'near-label', '最近的車站'),
+    h('div', 'near-name', nearest.name),
+    h('div', 'near-dist', `${formatDistance(first.m)}・步行 ${estimateMinutes(first.m, 'walk')} 分`),
+    h('div', 'near-actions', undefined,
+      button('btn-primary', '看車站周邊', () => go({ kind: 'station', stationId: nearest.id })),
+      link('走到車站', directionsUrl(pos, nearest, 'walking'))));
+  if (others.length > 0) {
+    stationCard.append(
+      h('div', 'near-label', '其他附近車站'),
+      h('div', 'chip-row', undefined, ...others.map(({ station, m }) => {
+        const chip = button('chip', `${station.name}・${formatDistance(m)}`, () => go({ kind: 'station', stationId: station.id }));
+        return chip;
+      })));
+  }
+
+  const homeBox = h('section', 'sec', undefined, h('h2', 'sec-title', '回家'));
+  const showPicker = () => {
+    homeBox.replaceChildren(
+      h('h2', 'sec-title', '回家'),
+      h('p', 'note', '先設定家裡的車站（只存在這支手機）'),
+      stationPicker(data, '輸入家裡的車站', (st) => {
+        setHome(st.id);
+        go({ kind: 'train', stationId: nearest.id, toId: st.id });
+      }));
+  };
+  const homeId = getHome(data);
+  const homeSt = homeId ? stationById(data, homeId) : undefined;
+  if (!homeId || !homeSt) {
+    showPicker();
+  } else if (homeId !== nearest.id) {
+    homeBox.append(
+      button('btn-primary', `${nearest.name} → ${homeSt.name} 的車次`, () => go({ kind: 'train', stationId: nearest.id, toId: homeId })),
+      button('btn-small btn-light', '換家裡的車站', showPicker));
+  } else {
+    homeBox.append(
+      h('p', 'note', '你就在家裡的車站附近'),
+      button('btn-small btn-light', '換家裡的車站', showPicker));
+  }
+
+  const grid = h('div', 'near-grid', undefined, ...NEAR_ACTIONS.map((a) => {
+    const tile = h('button', `near-tile g-${a.group}`, undefined,
+      h('div', 'near-tile-label', a.label),
+      h('div', 'near-tile-desc', a.desc));
+    tile.type = 'button';
+    tile.addEventListener('click', () => go({ kind: 'nearList', group: a.group, sub: a.sub }));
+    return tile;
+  }));
+
+  el.replaceChildren(
+    header(),
+    h('main', 'body', undefined,
+      stationCard,
+      homeBox,
+      grid,
+      h('p', 'note', '位置只在這支手機上計算，不會傳出去。地點只收各車站 2 公里內的資料。')));
+}
+
+export async function renderNearList(
+  el: HTMLElement,
+  data: CoreData,
+  v: Extract<View, { kind: 'nearList' }>,
+  go: Go,
+): Promise<void> {
+  disposeListMap();
+  const hash = location.hash;
+  const { group, sub } = v;
+  const back = () => go({ kind: 'near' });
+  const header = () => simpleHeader(nearListTitle(group, sub), back, { sub: '離你 2 公里內' });
+  const retry = () => { void renderNearList(el, data, v, go).catch(() => undefined); };
+
+  el.replaceChildren(header(), h('main', 'body', undefined, h('p', 'note', '定位中…')));
+  let pos: LatLng;
+  try {
+    pos = await getPosition();
+  } catch (e) {
+    if (location.hash !== hash) return;
+    el.replaceChildren(header(), errorBody((e as Error).message, () => { cached = null; retry(); }));
+    return;
+  }
+  if (location.hash !== hash) return;
+
+  const candidates = [...data.pois.values()].filter((p) =>
+    groupOfKind(p.kind) === group && (group !== 'market' || sub === 'all' || p.kind === sub));
+  const entries = nearbyFor(pos, candidates, { radiusM: DEFAULT_RADIUS_M, fallbackN: 5 });
+  const items = entries.flatMap((entry) => {
+    const poi = data.pois.get(entry.poiId);
+    return poi ? [{ poi, entry }] : [];
+  });
+  const inside = items.filter((x) => !x.entry.outside).length;
+
+  const notes: HTMLElement[] = [];
+  if (group === 'food') notes.push(h('p', 'note', '觀光署推薦，各縣市收錄數量不一；熱門店請用車站首頁的 Google 按鈕'));
+  if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
+
+  const mapDiv = h('div', 'mini-map');
+  const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `2 km 內 ${inside} 筆，近到遠` : `最近的 ${items.length} 筆，近到遠`);
+  const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, pos, entry, data)));
+  if (items.length === 0) list.append(h('li', 'empty', '附近沒有這類地點'));
+
+  el.replaceChildren(header(), h('main', `body g-${group}`, undefined, mapDiv, summary, ...notes, list));
+  buildMiniMap(mapDiv, pos, 'me', items, group);
+}

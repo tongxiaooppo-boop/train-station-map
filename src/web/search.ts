@@ -46,7 +46,10 @@ export function renderTop(el: HTMLElement, data: CoreData, v: View, go: Go): voi
     back.type = 'button';
     back.setAttribute('aria-label', '返回全台總圖');
     back.addEventListener('click', () => go({ kind: 'overview' }));
-    el.replaceChildren(h('div', 'top-bar', undefined, back, picker));
+    const nearBtn = h('button', 'btn-small near-top', '附近');
+    nearBtn.type = 'button';
+    nearBtn.addEventListener('click', () => go({ kind: 'near' }));
+    el.replaceChildren(h('div', 'top-bar', undefined, back, picker, nearBtn));
   } else {
     el.replaceChildren(h('div', 'top-bar', undefined, picker));
   }

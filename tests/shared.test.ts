@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimateMinutes, haversineMeters } from '../src/shared/geo';
 import { directionsUrl, nearbySearchUrl, placeUrl } from '../src/shared/gmaps';
-import { buildNearbyIndex } from '../src/shared/nearby';
+import { buildNearbyIndex, nearbyFor, nearestStations } from '../src/shared/nearby';
 import { fareForClass, lookupFare } from '../src/shared/fare';
 import { formatMinutes, parseHHMM, trainsBetween } from '../src/shared/timetable';
 import { normalizeStationName, searchStations } from '../src/shared/search';
@@ -176,5 +176,19 @@ describe('regions', () => {
     expect(b[0][0]).toBeCloseTo(24.78); expect(b[0][1]).toBeCloseTo(120.98);
     expect(b[1][0]).toBeCloseTo(25.12); expect(b[1][1]).toBeCloseTo(121.72);
     expect(regionBounds(S, 'south')).toBeNull();
+  });
+});
+
+describe('我附近（D17）', () => {
+  it('nearbyFor_同buildNearbyIndex規則', () => {
+    const ps = [poi('b', 25.01, 121.5), poi('a', 25.001, 121.5), poi('far', 26, 121.5)];
+    expect(nearbyFor({ lat: 25, lng: 121.5 }, ps, { radiusM: 2000, fallbackN: 2 }).map((e) => e.poiId)).toEqual(['a', 'b']);
+    expect(nearbyFor({ lat: 24, lng: 121.5 }, ps, { radiusM: 2000, fallbackN: 2 }).map((e) => [e.poiId, e.outside])).toEqual([['a', true], ['b', true]]);
+  });
+  it('nearestStations_近到遠取n', () => {
+    const ss = [st('3', 25.02, 121.5), st('1', 25.001, 121.5), st('2', 25.01, 121.5)];
+    const got = nearestStations(ss, { lat: 25, lng: 121.5 }, 2);
+    expect(got.map((x) => x.station.id)).toEqual(['1', '2']);
+    expect(got[0].m).toBe(111);
   });
 });

@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Poi, Station } from '../src/shared/types';
 import {
-  buildGroupedNearby, classOfCarClass, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
+  buildGroupedNearby, classOfCarClass, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
 
@@ -141,6 +141,13 @@ test('normalizeMarkets_略過none', () => {
     { ...common, id: 'A', kind: 'market', method: 'none' },
     { ...common, id: 'B', kind: 'nightmarket', method: 'exact' },
   ])).toMatchObject([{ id: 'B', kind: 'nightmarket' }]);
+});
+
+test('normalizeExtraMarkets_只留網站欄位', () => {
+  const row = { id: 'extra:way/1', kind: 'market', name: '甲市場', lat: 25.1234567, lng: 121.5, source: 'OpenStreetMap', station: '甲', query: '甲' };
+  expect(normalizeExtraMarkets([row])).toEqual([{ id: 'extra:way/1', kind: 'market', name: '甲市場', lat: 25.123457, lng: 121.5, source: 'OpenStreetMap（自行查證）' }]);
+  expect(() => normalizeExtraMarkets([{ ...row, id: 'way/1' }])).toThrow();
+  expect(() => normalizeExtraMarkets([{ ...row, kind: 'spot' }])).toThrow();
 });
 
 test('buildGroupedNearby_各組補位', () => {

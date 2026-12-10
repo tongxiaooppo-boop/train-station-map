@@ -100,3 +100,22 @@ ul { list-style: none; }
 .results { display: flex; flex-direction: column; gap: 14px; }
 
 .leaflet-container { font-family: inherit; }
+
+/* D17：我附近 */
+.region-box .near-btn { grid-column: 1 / -1; min-height: 60px; border: 0; border-radius: 16px; background: var(--btn); color: var(--btn-ink); font-size: 18px; font-weight: 700; }
+.near-top { min-height: 48px; }
+.near-station { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.near-label { font-size: 14px; color: var(--ink2); }
+.near-name { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.near-dist { font-size: 16px; color: var(--ink2); }
+.near-actions { display: flex; align-items: center; gap: 16px; }
+.near-actions .btn-primary { flex: 1; }
+.btn-light { background: var(--seg); color: var(--ink); border: 1px solid var(--line); }
+.near-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.near-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 88px; padding: 0 16px; border: 1px solid var(--bd); border-radius: 16px; background: var(--soft); color: var(--dk); text-align: left; }
+.near-tile-label { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.near-tile-desc { font-size: 14px; }
+.me-dot { width: 18px; height: 18px; border-radius: 50%; background: #2f6fb5; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
+.st-label { padding: 2px 6px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.82); color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: none; display: none; }
+.st-label::before { display: none; }
+.labels-on .st-label { display: block; }

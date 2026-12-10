@@ -2,6 +2,7 @@
 import L from 'leaflet';
 import { estimateMinutes, DEFAULT_RADIUS_M } from '../shared/geo';
 import { directionsUrl, placeUrl } from '../shared/gmaps';
+import type { LatLng, NearbyEntry, Poi } from '../shared/types';
 import type { CoreData } from './data';
 import { h, link, stationById, stationHeader } from './dom';
 import { GROUP_LABEL } from './station';
@@ -29,19 +30,54 @@ function numberIcon(n: number, group: PoiGroup): L.DivIcon {
   return L.divIcon({ html: dot, className: 'num-icon', iconSize: [26, 26], iconAnchor: [13, 13] });
 }
 
+/** 清單小地圖（車站清單與我附近共用）：圓心、2 km 虛線圈、編號圓點；由 disposeListMap 釋放。 */
+export function buildMiniMap(
+  div: HTMLElement,
+  center: LatLng,
+  centerKind: 'station' | 'me',
+  items: { poi: Poi; entry: NearbyEntry }[],
+  group: PoiGroup,
+): void {
+  const inside = items.filter((x) => !x.entry.outside).length;
+  const map = L.map(div, { zoomControl: false, attributionControl: false });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution('© OpenStreetMap contributors').addTo(map);
+  const centerIcon = L.divIcon({
+    html: h('div', centerKind === 'me' ? 'me-dot' : 'st-dot'),
+    className: 'num-icon',
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
+  L.marker([center.lat, center.lng], { icon: centerIcon, interactive: false }).addTo(map);
+  L.circle([center.lat, center.lng], {
+    radius: DEFAULT_RADIUS_M, color: '#6e645a', weight: 1.5, dashArray: '6 6', fill: false, interactive: false,
+  }).addTo(map);
+  // circle.getBounds() 需要地圖已有視角，第一次 fitBounds 前不能用；直接由座標算 2 km 圈外框。
+  const circleBounds = L.latLng(center.lat, center.lng).toBounds(DEFAULT_RADIUS_M * 2);
+  const points: L.LatLngTuple[] = [[center.lat, center.lng]];
+  items.forEach(({ poi }, i) => {
+    L.marker([poi.lat, poi.lng], { icon: numberIcon(i + 1, group), interactive: false }).addTo(map);
+    points.push([poi.lat, poi.lng]);
+  });
+  const bounds = inside > 0 || items.length === 0 ? circleBounds : L.latLngBounds(points);
+  map.fitBounds(bounds, { padding: [16, 16] });
+  miniMap = map;
+  // 面板剛顯示時尺寸可能還沒定，下一個 frame 再校正一次。
+  requestAnimationFrame(() => { if (miniMap === map) { map.invalidateSize(); map.fitBounds(bounds, { padding: [16, 16] }); } });
+}
+
 export function renderPoiCard(
   n: number,
-  stationId: string,
+  origin: LatLng | undefined,
   entry: { poiId: string; m: number; outside?: true },
   data: CoreData,
 ): HTMLElement {
   const poi = data.pois.get(entry.poiId);
-  const st = stationById(data, stationId);
   const li = h('li', 'poi-card');
   if (!poi) return li;
   const dist = `${formatDistance(entry.m)}${entry.outside ? '（超過 2 公里）' : ''}・步行 ${estimateMinutes(entry.m, 'walk')} 分`;
   const links = h('div', 'poi-links', undefined, link('地圖', placeUrl(poi)));
-  if (st) links.append(link('走過去', directionsUrl(st, poi, 'walking')));
+  if (origin) links.append(link('走過去', directionsUrl(origin, poi, 'walking')));
   li.append(
     h('div', 'num-dot', String(n)),
     h('div', 'poi-main', undefined,
@@ -89,7 +125,7 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
   const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `2 km 內 ${inside} 筆，近到遠` : `最近的 ${items.length} 筆，近到遠`);
-  const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, stationId, entry, data)));
+  const list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, st, entry, data)));
   if (items.length === 0) list.append(h('li', 'empty', '這個分類目前沒有資料'));
 
   el.replaceChildren(
@@ -98,24 +134,5 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
   );
 
   if (!st) return;
-  const map = L.map(mapDiv, { zoomControl: false, attributionControl: false });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-  L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution('© OpenStreetMap contributors').addTo(map);
-  const stIcon = L.divIcon({ html: h('div', 'st-dot'), className: 'num-icon', iconSize: [18, 18], iconAnchor: [9, 9] });
-  L.marker([st.lat, st.lng], { icon: stIcon, interactive: false }).addTo(map);
-  L.circle([st.lat, st.lng], {
-    radius: DEFAULT_RADIUS_M, color: '#6e645a', weight: 1.5, dashArray: '6 6', fill: false, interactive: false,
-  }).addTo(map);
-  // circle.getBounds() 需要地圖已有視角，第一次 fitBounds 前不能用；直接由座標算 2 km 圈外框。
-  const circleBounds = L.latLng(st.lat, st.lng).toBounds(DEFAULT_RADIUS_M * 2);
-  const points: L.LatLngTuple[] = [[st.lat, st.lng]];
-  items.forEach(({ poi }, i) => {
-    L.marker([poi.lat, poi.lng], { icon: numberIcon(i + 1, group), interactive: false }).addTo(map);
-    points.push([poi.lat, poi.lng]);
-  });
-  const bounds = inside > 0 || items.length === 0 ? circleBounds : L.latLngBounds(points);
-  map.fitBounds(bounds, { padding: [16, 16] });
-  miniMap = map;
-  // 面板剛顯示時尺寸可能還沒定，下一個 frame 再校正一次。
-  requestAnimationFrame(() => { if (miniMap === map) { map.invalidateSize(); map.fitBounds(bounds, { padding: [16, 16] }); } });
+  buildMiniMap(mapDiv, st, 'station', items, group);
 }
