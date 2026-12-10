@@ -417,6 +417,17 @@ export function foodNameKey(name: string): string {
 }
 
 /**
+ * 比對同門牌用的鍵（2026-12-11）：去空白、全形數字轉半形、「之」換成「-」、去掉樓層（「1樓」「4F」以後），
+ * 再取「路名（可含段、巷、弄）＋門牌號」：最後一個符合 /[^\d市區鎮鄉里村縣]*?(路|街|大道)([一二三四五六七八九十]段)?(\d+巷)?(\d+弄)?\d+(-\d+)?號/ 的片段；沒有就回 null。
+ * 例「苗栗縣通霄鎮中山路 127 號」與「苗栗縣通霄鎮內島里中山路127號」→ 都是「中山路127號」；「開山路 151 巷 7 之 1 號」→「開山路151巷7-1號」。
+ */
+export function addressKey(addr: string): string | null {
+  const t = addr.replace(/\s+/g, '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/之/g, '-');
+  const all = [...t.matchAll(/[^\d市區鎮鄉里村縣]*?(?:路|街|大道)(?:[一二三四五六七八九十]段)?(?:\d+巷)?(?:\d+弄)?\d+(?:-\d+)?號/g)];
+  return all.length ? all[all.length - 1][0] : null;
+}
+
+/**
  * data/curated/osm-snacks.json（{ fetchedAt: string, items: { id, name, lat, lng }[] }）→ Poi[]。
  * - 輸出 { id: 'osm:' + id, kind: 'snack', name, lat, lng（roundCoord）, source: SNACK_SOURCE }，其他欄位不填。
  * - 格式檢查：raw 不是物件、items 不是陣列、id 不符 /^[nwr]\d+$/、name 空字串、座標不是數字 → 丟 Error（訊息含該列 JSON）。
@@ -442,6 +453,8 @@ export function normalizeOsmSnacks(raw: unknown): Poi[] {
  *   awards ＝ AWARD_NAMES 中出現在該列 awards 的 key（依 AWARD_NAMES 順序）；不在 AWARD_NAMES 的 key 忽略。
  *   q ＝ addr 有值時「name + ' ' + addr」，否則不設。
  *   找目標：① osm 有值且 pois 有 id 'osm:' + osm 的點 → 它；
+ *          ①' 否則 kind 為 food（觀光署）、foodNameKey 相同、且 addressKey(addr) 與 addressKey(food.address) 相同（都非 null）的第一個點，不看距離
+ *             （2026-12-11：名店座標由地址推估，同名路段不同里時會錯到幾公里外，例白沙屯外省牛肉麵；觀光署座標是官方的）；
  *          ② 否則 kind 為 snack 或 food、foodNameKey(name) 相同、距離 <= FOOD_MERGE_M 的點中最近的一個（同距離取陣列中較前者）；
  *          ③ 都沒有 → 新增 { id: 該列 id, kind: 'snack', name, lat, lng（roundCoord）, source: FAMOUS_SOURCE }，依輸入順序接在陣列最後。
  *   套用：目標的 awards ＝ 原有 awards 與本列 awards 聯集（依 AWARD_NAMES 順序）；目標沒有 q 才設 q。目標的 name、座標、source 不變。
@@ -462,6 +475,12 @@ export function applyFamous(pois: Poi[], rawFamous: unknown): Poi[] {
     const name = ok.name;
     const q = typeof ok.addr === 'string' && ok.addr !== '' ? name + ' ' + ok.addr : undefined;
     let target = typeof ok.osm === 'string' && ok.osm !== '' ? out.findIndex((poi) => poi.id === 'osm:' + ok.osm) : -1;
+    const addrKey = typeof ok.addr === 'string' ? addressKey(ok.addr) : null;
+    if (target < 0 && addrKey) {
+      const key = foodNameKey(name);
+      target = out.findIndex((poi) => poi.kind === 'food' && poi.address !== undefined
+        && foodNameKey(poi.name) === key && addressKey(poi.address) === addrKey);
+    }
     if (target < 0) {
       const key = foodNameKey(name);
       let best = Infinity;

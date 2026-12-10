@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
-  FAMOUS_SOURCE, FOOD_MERGE_M, GROUP_FALLBACK_N, SNACK_SOURCE, applyFamous, applyFoodOverrides, dedupeFoods, foodNameKey, normalizeOsmSnacks,
+  FAMOUS_SOURCE, FOOD_MERGE_M, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, dedupeFoods, foodNameKey, normalizeOsmSnacks,
   buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
@@ -270,4 +270,25 @@ test('buildGroupedNearby_吃東西不補位', () => {
   ];
   expect(buildGroupedNearby(stations, pois).A.map((e) => e.poiId)).toEqual(['osm:n2', 's1']);
   expect(buildGroupedNearby(stations, pois.slice(0, 3)).A).toEqual([{ poiId: 's1', m: 11119, outside: true }]);
+});
+
+test('addressKey_門牌比對', () => {
+  expect(addressKey('苗栗縣通霄鎮中山路 127 號')).toBe('中山路127號');
+  expect(addressKey('苗栗縣通霄鎮內島里中山路127號')).toBe('中山路127號');
+  expect(addressKey('臺南市中西區開山路 151 巷 7 之 1 號')).toBe('開山路151巷7-1號');
+  expect(addressKey('臺南市中西區開山路151巷7-1號')).toBe('開山路151巷7-1號');
+  expect(addressKey('新竹市北區新竹市北區中正路212號')).toBe('中正路212號');
+  expect(addressKey('臺北市中正區北平西路 1 號樓 G02-3 號')).toBe('北平西路1號');
+  expect(addressKey('雲林縣斗六市大同路112號')).toBe('大同路112號');
+  expect(addressKey('土地公廟旁')).toBeNull();
+});
+
+test('applyFamous_同名同門牌併入觀光署不看距離', () => {
+  const base = [poi('food:W', 'food', '白沙屯外省牛肉麵', 24.56193, 120.708, { address: '苗栗縣通霄鎮內島里中山路127號' })];
+  const out = applyFamous(base, [
+    { id: 'fam:白沙屯外省牛肉麵:通霄鎮', name: '白沙屯外省牛肉麵', lat: 24.49, lng: 120.678686, addr: '苗栗縣通霄鎮中山路 127 號', awards: { '500碗': [] } },
+  ]);
+  expect(out).toEqual([{ ...base[0], awards: ['500碗'], q: '白沙屯外省牛肉麵 苗栗縣通霄鎮中山路 127 號' }]);
+  // 同名但門牌不同、又離很遠 → 自成一點
+  expect(applyFamous(base, [{ id: 'fam:x', name: '白沙屯外省牛肉麵', lat: 24.49, lng: 120.67, addr: '通霄鎮中正路 1 號', awards: { '500碗': [] } }])).toHaveLength(2);
 });
