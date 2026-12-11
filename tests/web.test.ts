@@ -120,6 +120,10 @@ describe('D21 一日遊', () => {
       t.stops.forEach((_, i) => expect(existsSync(`public/trips/${t.id}-${i + 1}.webp`)).toBe(true));
     }
   });
+  it('路線資料_回程在別站上車', () => {
+    const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
+    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340' });
+  });
 });
 
 describe('D19 新畫面', () => {

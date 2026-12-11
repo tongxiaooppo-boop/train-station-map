@@ -54,6 +54,8 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
   // 設過「家」就直接列班次；沒設（或家就在這站）就到查火車頁，先填好這一站。
   const home = getHome(data);
   const homeId = home && home !== trip.stationId ? home : null;
+  const backId = trip.backId ?? trip.stationId;
+  const backHome = home && home !== backId ? home : null;
 
   const stops = trip.stops.map((s, i) => h('li', i % 2 === 0 ? 'trip-stop' : 'trip-stop flip', undefined,
     sceneImg(trip, i + 1, 'trip-scene'),
@@ -63,23 +65,24 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
       h('p', 'trip-note', s.note),
       s.q ? mapLink(s.name, s.q) : null)));
 
-  const [, m, d] = trip.checkedOn.split('-').map(Number);
+  const [y, m, d] = trip.checkedOn.split('-').map(Number);
   el.replaceChildren(
     simpleHeader(`${trip.title}一日遊`, () => go({ kind: 'trips' }), { sub: trip.sub }),
     h('main', 'body', undefined,
       h('p', 'trip-avoid', trip.avoid),
+      h('p', 'trip-date', `${y}/${m}/${d} 的資料，出發前請再確認`),
       button('btn-primary', `查去${stName}的火車`, () => go(homeId
         ? { kind: 'train', stationId: homeId, toId: trip.stationId }
         : { kind: 'trainStart', to: trip.stationId })),
       h('ol', 'trip-route', undefined, ...stops, h('li', 'trip-back', trip.back)),
-      button('btn-primary', homeId ? '查回家的火車' : '查回程的火車', () => go(homeId
-        ? { kind: 'train', stationId: trip.stationId, toId: homeId }
-        : { kind: 'trainStart', from: trip.stationId })),
+      button('btn-primary', backHome ? '查回家的火車' : '查回程的火車', () => go(backHome
+        ? { kind: 'train', stationId: backId, toId: backHome }
+        : { kind: 'trainStart', from: backId })),
       h('section', 'sec', undefined,
         h('h2', 'sec-title', '出發前先看'),
         h('ul', 'trip-tips', undefined, ...trip.tips.map((t) => h('li', undefined, t)))),
       button('btn-primary btn-light', `看${stName}站附近`, () => go({ kind: 'station', stationId: trip.stationId })),
-      h('p', 'note', `時間是建議，可以自己調整。開放時間 ${m} 月 ${d} 日查過，出發前請再確認。`)));
+      h('p', 'note', '行程時間是建議，可以自己調整。')));
 }
 
 function mapLink(name: string, q: string): HTMLAnchorElement {
