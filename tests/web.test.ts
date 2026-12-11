@@ -106,10 +106,12 @@ describe('near（D17）', () => {
 
 describe('D21 一日遊', () => {
   it('hash_來回一致', () => {
-    for (const h of ['#/trips', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
+    for (const h of ['#/trips', '#/trips/east', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
     expect(hashToView('#/trip')).toEqual({ kind: 'trips' });
     expect(hashToView('#/train/-/4080')).toEqual({ kind: 'trainStart', to: '4080' });
+    expect(hashToView('#/trips/moon')).toEqual({ kind: 'trips' });
     expect(parentView({ kind: 'trip', tripId: '4080A' }, () => null)).toEqual({ kind: 'trips' });
+    expect(parentView({ kind: 'trip', tripId: '4080A' }, (id) => (id === '4080' ? 'south' : null))).toEqual({ kind: 'trips', region: 'south' });
   });
   it('路線資料_編號時間與圖檔', () => {
     expect(new Set(TRIPS.map((t) => t.id)).size).toBe(TRIPS.length);
@@ -122,7 +124,7 @@ describe('D21 一日遊', () => {
   });
   it('路線資料_回程在別站上車', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
-    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340' });
+    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000' });
   });
 });
 

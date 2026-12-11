@@ -50,7 +50,7 @@ export type View =
   | { kind: 'nearStroll' }
   | { kind: 'goHome' }
   | { kind: 'trainStart'; from?: string; to?: string }
-  | { kind: 'trips' }
+  | { kind: 'trips'; region?: RegionId }
   | { kind: 'trip'; tripId: string }
   | { kind: 'station'; stationId: string }
   | { kind: 'list'; stationId: string; group: PoiGroup; sub: ListSub }
@@ -90,7 +90,7 @@ export function nearListTitle(group: PoiGroup, sub: ListSub): string {
  *   pick                → '#/pick/{region}'；markets → '#/markets/{region}'
  *   stroll              → '#/stroll/{region}'；filter 不是 'all' 時 '#/stroll/{region}/{filter}'
  *   nearStroll          → '#/near/stroll'；goHome → '#/gohome'；trainStart → '#/train'
- *   trainStart 有 from → '#/train/{from}'；有 to → '#/train/{from 或 -}/{to}'；trips → '#/trips'；trip → '#/trip/{id}'
+ *   trainStart 有 from → '#/train/{from}'；有 to → '#/train/{from 或 -}/{to}'；trips → '#/trips'，有 region 時 '#/trips/{region}'；trip → '#/trip/{id}'
  * hashToView：無法解析（空字串、未知 region、未知 group、未知 sub、未知 filter）一律回 { kind: 'overview' }；
  * pick／markets／stroll 缺 region 時用 DEFAULT_REGION；stroll 缺 filter 為 'all'；
  * list 的 sub 缺省為 'all'；spot 後面多帶的段落忽略；market 帶 FoodSub、food 帶 MarketSub 或其他未知 sub → overview（D20）。
@@ -106,7 +106,7 @@ export function viewToHash(v: View): string {
     case 'nearStroll': return '#/near/stroll';
     case 'goHome': return '#/gohome';
     case 'trainStart': return v.to ? `#/train/${v.from ?? '-'}/${v.to}` : v.from ? `#/train/${v.from}` : '#/train';
-    case 'trips': return '#/trips';
+    case 'trips': return v.region ? `#/trips/${v.region}` : '#/trips';
     case 'trip': return `#/trip/${v.tripId}`;
     case 'station': return `#/s/${v.stationId}`;
     case 'list':
@@ -152,7 +152,7 @@ export function hashToView(hash: string): View {
     return f === 'all' || f === 'spot' || f === 'nightmarket' ? { kind: 'stroll', region, filter: f } : overview;
   }
   if (parts[0] === 'gohome') return { kind: 'goHome' };
-  if (parts[0] === 'trips') return { kind: 'trips' };
+  if (parts[0] === 'trips') return isRegion(parts[1]) ? { kind: 'trips', region: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'trip') return parts[1] ? { kind: 'trip', tripId: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'train') {
     const v: View = { kind: 'trainStart' };
@@ -180,14 +180,17 @@ export function hashToView(hash: string): View {
  *   list → station；train → trainStart；
  *   nearList：group 為 food（任何 sub）、spot 或 sub 為 all → near；group 為 market 且 sub 為 market／nightmarket（從菜市場頁進來）→ overview；
  *   nearStroll → overview；region → pick(同區)；station → 該站所屬分區的 pick（regionOf 回 null 則 overview）；
- *   trip → trips；
+ *   trip → trips（該路線車站所屬分區；路線編號＝車站 id＋一個字母）；
  *   其餘（pick、markets、stroll、near、goHome、trainStart、overview）→ overview。
  */
 export function parentView(v: View, regionOf: (stationId: string) => RegionId | null): View {
   switch (v.kind) {
     case 'list': return { kind: 'station', stationId: v.stationId };
     case 'train': return { kind: 'trainStart' };
-    case 'trip': return { kind: 'trips' };
+    case 'trip': {
+      const region = regionOf(v.tripId.slice(0, -1));
+      return region ? { kind: 'trips', region } : { kind: 'trips' };
+    }
     case 'nearList':
       return v.group === 'market' && v.sub !== 'all' ? { kind: 'overview' } : { kind: 'near' };
     case 'region': return { kind: 'pick', region: v.region };

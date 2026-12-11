@@ -7,6 +7,8 @@ import { getHome } from './near';
 import { TRIPS } from './trips';
 import type { Trip } from './trips';
 import type { Go } from './ui';
+import { DEFAULT_REGION, viewToHash } from './view';
+import type { View } from './view';
 
 function sceneImg(trip: Trip, n: number, cls: string): HTMLImageElement {
   const img = h('img', cls);
@@ -29,27 +31,32 @@ export function tripCard(data: CoreData, trip: Trip, go: Go): HTMLButtonElement 
   return button('trip-card', undefined, () => go({ kind: 'trip', tripId: trip.id }),
     sceneImg(trip, trip.cover, 'trip-thumb'),
     h('div', 'trip-card-text', undefined,
-      h('div', 'trip-card-title', `${trip.title}一日遊`),
+      h('div', 'trip-card-title', trip.title),
       h('div', 'trip-card-sub', trip.sub),
       h('div', 'trip-card-sub', `${st?.name ?? ''}站出發`)));
 }
 
-export function renderTrips(el: HTMLElement, data: CoreData, go: Go): void {
-  const body = h('main', 'body', undefined, h('p', 'st-scope', '挑一條，照著走，傍晚就回家'));
-  for (const r of REGIONS) {
-    const list = TRIPS.filter((t) => {
-      const st = stationById(data, t.stationId);
-      return st && regionOfStation(st) === r.id;
-    });
+/** 清單：分區分頁（同 hub.ts），區內依縣市分組。 */
+export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'trips' }>, go: Go): void {
+  const region = REGIONS.find((r) => r.id === (v.region ?? DEFAULT_REGION)) ?? REGIONS[0];
+  const seg = h('div', 'seg4', undefined, ...REGIONS.map((r) =>
+    button(r.id === region.id ? 'seg-btn on' : 'seg-btn', r.name, () => {
+      if (r.id !== region.id) location.replace(viewToHash({ kind: 'trips', region: r.id }));
+    })));
+  const body = h('main', 'body', undefined, h('p', 'st-scope', '挑一條，照著走，傍晚就回家'), seg);
+  for (const county of region.counties) {
+    const list = TRIPS.filter((t) => stationById(data, t.stationId)?.county?.replace(/台/g, '臺') === county);
     if (list.length === 0) continue;
-    body.append(h('section', 'sec', undefined, h('h2', 'sec-title', r.name), ...list.map((t) => tripCard(data, t, go))));
+    body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', county), ...list.map((t) => tripCard(data, t, go))));
   }
   body.append(h('p', 'note', '路線會慢慢增加。'));
   el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' })), body);
 }
 
 export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go): void {
-  const stName = stationById(data, trip.stationId)?.name ?? '';
+  const st = stationById(data, trip.stationId);
+  const stName = st?.name ?? '';
+  const region = (st && regionOfStation(st)) ?? undefined;
   // 設過「家」就直接列班次；沒設（或家就在這站）就到查火車頁，先填好這一站。
   const home = getHome(data);
   const homeId = home && home !== trip.stationId ? home : null;
@@ -66,7 +73,7 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
 
   const [y, m, d] = trip.checkedOn.split('-').map(Number);
   el.replaceChildren(
-    simpleHeader(`${trip.title}一日遊`, () => go({ kind: 'trips' }), { sub: trip.sub }),
+    simpleHeader(trip.title, () => go({ kind: 'trips', region }), { sub: trip.sub }),
     h('main', 'body', undefined,
       h('p', 'trip-avoid', trip.avoid),
       button('btn-primary', `查去${stName}的火車`, () => go(homeId

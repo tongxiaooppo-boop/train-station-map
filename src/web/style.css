@@ -267,6 +267,7 @@ html.big .hc-icon svg { width: 40px; height: 40px; }
 /* D21：一日遊。--trip-paper 要和 scripts/slice-trip-art.py 的 PAPER 相同，圖才會融進底色 */
 :root { --trip-paper: #fdf0e2; }
 .trip-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 104px; padding: 10px 14px 10px 10px; border: 1px solid #ecd3a4; border-radius: 16px; background: var(--trip-paper); text-align: left; }
+.trip-county { font-size: 18px; color: var(--ink); }
 .trip-thumb { flex: none; width: 42%; height: auto; }
 .trip-card-text { flex: 1; min-width: 0; }
 .trip-card-title { font-size: 20px; font-weight: 900; line-height: 1.3; }
