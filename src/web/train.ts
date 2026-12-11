@@ -105,7 +105,7 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHi
   }
 
   function field(which: 'from' | 'to', label: string, id: string, hint: string): HTMLElement {
-    const btn = h('button', open === which ? 'ts-btn ts-open' : 'ts-btn');
+    const btn = h('button', open === which || (open === 'home' && which === 'from') ? 'ts-btn ts-open' : 'ts-btn');
     btn.type = 'button';
     const name = id ? (stationById(data, id)?.name ?? '') : '';
     btn.append(h('span', 'ts-label', label), h('span', name ? 'ts-name' : 'ts-name empty', name || hint));
