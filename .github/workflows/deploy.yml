@@ -29,12 +29,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # D23：留住上次抓的原始檔，台鐵沒更新就不重抓；抓不到時沿用舊檔
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: raw-
       - name: 下載資料（失敗時改用本機上傳的備份）
+        id: data
         env:
           TZ: Asia/Taipei
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! npm run data; then
+          if npm run data; then
+            find data/raw/ods-schedule -name '*.json' -mtime +10 -delete
+            echo 'ok=true' >> "$GITHUB_OUTPUT"
+          else
             echo '::warning::GitHub 抓不到資料，改用 Release data-latest（本機 update-tw.bat 上傳）'
             rm -rf public/data && mkdir -p public
             gh release download data-latest -p data.tar.gz -D /tmp
@@ -46,6 +56,13 @@ jobs:
               exit 1
             fi
           fi
+      # 只存建置成功的那份，壞檔不會留到下次
+      - uses: actions/cache/save@v4
+        if: steps.data.outputs.ok == 'true'
+        continue-on-error: true
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

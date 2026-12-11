@@ -35,47 +35,66 @@ const tourism = [
   { dir: 'restaurant', prefix: 'Restaurant', url: RESTAURANT_ZIP_URL },
 ] as const;
 
-/** 下載存成 data/raw/ 底下的檔案，回傳路徑。檔案已存在且未滿 maxAgeH 小時就不重抓。 */
+/** 下載存成 data/raw/ 底下的檔案，回傳路徑。檔案已存在且未滿 maxAgeH 小時就不重抓（預設 20：Actions 每天同時間跑，24 會隔天才更新）。 */
 export function fetchTraStations(maxAgeH?: number): Promise<string> { // data/raw/ods-stations.json
-  return download(ODS_STATIONS_URL, stationsPath, maxAgeH ?? 24);
+  return download(ODS_STATIONS_URL, stationsPath, maxAgeH ?? 20);
 }
 export function fetchTraFares(maxAgeH?: number): Promise<string> { // data/raw/ods-fares.json
-  return download(ODS_FARES_URL, faresPath, maxAgeH ?? 24);
+  // D23：票價很少變，檔案大小沒變就不重抓；最多 7 天強制重抓一次
+  return download(ODS_FARES_URL, faresPath, maxAgeH ?? 20, 7 * 24);
 }
-/** 解析清單頁，下載 dates 每一天，存 data/raw/ods-schedule/{yyyyMMdd}.json。清單沒有的日期略過並在 log 警告。 */
-export async function fetchTraTimetables(dates: string[], maxAgeH?: number): Promise<string[]> {
-  const age = maxAgeH ?? 24;
+/** 清單頁 HTML → yyyyMMdd → { 下載連結, 台鐵放檔時間（毫秒；清單沒寫就是 null） }。只收 ODS 網域的連結。 */
+export function parseScheduleList(html: string): Map<string, { url: string; postedAt: number | null }> {
+  const out = new Map<string, { url: string; postedAt: number | null }>();
+  for (const row of html.split(/<tr\b/i)) {
+    const time = row.match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
+    for (const [, href, date] of row.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>\s*(\d{8})\.json\s*<\/a>/gi)) {
+      const url = new URL(href, ODS_SCHEDULE_LIST_URL).href;
+      if (url.startsWith(ODS + '/')) out.set(date, { url, postedAt: time ? Date.parse(time[1] + 'T' + time[2] + '+08:00') : null });
+    }
+  }
+  return out;
+}
+
+/**
+ * 解析清單頁，下載 dates 每一天，存 data/raw/ods-schedule/{yyyyMMdd}.json。
+ * D23：手上的檔比清單的放檔時間新就不重抓；清單抓不到時沿用手上有的。清單和手上都沒有的日期略過並在 log 警告。
+ */
+export async function fetchTraTimetables(dates: string[]): Promise<string[]> {
   if (dates.some((date) => !/^\d{8}$/.test(date))) throw new Error('班表日期須為 yyyyMMdd');
   const requested = [...new Set(dates)];
-  const fresh = await Promise.all(requested.map((date) => isFresh(schedulePath(date), age)));
-  if (fresh.every(Boolean)) return requested.map(schedulePath);
-
-  const response = await fetch(ODS_SCHEDULE_LIST_URL, { signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error('班表清單下載失敗 (' + response.status + ')');
-  const links = new Map<string, string>();
-  for (const [, href, date] of (await response.text()).matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>\s*(\d{8})\.json\s*<\/a>/gi)) {
-    const link = new URL(href, ODS_SCHEDULE_LIST_URL).href;
-    if (link.startsWith(ODS + '/')) links.set(date, link);
+  let links = new Map<string, { url: string; postedAt: number | null }>();
+  for (let attempt = 1; attempt <= 3 && links.size === 0; attempt++) {
+    try {
+      const response = await fetch(ODS_SCHEDULE_LIST_URL, { signal: AbortSignal.timeout(60_000) });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      links = parseScheduleList(await response.text());
+      if (links.size === 0) throw new Error('清單是空的');
+    } catch (error) {
+      console.warn('班表清單下載失敗（第 ' + attempt + ' 次）：' + String(error));
+    }
   }
   const paths: string[] = [];
-  for (const [index, date] of requested.entries()) {
+  for (const date of requested) {
     const path = schedulePath(date);
-    const url = links.get(date);
-    if (fresh[index]) paths.push(path);
-    else if (url) paths.push(await download(url, path, age));
+    const link = links.get(date);
+    if (link) paths.push(await download(link.url, path, link.postedAt === null ? 20 : (Date.now() - link.postedAt) / 3_600_000));
+    else if (await isFresh(path, Infinity)) paths.push(path);
     else console.warn('ODS 班表清單缺少日期 ' + date);
   }
   return paths;
 }
 /** 下載並解壓到 data/raw/attraction/、data/raw/restaurant/（用 Node 內建或已裝套件解壓；不准新增套件，做不到就停下回報）。 */
 export async function fetchTourism(maxAgeH?: number): Promise<void> {
-  const age = maxAgeH ?? 24;
+  const age = maxAgeH ?? 20;
   for (const { dir, prefix, url } of tourism) {
     const target = 'data/raw/' + dir;
     const names = [prefix + 'List.json', prefix + 'ServiceTimeList.json'];
     const cached = await Promise.all(names.map((name) => isFresh(target + '/' + name, age)));
     if (cached.every(Boolean)) continue;
     const zip = await download(url, target + '.zip', age);
+    // 下載失敗沿用舊 ZIP：已解過就不重解，免得檔案時間變新、下次誤判不用抓
+    if (!(await isFresh(zip, age)) && (await Promise.all(names.map((name) => isFresh(target + '/' + name, Infinity)))).every(Boolean)) continue;
     await extractLists(zip, target, names);
   }
 }

@@ -35,14 +35,46 @@ async function installFile(path: string, populate: (tempPath: string) => Promise
   }
 }
 
-export async function download(url: string, path: string, maxAgeH: number): Promise<string> {
+/**
+ * 下載到 path。未滿 maxAgeH 小時不重抓。失敗時：有舊檔就警告並沿用舊檔；沒有舊檔試滿 3 次才丟錯。
+ * sameSizeH（D23）：過了 maxAgeH 但未滿 sameSizeH 小時，先用 HEAD 問檔案大小，和舊檔相同就當作沒更新、不下載
+ * （ODS 不給 Last-Modified／ETag，只能比大小；同大小但內容變了的情況，靠 sameSizeH 到期強制重抓）。
+ */
+export async function download(url: string, path: string, maxAgeH: number, sameSizeH = 0): Promise<string> {
   if (await isFresh(path, maxAgeH)) return path;
-  await installFile(path, async (tempPath) => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(240_000) });
-    if (!response.ok || !response.body) throw new Error('下載失敗 (' + response.status + ') ' + url);
-    await pipeline(Readable.fromWeb(response.body as ReadableStream<Uint8Array>), createWriteStream(tempPath));
-  });
-  return path;
+  if (sameSizeH > 0 && await isFresh(path, sameSizeH) && await remoteSize(url) === (await stat(path)).size) {
+    console.log('沒有更新，沿用 ' + path);
+    return path;
+  }
+  const hasOld = await isFresh(path, Infinity);
+  const attempts = hasOld ? 1 : 3;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await installFile(path, async (tempPath) => {
+        const response = await fetch(url, { signal: AbortSignal.timeout(240_000) });
+        if (!response.ok || !response.body) throw new Error('HTTP ' + response.status);
+        await pipeline(Readable.fromWeb(response.body as ReadableStream<Uint8Array>), createWriteStream(tempPath));
+      });
+      return path;
+    } catch (error) {
+      console.warn('下載失敗（第 ' + attempt + ' 次）' + path + '：' + String(error));
+      if (attempt < attempts) continue;
+      if (!hasOld) throw new Error('下載失敗 ' + path + ' ' + url, { cause: error });
+      console.warn('沿用舊檔 ' + path);
+      return path;
+    }
+  }
+}
+
+/** 遠端檔案大小（HEAD 的 Content-Length）；問不到回 null。 */
+async function remoteSize(url: string): Promise<number | null> {
+  try {
+    const response = await fetch(url, { method: 'HEAD', headers: { 'accept-encoding': 'identity' }, signal: AbortSignal.timeout(60_000) });
+    const length = response.headers.get('content-length');
+    return response.ok && length ? Number(length) : null;
+  } catch {
+    return null;
+  }
 }
 
 // 觀光署 ZIP 使用 DEFLATE。由中央目錄定位指定的 JSON，不依 ZIP 內的路徑寫檔。

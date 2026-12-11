@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
   ADDRESS_MATCH_MAX_M, FAMOUS_SOURCE, FOOD_MERGE_M, carryOverTrains, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, applyTemples, dedupeFoods, foodNameKey, normalizeOsmSnacks,
-  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
+  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants, parseScheduleList,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
 
@@ -339,4 +339,14 @@ test('applyTemples_觀光署重複的景點移到宮廟', () => {
   expect(out[1]).toMatchObject({ kind: 'temple', lat: 22.1, hours: '06:00-22:00', deity: '媽祖', heritage: true, q: '屏東慈鳳宮 屏東縣屏東市' });
   expect(() => applyTemples(spots, { items: [item, item] })).toThrow();
   expect(() => applyTemples(spots, {})).toThrow();
+});
+
+test('parseScheduleList_放檔時間與連結', () => {
+  const row = (time: string, href: string, date: string) => `<tr><td>1</td><td>${time}</td><td><a href="${href}">${date}.json</a></td></tr>`;
+  const base = '/tra-ods-web/ods/download/dataResource/';
+  const list = parseScheduleList('<table>' + row('2026-12-11 03:40:08', base + 'a', '20261212') + row('', base + 'b', '20261211')
+    + row('2026-12-11 03:40:08', 'https://example.com/x', '20261213') + '</table>');
+  expect([...list.keys()]).toEqual(['20261212', '20261211']);
+  expect(list.get('20261212')).toEqual({ url: 'https://ods.railway.gov.tw' + base + 'a', postedAt: Date.parse('2026-12-10T19:40:08Z') });
+  expect(list.get('20261211')?.postedAt).toBeNull();
 });
