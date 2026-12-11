@@ -198,7 +198,7 @@ export function renderNearStroll(el: HTMLElement, data: CoreData, go: Go): Promi
     title: '附近的景點、夜市',
     group: 'spot',
     back: () => go({ kind: 'overview' }),
-    pick: (p) => p.kind === 'nightmarket' || (p.kind === 'spot' && !isNoiseSpot(p, '')), // 同出站就逛：含 R6 名單
+    pick: (p) => p.kind === 'nightmarket' || p.kind === 'temple' || (p.kind === 'spot' && !isNoiseSpot(p, '')), // 同出站就逛：含 R6 名單
   });
 }
 

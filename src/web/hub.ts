@@ -88,19 +88,20 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
           h('div', 'hub-go', '看菜市場 ›'));
         target = { kind: 'list', stationId: r.stationId, group: 'market', sub: 'market' };
       } else {
-        const tag = (kind: string) => h('span', kind === 'nightmarket' ? 'hub-tag night' : 'hub-tag', kind === 'nightmarket' ? '夜市' : '景點');
+        const tag = (kind: string) => h('span', kind === 'nightmarket' ? 'hub-tag night' : 'hub-tag', kind === 'nightmarket' ? '夜市' : kind === 'temple' ? '宮廟' : '景點');
         const second = r.items[1];
         // C14：「全部」篩選時依卡片主地點決定點進去哪個清單——最近的是夜市就開夜市清單，卡片上寫的夜市才看得到。
         const night = filter === 'nightmarket' || (filter === 'all' && first.poi.kind === 'nightmarket');
+        const temple = !night && first.poi.kind === 'temple'; // D22：最近的是宮廟就開宮廟清單
         main = h('div', 'hub-card-main', undefined,
           h('div', 'hub-st', `${r.stationName}站`),
           h('div', 'hub-line', undefined, tag(first.poi.kind), document.createTextNode(`最近：${first.poi.name}`)),
           second ? h('div', 'hub-line', undefined, tag(second.poi.kind), document.createTextNode(`還有：${second.poi.name}`)) : null,
           h('div', 'hub-line', `2 公里內 ${r.items.length} 處`),
-          h('div', 'hub-go', night ? '看附近夜市 ›' : '看附近景點 ›'));
+          h('div', 'hub-go', night ? '看附近夜市 ›' : temple ? '看附近宮廟 ›' : '看附近景點 ›'));
         target = {
           kind: 'list', stationId: r.stationId,
-          group: night ? 'market' : 'spot',
+          group: night ? 'market' : temple ? 'temple' : 'spot',
           sub: night ? 'nightmarket' : 'all',
         };
       }

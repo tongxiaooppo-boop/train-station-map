@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 // 畫面純函式測試（框架 v2026-12-11a，D20 段在最後）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
-import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
+import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, templeTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import { TRIPS } from '../src/web/trips';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
@@ -72,7 +72,7 @@ describe('entries', () => {
     expect(entriesOf(E, pois, 'spot', 'nightmarket').map((x) => x.poi.id)).toEqual(['s1']);
   });
   it('countByGroup_不算outside', () => {
-    expect(countByGroup(E, pois)).toEqual({ spot: 1, food: 1, market: 2 });
+    expect(countByGroup(E, pois)).toEqual({ spot: 1, temple: 0, food: 1, market: 2 });
   });
 });
 
@@ -195,7 +195,7 @@ describe('D20 吃東西', () => {
     expect(poiInGroup(P('n', 'nightmarket'), 'market', 'market')).toBe(false);
   });
   it('countByGroup_小吃算吃東西', () => {
-    expect(countByGroup(FE, F)).toEqual({ spot: 1, food: 4, market: 0 });
+    expect(countByGroup(FE, F)).toEqual({ spot: 1, temple: 0, food: 4, market: 0 });
   });
   it('hash_吃東西次篩選', () => {
     expect(viewToHash({ kind: 'list', stationId: '1000', group: 'food', sub: 'famous' })).toBe('#/s/1000/food/famous');
@@ -275,5 +275,20 @@ describe('sol 審查修正', () => {
     expect(viewToHash({ kind: 'trainStart', from: '1000' })).toBe('#/train/1000');
     expect(hashToView('#/train/1000')).toEqual({ kind: 'trainStart', from: '1000' });
     expect(hashToView('#/train')).toEqual({ kind: 'trainStart' });
+  });
+});
+
+describe('宮廟（D22）', () => {
+  const t: Poi = { ...P('t1', 'temple'), deity: '媽祖', heritage: true };
+  it('分組、網址、小標', () => {
+    expect(groupOfKind('temple')).toBe('temple');
+    expect(poiInGroup(t, 'temple')).toBe(true);
+    expect(poiInGroup(t, 'spot')).toBe(false);
+    const v = { kind: 'list', stationId: '5000', group: 'temple', sub: 'all' } as const;
+    expect(viewToHash(v)).toBe('#/s/5000/temple');
+    expect(hashToView('#/s/5000/temple')).toEqual(v);
+    expect(templeTag(t)).toBe('主祀 媽祖・古蹟');
+    expect(templeTag(P('t2', 'temple'))).toBeNull();
+    expect(templeTag(P('s1', 'spot'))).toBeNull();
   });
 });

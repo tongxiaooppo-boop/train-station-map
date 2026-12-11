@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
-  ADDRESS_MATCH_MAX_M, FAMOUS_SOURCE, FOOD_MERGE_M, carryOverTrains, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, dedupeFoods, foodNameKey, normalizeOsmSnacks,
+  ADDRESS_MATCH_MAX_M, FAMOUS_SOURCE, FOOD_MERGE_M, carryOverTrains, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, applyTemples, dedupeFoods, foodNameKey, normalizeOsmSnacks,
   buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
@@ -260,7 +260,7 @@ test('applyFoodOverrides_排除與警告', () => {
 });
 
 test('buildGroupedNearby_吃東西不補位', () => {
-  expect(GROUP_FALLBACK_N).toEqual({ spot: 3, food: 0, market: 3 });
+  expect(GROUP_FALLBACK_N).toEqual({ spot: 3, temple: 3, food: 0, market: 3 });
   const stations = [{ id: 'A', operator: 'TRA', name: 'A', lat: 23, lng: 120, lineIds: [] }] as Station[];
   const pois = [
     poi('osm:n1', 'snack', '遠的小吃', 23.1, 120), // 約 11 km
@@ -329,4 +329,14 @@ test('applyFoodOverrides_knownIds不算找不到_C10', () => {
   applyFoodOverrides([poi('osm:n1', 'snack', 'a', 0, 0)], { exclude: ['fam:x'] }, ['fam:x']);
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();
+});
+
+test('applyTemples_觀光署重複的景點移到宮廟', () => {
+  const spots = [poi('tour:1', 'spot', '慈鳳宮', 22, 120, { hours: '06:00-22:00' }), poi('tour:2', 'spot', '公園', 22, 120)];
+  const item = { id: 'osm:n1', name: '屏東慈鳳宮（媽祖廟）', lat: 22.1, lng: 120.1, area: '屏東縣屏東市', deity: '媽祖', tag: '古蹟', tour: ['tour:1', 'tour:下架'] };
+  const out = applyTemples(spots, { items: [item] });
+  expect(out.map((p) => p.id)).toEqual(['tour:2', 'osm:n1']);
+  expect(out[1]).toMatchObject({ kind: 'temple', lat: 22.1, hours: '06:00-22:00', deity: '媽祖', heritage: true, q: '屏東慈鳳宮 屏東縣屏東市' });
+  expect(() => applyTemples(spots, { items: [item, item] })).toThrow();
+  expect(() => applyTemples(spots, {})).toThrow();
 });

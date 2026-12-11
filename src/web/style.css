@@ -11,6 +11,7 @@
   --link: #8a4b2a;
 }
 .g-spot { --c: #4f6d8a; --soft: #edf1f5; --dk: #3d566e; --bd: #d5dee7; }
+.g-temple { --c: #7a4e6e; --soft: #f3ebf1; --dk: #5f3b55; --bd: #dfcfda; }
 .g-food { --c: #a8552e; --soft: #f8ece4; --dk: #8a4424; --bd: #ecd3c4; }
 .g-market { --c: #5e7a3a; --soft: #eef2e6; --dk: #4a622d; --bd: #d6e0c6; }
 
@@ -73,6 +74,7 @@ ul { list-style: none; }
 .subrow { display: flex; gap: 12px; }
 .subrow-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .poi-tag { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 8px; background: #f8ece4; color: #8a4424; }
+.g-temple .poi-tag { background: #f3ebf1; color: #5f3b55; }
 .poi-tag.famous { background: #f3e6c4; color: #6b4e0e; font-weight: 700; }
 .more-wrap { margin-top: 12px; }
 .more-btn { width: 100%; }

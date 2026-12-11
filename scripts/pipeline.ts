@@ -573,13 +573,46 @@ export function foodOverrideIds(rawOverrides: unknown): Set<string> {
   return new Set(exclude as string[]);
 }
 
+/** 宮廟座標與名單的出處（D22）。 */
+export const TEMPLE_SOURCE = '內政部全國宗教資訊網、OpenStreetMap';
+
+/**
+ * 大廟（D22）：data/curated/temples.json（{ fetchedAt, items: { id, name, lat, lng, area, deity?, tag?: '古蹟', tour?: string[] }[] }，
+ * scripts/research/temples/ 產生）→ 從景點移除 tour 列出的觀光署景點（避免同一座廟列兩次），接上 kind 'temple' 的點；
+ * 觀光署那筆的 address、hours、desc 帶過來；q＝「廟名（去掉括號） 縣市鄉鎮」。回新陣列，景點在前、宮廟依輸入順序在後。
+ * 欄位格式錯或 id 重複 → 丟 Error；tour 找不到（觀光署下架）不丟錯。
+ */
+export function applyTemples(spots: Poi[], raw: unknown): Poi[] {
+  const items = (raw as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) throw new Error('宮廟名單格式錯誤');
+  const byId = new Map(spots.map((poi) => [poi.id, poi]));
+  const moved = new Set<string>();
+  const ids = new Set<string>();
+  const temples = items.map((item: { id?: unknown; name?: unknown; lat?: unknown; lng?: unknown; area?: unknown; deity?: string; tag?: string; tour?: string[] }): Poi => {
+    const { id, name, lat, lng, area } = item;
+    if (typeof id !== 'string' || typeof name !== 'string' || name === '' || typeof lat !== 'number' || typeof lng !== 'number'
+      || typeof area !== 'string' || ids.has(id)) throw new Error('宮廟格式錯誤 ' + JSON.stringify(item));
+    ids.add(id);
+    const tours = (item.tour ?? []).flatMap((tourId) => byId.get(tourId) ?? []);
+    for (const tour of tours) moved.add(tour.id);
+    const { address, hours, desc } = tours[0] ?? {};
+    return {
+      id, kind: 'temple', name, lat: roundCoord(lat), lng: roundCoord(lng), source: TEMPLE_SOURCE,
+      ...(address ? { address } : {}), ...(hours ? { hours } : {}), ...(desc ? { desc } : {}),
+      ...(item.deity ? { deity: item.deity } : {}), ...(item.tag === '古蹟' ? { heritage: true as const } : {}),
+      q: name.replace(/（[^）]*）/g, '') + ' ' + area,
+    };
+  });
+  return [...spots.filter((poi) => !moved.has(poi.id)), ...temples];
+}
+
 /** 「市場」分頁＝market＋nightmarket；「吃東西」＝觀光署 food＋傳統小吃 snack（D20）；景點自成一組。nearby 的補位按組各自算（D14：一次只看一類）。 */
-export const POI_GROUPS: Record<'spot' | 'food' | 'market', Poi['kind'][]> = {
-  spot: ['spot'], food: ['food', 'snack'], market: ['market', 'nightmarket'],
+export const POI_GROUPS: Record<'spot' | 'temple' | 'food' | 'market', Poi['kind'][]> = {
+  spot: ['spot'], temple: ['temple'], food: ['food', 'snack'], market: ['market', 'nightmarket'],
 };
 
 /** 各組 2 km 內一個都沒有時的補位筆數。吃東西不補位（D20 第 7 點：0 家顯示「附近尚未收錄傳統小吃」＋Google 找附近）。 */
-export const GROUP_FALLBACK_N: Record<keyof typeof POI_GROUPS, number> = { spot: 3, food: 0, market: 3 };
+export const GROUP_FALLBACK_N: Record<keyof typeof POI_GROUPS, number> = { spot: 3, temple: 3, food: 0, market: 3 };
 
 /**
  * 每組各呼叫一次 buildNearbyIndex(stations, 該組 pois, { radiusM: DEFAULT_RADIUS_M, fallbackN: GROUP_FALLBACK_N[組] })，
@@ -674,7 +707,9 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const keptFamous = famousRows.filter((row: { id?: unknown }) => !dropIds.has(row.id as string));
   const famousIds = famousRows.map((row: { id?: unknown }) => String(row.id));
   const eats = dedupeFoods(applyFoodOverrides(applyFamous([...foods, ...snacks], keptFamous), overrides, famousIds));
-  const allPois = [...spots, ...eats, ...markets];
+  const templesPath = 'data/curated/temples.json';
+  const templesRaw = await readJson(templesPath);
+  const allPois = [...applyTemples(spots, templesRaw), ...eats, ...markets];
   const nearby = buildGroupedNearby(stations, allPois);
   const usedIds = new Set(Object.values(nearby).flatMap((entries) => entries.map((entry) => entry.poiId)));
   const usedPois = allPois.filter((poi) => usedIds.has(poi.id)).sort((a, b) => compareText(a.id, b.id));
@@ -702,6 +737,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
     { name: '交通部觀光署餐飲', url: RESTAURANT_ZIP_URL, path: restaurantPath, license: openLicense },
     { name: '經濟部商業發展署市場與夜市', url: 'https://www.aoc.gov.tw/', path: marketsPath, license: openLicense },
     { name: 'OpenStreetMap 市場與自行定位（名冊漏收，自行查證）', url: 'https://www.openstreetmap.org/', path: extraMarketsPath, license: 'ODbL' },
+    { name: '宮廟：內政部全國宗教資訊網、文化部文化資產局、OpenStreetMap（人工挑選大廟）', url: 'https://data.gov.tw/dataset/8203', path: templesPath, license: '政府資料開放授權條款第 1 版／ODbL', fetchedAt: (templesRaw as { fetchedAt: string }).fetchedAt },
     { name: 'OpenStreetMap 傳統小吃（每月快照）', url: 'https://www.openstreetmap.org/copyright', path: snacksPath, license: 'ODbL', fetchedAt: (snacksRaw as { fetchedAt: string }).fetchedAt },
     { name: '名店認證：500碗、500盤、500甜、米其林必比登推介得獎名單（依地址推估位置）', url: 'https://guide.michelin.com/tw/zh_TW', path: famousPath, license: '僅引用店名與獎項' },
   ];
@@ -717,6 +753,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
       nightmarkets: usedPois.filter((poi) => poi.kind === 'nightmarket').length,
       foods: usedPois.filter((poi) => poi.kind === 'food').length,
       snacks: usedPois.filter((poi) => poi.kind === 'snack').length,
+      temples: usedPois.filter((poi) => poi.kind === 'temple').length,
       famous: usedPois.filter((poi) => poi.awards !== undefined).length,
     },
     timetableDates: timetables.map((table) => table.date),

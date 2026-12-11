@@ -6,7 +6,7 @@ import type { RegionId } from '../shared/regions';
 const REGION_IDS: string[] = ['north', 'central', 'south', 'east'];
 
 /** 地點分組（D14）：市場＝菜市場＋夜市。 */
-export type PoiGroup = 'spot' | 'food' | 'market';
+export type PoiGroup = 'spot' | 'temple' | 'food' | 'market';
 /** 市場分頁的次篩選：全部／菜市場／夜市。 */
 export type MarketSub = 'all' | 'market' | 'nightmarket';
 /** 吃東西分頁的次篩選（D20）：全部／傳統小吃（kind snack）／觀光署推薦（kind food）／名店（有 awards，不分來源）。 */
@@ -74,6 +74,7 @@ export function nearListTitle(group: PoiGroup, sub: ListSub): string {
     return sub === 'snack' ? '附近的傳統小吃' : sub === 'tourism' ? '附近的觀光署推薦餐廳' : sub === 'famous' ? '附近的名店' : '吃東西';
   }
   if (group === 'spot') return '附近的景點';
+  if (group === 'temple') return '附近的宮廟';
   return sub === 'market' ? '附近的菜市場' : sub === 'nightmarket' ? '附近的夜市' : '附近的市場';
 }
 
@@ -122,7 +123,7 @@ function groupPath(group: PoiGroup, sub: ListSub): string {
 
 /** 解析 group[/sub] 兩段；無法解析回 null。spot 後面多帶的段落忽略；food 的 sub 只接受 FoodSub（D20 TODO）。 */
 function parseGroup(seg: string | undefined, sub: string | undefined): { group: PoiGroup; sub: ListSub } | null {
-  if (seg === 'spot') return { group: seg, sub: 'all' };
+  if (seg === 'spot' || seg === 'temple') return { group: seg, sub: 'all' };
   if (seg === 'food') {
     if (sub === undefined) return { group: 'food', sub: 'all' };
     if (sub === 'all' || sub === 'snack' || sub === 'tourism' || sub === 'famous') return { group: 'food', sub };
@@ -206,7 +207,7 @@ export function formatDistance(m: number): string {
 
 /** kind → 分組。spot→spot、food／snack→food（D20）、market／nightmarket→market。 */
 export function groupOfKind(kind: Poi['kind']): PoiGroup {
-  if (kind === 'spot') return 'spot';
+  if (kind === 'spot' || kind === 'temple') return kind;
   if (kind === 'food' || kind === 'snack') return 'food';
   return 'market';
 }
@@ -250,7 +251,7 @@ export function entriesOf(
 
 /** 首頁卡片的筆數：各組 2 km 內（outside 不算）的數量。 */
 export function countByGroup(entries: NearbyEntry[], pois: Map<string, Poi>): Record<PoiGroup, number> {
-  const counts: Record<PoiGroup, number> = { spot: 0, food: 0, market: 0 };
+  const counts: Record<PoiGroup, number> = { spot: 0, temple: 0, food: 0, market: 0 };
   for (const entry of entries) {
     const poi = pois.get(entry.poiId);
     if (poi && !entry.outside) counts[groupOfKind(poi.kind)]++;
@@ -265,6 +266,12 @@ export function countByGroup(entries: NearbyEntry[], pois: Map<string, Poi>): Re
 export function foodTag(poi: Poi): string | null {
   if (poi.awards && poi.awards.length > 0) return '名店認證・' + poi.awards.join('、');
   return poi.kind === 'food' ? '觀光署推薦' : null;
+}
+
+/** 宮廟卡片上的小標（D22）：'主祀 媽祖・古蹟'，缺哪個就省略；都沒有或不是宮廟 → null。 */
+export function templeTag(poi: Poi): string | null {
+  if (poi.kind !== 'temple') return null;
+  return [poi.deity ? `主祀 ${poi.deity}` : '', poi.heritage ? '古蹟' : ''].filter(Boolean).join('・') || null;
 }
 
 /**

@@ -34,8 +34,9 @@ export interface RailLine {
 /**
  * food＝觀光署餐飲（官方推薦，各縣市收錄數量不一，沒有評分）。
  * snack＝傳統小吃（D20）：OpenStreetMap 快照 data/curated/osm-snacks.json，或只在名店認證名單、OSM 沒有的店。
+ * temple＝大廟（D22）：data/curated/temples.json，人工挑過，不收小福德祠、宗祠、忠烈祠。
  */
-export type PoiKind = 'spot' | 'market' | 'nightmarket' | 'food' | 'snack';
+export type PoiKind = 'spot' | 'market' | 'nightmarket' | 'food' | 'snack' | 'temple';
 
 /** 名店認證的獎項（D20），顯示順序即此順序。 */
 export const AWARD_NAMES = ['500碗', '500盤', '500甜', '必比登'] as const;
@@ -54,7 +55,11 @@ export interface Poi extends LatLng {
   placeId?: string; // Google place id（有才填，不另外查）
   /** 名店認證（D20）：得過的獎項，依 AWARD_NAMES 順序、不重複；沒得過就不填。畫面統一標「名店認證」並附獎項名。 */
   awards?: AwardName[];
-  /** Google 地圖查詢字串（D20）：名店為「店名 地址」，給 placeUrl／directionsUrl 用；畫面不顯示，其他地點不填。 */
+  /** 主祀神（D22，只有 temple 有；不確定就不填），例「媽祖」。 */
+  deity?: string;
+  /** 文化資產登錄為古蹟（D22，只有 temple 有）。 */
+  heritage?: true;
+  /** Google 地圖查詢字串（D20、D22 宮廟為「廟名 縣市鄉鎮」）：名店為「店名 地址」，給 placeUrl／directionsUrl 用；畫面不顯示，其他地點不填。 */
   q?: string;
 }
 
@@ -128,6 +133,6 @@ export interface Journey {
 export interface DataMeta {
   builtAt: string;
   sources: { name: string; url: string; license: string; fetchedAt: string }[];
-  counts: { stations: number; lines: number; spots: number; markets: number; nightmarkets: number; foods: number; snacks: number; famous: number };
+  counts: { stations: number; lines: number; spots: number; markets: number; nightmarkets: number; foods: number; snacks: number; famous: number; temples: number };
   timetableDates: string[]; // 已產出的時刻表日期，升冪
 }

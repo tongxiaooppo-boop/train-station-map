@@ -8,10 +8,10 @@ import { h, link, stationById, stationHeader } from './dom';
 import { isNoiseSpot } from './rank';
 import { GROUP_LABEL } from './station';
 import type { Go } from './ui';
-import { FOOD_PAGE_SIZE, entriesOf, foodTag, formatDistance } from './view';
+import { FOOD_PAGE_SIZE, entriesOf, foodTag, formatDistance, templeTag } from './view';
 import type { FoodSub, ListSub, MarketSub, PoiGroup, View } from './view';
 
-const GROUPS: PoiGroup[] = ['spot', 'food', 'market'];
+const GROUPS: PoiGroup[] = ['spot', 'temple', 'food', 'market'];
 const SUBS: { sub: MarketSub; label: string }[] = [
   { sub: 'all', label: '全部' },
   { sub: 'market', label: '菜市場' },
@@ -37,7 +37,7 @@ export function disposeListMap(): void {
 const NUMBERED_ON_MAP = 10;
 /** 一開始至少看到車站周邊這個半徑（公尺），避免最近幾筆都貼著車站時放太大。 */
 const MIN_VIEW_RADIUS_M = 600;
-const GROUP_COLOR: Record<PoiGroup, string> = { spot: '#4f6d8a', food: '#a8552e', market: '#5e7a3a' };
+const GROUP_COLOR: Record<PoiGroup, string> = { spot: '#4f6d8a', temple: '#7a4e6e', food: '#a8552e', market: '#5e7a3a' };
 
 function numberIcon(n: number, group: PoiGroup): L.DivIcon {
   const dot = h('div', `num-dot g-${group}`, String(n));
@@ -101,7 +101,7 @@ export function renderPoiCard(
   if (!poi) return li;
   const dist = `${formatDistance(entry.m)}${entry.outside ? '（超過 2 公里）' : ''}・步行 ${estimateMinutes(entry.m, 'walk')} 分`;
   // R7-U1：兩顆有框大按鈕（熱區 >= 48px、間距 12px），避免長輩點錯
-  const tag = foodTag(poi);
+  const tag = foodTag(poi) ?? templeTag(poi);
   const links = h('div', 'poi-links', undefined, link('看地圖', placeUrl(poi), 'poi-btn'));
   if (origin) links.append(link('步行導航', directionsUrl(origin === 'here' ? null : origin, poi, 'walking'), 'poi-btn poi-btn-go'));
   li.append(
@@ -116,7 +116,7 @@ export function renderPoiCard(
   return li;
 }
 
-const UNIT_NAME: Record<PoiGroup, string> = { spot: '處景點', food: '家店', market: '處市場' };
+const UNIT_NAME: Record<PoiGroup, string> = { spot: '處景點', temple: '座宮廟', food: '家店', market: '處市場' };
 const FOOD_UNIT: Record<FoodSub, string> = { all: '家店', snack: '家傳統小吃', tourism: '家觀光署推薦餐廳', famous: '家名店' };
 const SUB_NAME: Record<MarketSub, string> = { all: '處市場', market: '處菜市場', nightmarket: '處夜市' };
 
@@ -179,6 +179,11 @@ export function foodPaging(
 /** 吃東西清單最下方出處行。 */
 export function foodCredit(): HTMLElement {
   return h('p', 'note credit', '小吃資料 © OpenStreetMap 貢獻者（ODbL）；名店認證：500碗、500盤、500甜、米其林必比登推介得獎店');
+}
+
+/** 宮廟清單最下方：收錄範圍與出處（D22）。 */
+export function templeCredit(): HTMLElement {
+  return h('p', 'note credit', '只列比較有名的大廟。資料：內政部全國宗教資訊網、交通部觀光署、文化部文化資產局、© OpenStreetMap 貢獻者（ODbL）');
 }
 
 /** 吃東西 0 筆時的空白項目：all → 附近尚未收錄傳統小吃＋ Google 按鈕；其他 sub → 這一類 2 公里內沒有。 */
@@ -244,6 +249,7 @@ export function renderList(el: HTMLElement, data: CoreData, v: Extract<View, { k
   } else {
     list = h('ul', 'poi-list', undefined, ...items.map(({ entry }, i) => renderPoiCard(i + 1, st, entry, data)));
     if (items.length === 0) list.append(h('li', 'empty', '這個分類目前沒有資料'));
+    if (group === 'temple') tail.push(templeCredit());
   }
 
   el.replaceChildren(

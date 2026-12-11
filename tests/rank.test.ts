@@ -37,8 +37,8 @@ describe('isNoiseSpot', () => {
 describe('kindsOf', () => {
   it('主題與篩選', () => {
     expect(kindsOf('market', 'spot')).toEqual(['market']);
-    expect([...kindsOf('stroll', 'all')].sort()).toEqual(['nightmarket', 'spot']);
-    expect(kindsOf('stroll', 'spot')).toEqual(['spot']);
+    expect([...kindsOf('stroll', 'all')].sort()).toEqual(['nightmarket', 'spot', 'temple']);
+    expect(kindsOf('stroll', 'spot')).toEqual(['spot', 'temple']);
     expect(kindsOf('stroll', 'nightmarket')).toEqual(['nightmarket']);
   });
 });

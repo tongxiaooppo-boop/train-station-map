@@ -25,12 +25,12 @@ export function isNoiseSpot(poi: Poi, stationName: string): boolean {
 }
 
 /** 主題與篩選 → 要算的 PoiKind（順序不重要）。market 主題忽略 filter，一律 ['market']。
- *  stroll：all → ['spot', 'nightmarket']；spot → ['spot']；nightmarket → ['nightmarket']。 */
+ *  stroll：all → ['spot', 'temple', 'nightmarket']；spot → ['spot', 'temple']（D22：宮廟也算景點）；nightmarket → ['nightmarket']。 */
 export function kindsOf(theme: 'market' | 'stroll', filter: StrollFilter): PoiKind[] {
   if (theme === 'market') return ['market'];
-  if (filter === 'spot') return ['spot'];
+  if (filter === 'spot') return ['spot', 'temple'];
   if (filter === 'nightmarket') return ['nightmarket'];
-  return ['spot', 'nightmarket'];
+  return ['spot', 'temple', 'nightmarket'];
 }
 
 /** 一個車站的站卡資料。items 依距離近到遠（沿用 nearby 的順序），只含合格的地點。 */
