@@ -486,6 +486,34 @@ export function normalizeOsmSnacks(raw: unknown): Poi[] {
   });
 }
 
+/** 同一家店在 OSM 被標兩次的距離上限（公尺，D25）。 */
+export const SNACK_DUP_M = 60;
+/** 通稱，不是店名：同名也可能是兩家，不當重複。 */
+export const GENERIC_SNACK_NAMES = ['小吃部', '早餐店', '小吃店', '麵店', '黑白切'] as const;
+
+/**
+ * OSM 小吃自己重複（D25）：店名完全相同（去空白）且距離 <= SNACK_DUP_M 只留一筆；GENERIC_SNACK_NAMES 不處理。
+ * 留哪筆：id 在 keepIds（名店名單指到的）優先，其次 OSM 編號較大（較新）的。回新陣列，其餘保持原順序。
+ */
+export function dedupeSnacks(snacks: Poi[], keepIds: ReadonlySet<string>): Poi[] {
+  const groups = new Map<string, Poi[]>();
+  for (const poi of snacks) {
+    const key = poi.name.replace(/\s+/g, '');
+    if ((GENERIC_SNACK_NAMES as readonly string[]).includes(key)) continue;
+    groups.set(key, [...(groups.get(key) ?? []), poi]);
+  }
+  const num = (poi: Poi) => Number(poi.id.replace(/\D/g, ''));
+  const drop = new Set<string>();
+  for (const group of groups.values()) {
+    const kept: Poi[] = [];
+    for (const poi of group.sort((a, b) => Number(keepIds.has(b.id)) - Number(keepIds.has(a.id)) || num(b) - num(a))) {
+      if (kept.some((other) => haversineMeters(other, poi) <= SNACK_DUP_M)) drop.add(poi.id);
+      else kept.push(poi);
+    }
+  }
+  return snacks.filter((poi) => !drop.has(poi.id));
+}
+
 /** 自己補的小吃（D24）的出處。 */
 export const EXTRA_SNACK_SOURCE = '自行查證（門牌位置）';
 
@@ -734,7 +762,8 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const overridesPath = 'data/curated/food-overrides.json';
   const snacksRaw = await readJson(snacksPath);
   const extraSnacksPath = 'data/curated/snacks-extra.json';
-  const snacks = [...normalizeOsmSnacks(snacksRaw), ...normalizeExtraSnacks(await readJson(extraSnacksPath))];
+  const osmSnacks = normalizeOsmSnacks(snacksRaw);
+  const extraSnacks = normalizeExtraSnacks(await readJson(extraSnacksPath));
   // C10：排除要在合併前做——被排除的名店不套獎項；被排除的 OSM／觀光署點不在去重時把獎項併給別的點。
   const overrides = await readJson(overridesPath);
   const dropIds = foodOverrideIds(overrides);
@@ -743,8 +772,10 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const keptFamous = famousRows.filter((row: { id?: unknown }) => !dropIds.has(row.id as string));
   const famousIds = famousRows.map((row: { id?: unknown }) => String(row.id));
   // 觀光署／OSM 的點也要先排除再套名店（D24）：觀光署座標錯的那筆排除後，名店才會用自己的門牌座標
-  const base = [...foods, ...snacks];
-  const keptBase = base.filter((poi) => !dropIds.has(poi.id));
+  const base = [...foods, ...osmSnacks, ...extraSnacks];
+  const famousOsm = new Set(famousRows.flatMap((row: { osm?: unknown }) => (typeof row.osm === 'string' && row.osm ? ['osm:' + row.osm] : [])));
+  const kept = (pois: Poi[]) => pois.filter((poi) => !dropIds.has(poi.id));
+  const keptBase = [...kept(foods), ...dedupeSnacks(kept(osmSnacks), famousOsm), ...kept(extraSnacks)];
   const eats = dedupeFoods(applyFoodOverrides(applyFamous(keptBase, keptFamous), overrides, [...famousIds, ...base.map((poi) => poi.id)]));
   const templesPath = 'data/curated/temples.json';
   const templesRaw = await readJson(templesPath);

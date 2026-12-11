@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
   ADDRESS_MATCH_MAX_M, FAMOUS_SOURCE, FOOD_MERGE_M, carryOverTrains, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, applyTemples, dedupeFoods, foodNameKey, normalizeOsmSnacks,
-  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeExtraSnacks, normalizeRestaurants, parseScheduleList,
+  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, dedupeSnacks, normalizeExtraSnacks, normalizeRestaurants, parseScheduleList,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
 
@@ -355,4 +355,11 @@ test('normalizeExtraSnacks', () => {
   const row = { id: 'extra:a', name: '仁愛米糕', lat: 24.489099, lng: 120.681224, q: '仁愛米糕 苗栗縣通霄鎮光復路2號' };
   expect(normalizeExtraSnacks([row])).toEqual([{ ...row, kind: 'snack', source: '自行查證（門牌位置）' }]);
   expect(() => normalizeExtraSnacks([{ ...row, id: 'osm:n1' }])).toThrow();
+});
+
+test('dedupeSnacks_同名60公尺內只留一筆', () => {
+  const s = (id: string, name: string, lat: number) => poi(id, 'snack', name, lat, 120);
+  const list = [s('osm:n1', '同新麵館', 24), s('osm:n2', '同新麵館', 24.0003), s('osm:n3', '同新麵館', 24.01), s('osm:n4', '小吃部', 24), s('osm:n5', '小吃部', 24)];
+  expect(dedupeSnacks(list, new Set()).map((p) => p.id)).toEqual(['osm:n2', 'osm:n3', 'osm:n4', 'osm:n5']);
+  expect(dedupeSnacks(list, new Set(['osm:n1'])).map((p) => p.id)).toEqual(['osm:n1', 'osm:n3', 'osm:n4', 'osm:n5']);
 });
