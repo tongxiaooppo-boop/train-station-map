@@ -69,7 +69,10 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
       h('div', 'trip-time', s.time),
       h('h2', 'trip-name', s.name),
       h('p', 'trip-note', s.note),
-      s.q ? mapLink(s.name, s.q) : null)));
+      s.q ? mapLink(s.name, s.q) : null),
+    s.picks ? h('ul', 'trip-picks', undefined, ...s.picks.map((p) => h('li', 'trip-pick', undefined,
+      h('div', 'trip-pick-text', undefined, h('div', 'trip-pick-name', p.name), h('div', 'trip-note', p.note)),
+      mapLink(p.name, p.q)))) : null));
 
   const [y, m, d] = trip.checkedOn.split('-').map(Number);
   el.replaceChildren(

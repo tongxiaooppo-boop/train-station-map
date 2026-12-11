@@ -122,9 +122,17 @@ describe('D21 一日遊', () => {
       t.stops.forEach((_, i) => expect(existsSync(`public/trips/${t.id}-${i + 1}.webp`)).toBe(true));
     }
   });
+  it('路線資料_多家可選的站', () => {
+    for (const s of TRIPS.flatMap((t) => t.stops)) {
+      if (!s.picks) continue;
+      expect(s.q).toBeUndefined();
+      expect(s.picks.length).toBeGreaterThan(1);
+      for (const p of s.picks) expect(p.name && p.note && p.q).toBeTruthy();
+    }
+  });
   it('路線資料_回程在別站上車', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
-    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000' });
+    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160' });
   });
 });
 
