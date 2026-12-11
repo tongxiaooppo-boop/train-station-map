@@ -270,7 +270,6 @@ html.big .hc-icon svg { width: 40px; height: 40px; }
 .trip-card-text { flex: 1; min-width: 0; }
 .trip-card-title { font-size: 20px; font-weight: 900; line-height: 1.3; }
 .trip-card-sub { font-size: 15px; color: #5b4636; }
-.trip-card-go { margin-top: 4px; font-size: 16px; font-weight: 700; color: var(--link); }
 .trip-avoid { padding: 12px 14px; border-radius: 14px; background: #f2c879; color: #2b2520; font-size: 18px; font-weight: 700; }
 .trip-date { font-size: 13px; color: var(--ink2); }
 .trip-route { margin: 0 -12px; padding: 14px 8px; background: var(--trip-paper); list-style: none; display: flex; flex-direction: column; gap: 14px; }

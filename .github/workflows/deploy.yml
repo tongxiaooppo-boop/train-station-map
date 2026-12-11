@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   build:
+    # 只在公開 repo 部署；私人備份 train 沒開 Pages，跑了一定 404（deploy 靠 needs 一起略過）
+    if: github.repository == 'tongxiaooppo-boop/train-station-map'
     runs-on: ubuntu-latest
     env:
       HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}

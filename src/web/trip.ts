@@ -31,8 +31,7 @@ export function tripCard(data: CoreData, trip: Trip, go: Go): HTMLButtonElement 
     h('div', 'trip-card-text', undefined,
       h('div', 'trip-card-title', `${trip.title}一日遊`),
       h('div', 'trip-card-sub', trip.sub),
-      h('div', 'trip-card-sub', `${st?.name ?? ''}站出發`),
-      h('div', 'trip-card-go', '看行程 ›')));
+      h('div', 'trip-card-sub', `${st?.name ?? ''}站出發`)));
 }
 
 export function renderTrips(el: HTMLElement, data: CoreData, go: Go): void {
@@ -70,7 +69,6 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
     simpleHeader(`${trip.title}一日遊`, () => go({ kind: 'trips' }), { sub: trip.sub }),
     h('main', 'body', undefined,
       h('p', 'trip-avoid', trip.avoid),
-      h('p', 'trip-date', `${y}/${m}/${d} 的資料，出發前請再確認`),
       button('btn-primary', `查去${stName}的火車`, () => go(homeId
         ? { kind: 'train', stationId: homeId, toId: trip.stationId }
         : { kind: 'trainStart', to: trip.stationId })),
@@ -82,7 +80,8 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
         h('h2', 'sec-title', '出發前先看'),
         h('ul', 'trip-tips', undefined, ...trip.tips.map((t) => h('li', undefined, t)))),
       button('btn-primary btn-light', `看${stName}站附近`, () => go({ kind: 'station', stationId: trip.stationId })),
-      h('p', 'note', '行程時間是建議，可以自己調整。')));
+      h('p', 'note', '行程時間是建議，可以自己調整。'),
+      h('p', 'trip-date', `${y}/${m}/${d} 的資料，出發前請再確認`)));
 }
 
 function mapLink(name: string, q: string): HTMLAnchorElement {
