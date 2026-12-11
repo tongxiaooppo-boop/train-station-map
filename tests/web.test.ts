@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
 // 畫面純函式測試（框架 v2026-12-11a，D20 段在最後）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
 import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
+import { TRIPS } from '../src/web/trips';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -99,6 +101,24 @@ describe('near（D17）', () => {
     expect(nearListTitle('spot', 'all')).toBe('附近的景點');
     expect(nearListTitle('food', 'all')).toBe('吃東西');
     expect(nearListTitle('market', 'all')).toBe('附近的市場');
+  });
+});
+
+describe('D21 一日遊', () => {
+  it('hash_來回一致', () => {
+    for (const h of ['#/trips', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
+    expect(hashToView('#/trip')).toEqual({ kind: 'trips' });
+    expect(hashToView('#/train/-/4080')).toEqual({ kind: 'trainStart', to: '4080' });
+    expect(parentView({ kind: 'trip', tripId: '4080A' }, () => null)).toEqual({ kind: 'trips' });
+  });
+  it('路線資料_編號時間與圖檔', () => {
+    expect(new Set(TRIPS.map((t) => t.id)).size).toBe(TRIPS.length);
+    for (const t of TRIPS) {
+      expect(t.id).toMatch(new RegExp(`^${t.stationId}[A-Z]$`));
+      const times = t.stops.map((s) => s.time);
+      expect(times).toEqual([...times].sort());
+      t.stops.forEach((_, i) => expect(existsSync(`public/trips/${t.id}-${i + 1}.webp`)).toBe(true));
+    }
   });
 });
 

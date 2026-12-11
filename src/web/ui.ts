@@ -172,7 +172,7 @@ export declare function renderHome(el: HTMLElement, data: CoreData, go: Go): voi
  *   train   查火車       下一班、票價            → { kind: 'trainStart' }          底 #3d566e 字 #fffdf9 圓 #4f6d8a
  *   market  菜市場       我附近，或下車走路就到  → { kind: 'markets', region: DEFAULT_REGION }        底 #5e7a3a 字 #fffdf9 圓 #738f4c
  *   stroll  出站就逛     景點、老街、夜市        → { kind: 'stroll', region: DEFAULT_REGION, filter: 'all' } 底 #4f6d8a 字 #fffdf9 圓 #6583a0
- *   pick    選車站       北中南東、搜尋站名      → { kind: 'pick', region: DEFAULT_REGION }           底 #fffdf9（框線 #e8dfd2）字 #2b2520 圓 #efe8dc
+ *   pick    選車站       北中南東、搜尋站名      → { kind: 'pick', region: DEFAULT_REGION }           底 #a8552e 字 #fffdf9 圓 #e3b797
  * 實作放 home.ts 的 const HOME_CARDS（id、title、sub、view、圖示 SVG 字串），顏色寫在 style.css 的 .c-{id}。
  */
 

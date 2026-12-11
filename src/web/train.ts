@@ -51,12 +51,15 @@ function swapButton(onClick: () => void): HTMLButtonElement {
   return b;
 }
 
-export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHint?: string): void {
+export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHint?: string, toHint?: string): void {
   const last = readLastRoute(data);
   // C13：網址帶出發站（車站頁按「查車次」）時以它為準，localStorage 被擋也不會變空白。
   const hinted = fromHint && stationById(data, fromHint) ? fromHint : undefined;
+  // 一日遊帶目的站：出發站沿用上次的（和目的站相同就清空）。
+  const hintedTo = toHint && stationById(data, toHint) ? toHint : undefined;
   let from = hinted ?? last?.from ?? '';
-  let to = hinted && last?.from !== hinted ? '' : last?.to ?? '';
+  let to = hintedTo ?? (hinted && last?.from !== hinted ? '' : last?.to ?? '');
+  if (hintedTo && !hinted && from === hintedTo) from = '';
 
   const body = h('main', 'body train-start');
   el.replaceChildren(simpleHeader('查火車', () => go({ kind: 'overview' }), { sub: timetableUpdatedText(data.meta) || undefined }), body);

@@ -14,6 +14,8 @@ import { applyBig } from './prefs';
 import { mountDeskFrame } from './desk';
 import { renderStation } from './station';
 import { renderTrain, renderTrainStart } from './train';
+import { renderTrip, renderTrips } from './trip';
+import { tripById } from './trips';
 import type { Go } from './ui';
 import { hashToView, viewToHash } from './view';
 import type { View } from './view';
@@ -55,6 +57,10 @@ async function start(): Promise<void> {
       go({ kind: 'overview' });
       return;
     }
+    if (v.kind === 'trip' && !tripById(v.tripId)) {
+      go({ kind: 'trips' });
+      return;
+    }
     disposeListMap();
     disposePickMap();
     mapEl!.hidden = v.kind !== 'region';
@@ -74,7 +80,9 @@ async function start(): Promise<void> {
     else if (v.kind === 'markets' || v.kind === 'stroll') renderHub(page, data, v, go);
     else if (v.kind === 'nearStroll') renderNearStroll(page, data, go).catch(() => showError('清單載入失敗，請重新整理頁面再試一次。'));
     else if (v.kind === 'goHome') renderGoHome(page, data, go).catch(() => showError('回家頁載入失敗，請重新整理頁面再試一次。'));
-    else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from);
+    else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from, v.to);
+    else if (v.kind === 'trips') renderTrips(page, data, go);
+    else if (v.kind === 'trip') renderTrip(page, data, tripById(v.tripId)!, go);
     else if (v.kind === 'station') renderStation(page, data, v.stationId, go);
     else if (v.kind === 'list') renderList(page, data, v, go);
     else if (v.kind === 'near') renderNear(page, data, go).catch(() => showError('我附近載入失敗，請重新整理頁面再試一次。'));

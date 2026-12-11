@@ -1,4 +1,4 @@
-// 首頁：6 張入口圖卡＋大字切換（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
+// 首頁：6 張入口圖卡＋右上「大字」「回家」（D21：回家由圖卡改成小鈕，空出的格子放一日遊）（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
 import { h, illustIcon } from './dom';
 import { isBig, setBig } from './prefs';
@@ -7,6 +7,8 @@ import { DEFAULT_REGION } from './view';
 import type { View } from './view';
 
 const SVG_OPEN = '<svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+
+const HOME_ICON = `${SVG_OPEN}<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>`;
 
 interface HomeCard {
   id: string;
@@ -23,9 +25,9 @@ export const HOME_CARDS: HomeCard[] = [
     icon: `${SVG_OPEN}<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>`,
   },
   {
-    id: 'home', title: '回家', sub: '最近車站到家的班次', view: { kind: 'goHome' },
-    // 房子
-    icon: `${SVG_OPEN}<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>`,
+    id: 'trip', title: '一日遊', sub: '排好行程，照著走', view: { kind: 'trips' },
+    // 路線：起點、彎路、終點旗子
+    icon: `${SVG_OPEN}<circle cx="5.5" cy="18.5" r="2"/><path d="M7.5 18.5h7a3.5 3.5 0 0 0 0-7h-5a3.2 3.2 0 0 1 0-6.4H15"/><path d="M17 10V3l4.5 2L17 7"/></svg>`,
   },
   {
     id: 'train', title: '查火車', sub: '下一班、票價', view: { kind: 'trainStart' },
@@ -51,13 +53,13 @@ export const HOME_CARDS: HomeCard[] = [
 
 export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   el.classList.add('home');
-  // R7-U11：按鈕寫明作用（放大文字／恢復字級），熱區 48px、框線加深
+  // R7-U11：按鈕寫明作用，熱區 48px、框線加深；D21 旁邊多了「回家」，文字縮成 大字／小字
   const big = h('button', 'big-toggle');
   big.type = 'button';
   const sync = () => {
     const on = isBig();
-    big.textContent = on ? '恢復字級' : '放大文字';
-    big.setAttribute('aria-pressed', String(on));
+    big.textContent = on ? '小字' : '大字';
+    big.setAttribute('aria-label', on ? '恢復字級' : '放大文字');
     big.classList.toggle('on', on);
   };
   sync();
@@ -65,7 +67,13 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
     setBig(!isBig());
     sync();
   });
-  const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'), big);
+  // 要有「回家」兩個字：只放房子圖案會被當成「回首頁」
+  const home = h('button', 'home-go', undefined, illustIcon('home-go-icon', 'home', HOME_ICON), h('span', undefined, '回家'));
+  home.type = 'button';
+  home.setAttribute('aria-label', '回家，最近車站到家的班次');
+  home.addEventListener('click', () => go({ kind: 'goHome' }));
+  const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'),
+    h('div', 'home-tools', undefined, big, home));
 
   const cards = HOME_CARDS.map((card) => {
     const b = h('button', `home-card c-${card.id}`);
