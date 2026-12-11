@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import type { Poi, Station, Timetable } from '../src/shared/types';
 import {
   ADDRESS_MATCH_MAX_M, FAMOUS_SOURCE, FOOD_MERGE_M, carryOverTrains, GROUP_FALLBACK_N, SNACK_SOURCE, addressKey, applyFamous, applyFoodOverrides, applyTemples, dedupeFoods, foodNameKey, normalizeOsmSnacks,
-  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeRestaurants, parseScheduleList,
+  buildGroupedNearby, classOfCarClass, markMajorStations, normalizeExtraMarkets, normalizeFares, normalizeLines, normalizeMarkets, normalizeExtraSnacks, normalizeRestaurants, parseScheduleList,
   normalizeSpots, normalizeStations, normalizeTimetable, typeNameOfCarClass, wktToPaths,
 } from '../scripts/pipeline';
 
@@ -349,4 +349,10 @@ test('parseScheduleList_放檔時間與連結', () => {
   expect([...list.keys()]).toEqual(['20261212', '20261211']);
   expect(list.get('20261212')).toEqual({ url: 'https://ods.railway.gov.tw' + base + 'a', postedAt: Date.parse('2026-12-10T19:40:08Z') });
   expect(list.get('20261211')?.postedAt).toBeNull();
+});
+
+test('normalizeExtraSnacks', () => {
+  const row = { id: 'extra:a', name: '仁愛米糕', lat: 24.489099, lng: 120.681224, q: '仁愛米糕 苗栗縣通霄鎮光復路2號' };
+  expect(normalizeExtraSnacks([row])).toEqual([{ ...row, kind: 'snack', source: '自行查證（門牌位置）' }]);
+  expect(() => normalizeExtraSnacks([{ ...row, id: 'osm:n1' }])).toThrow();
 });

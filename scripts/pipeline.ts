@@ -486,6 +486,22 @@ export function normalizeOsmSnacks(raw: unknown): Poi[] {
   });
 }
 
+/** 自己補的小吃（D24）的出處。 */
+export const EXTRA_SNACK_SOURCE = '自行查證（門牌位置）';
+
+/** data/curated/snacks-extra.json（{ id: 'extra:…', name, lat, lng, q }[]，OSM 沒有、使用者指定要收的店）→ kind 'snack'。格式錯丟 Error。 */
+export function normalizeExtraSnacks(raw: unknown): Poi[] {
+  if (!Array.isArray(raw)) throw new Error('snacks-extra.json 必須是陣列');
+  return raw.map((row: Record<string, unknown>) => {
+    const { id, name, lat, lng, q } = row;
+    if (typeof id !== 'string' || !id.startsWith('extra:') || typeof name !== 'string' || !name
+      || typeof lat !== 'number' || typeof lng !== 'number' || typeof q !== 'string' || !q) {
+      throw new Error('snacks-extra.json 格式錯誤：' + JSON.stringify(row));
+    }
+    return { id, kind: 'snack' as const, name, lat: roundCoord(lat), lng: roundCoord(lng), source: EXTRA_SNACK_SOURCE, q };
+  });
+}
+
 /**
  * 把 data/curated/famous.json 的名店套到地點上（回新陣列，不改輸入物件；被改到的 Poi 是新物件）。
  * famous.json 每列只用 id（"fam:" 開頭）、name、lat、lng、awards（物件，key 為獎項名，例 { "500碗": ["2024(1)"] }）、addr（可無）、osm（可無，例 "n123"）；
@@ -717,7 +733,8 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   const famousPath = 'data/curated/famous.json';
   const overridesPath = 'data/curated/food-overrides.json';
   const snacksRaw = await readJson(snacksPath);
-  const snacks = normalizeOsmSnacks(snacksRaw);
+  const extraSnacksPath = 'data/curated/snacks-extra.json';
+  const snacks = [...normalizeOsmSnacks(snacksRaw), ...normalizeExtraSnacks(await readJson(extraSnacksPath))];
   // C10：排除要在合併前做——被排除的名店不套獎項；被排除的 OSM／觀光署點不在去重時把獎項併給別的點。
   const overrides = await readJson(overridesPath);
   const dropIds = foodOverrideIds(overrides);
@@ -725,7 +742,10 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
   if (!Array.isArray(famousRows)) throw new Error('名店名單格式錯誤');
   const keptFamous = famousRows.filter((row: { id?: unknown }) => !dropIds.has(row.id as string));
   const famousIds = famousRows.map((row: { id?: unknown }) => String(row.id));
-  const eats = dedupeFoods(applyFoodOverrides(applyFamous([...foods, ...snacks], keptFamous), overrides, famousIds));
+  // 觀光署／OSM 的點也要先排除再套名店（D24）：觀光署座標錯的那筆排除後，名店才會用自己的門牌座標
+  const base = [...foods, ...snacks];
+  const keptBase = base.filter((poi) => !dropIds.has(poi.id));
+  const eats = dedupeFoods(applyFoodOverrides(applyFamous(keptBase, keptFamous), overrides, [...famousIds, ...base.map((poi) => poi.id)]));
   const templesPath = 'data/curated/temples.json';
   const templesRaw = await readJson(templesPath);
   const allPois = [...applyTemples(spots, templesRaw), ...eats, ...markets];
@@ -758,6 +778,7 @@ export async function buildAll(opts?: { offline?: boolean }): Promise<void> {
     { name: 'OpenStreetMap 市場與自行定位（名冊漏收，自行查證）', url: 'https://www.openstreetmap.org/', path: extraMarketsPath, license: 'ODbL' },
     { name: '宮廟：內政部全國宗教資訊網、文化部文化資產局、OpenStreetMap（人工挑選大廟）', url: 'https://data.gov.tw/dataset/8203', path: templesPath, license: '政府資料開放授權條款第 1 版／ODbL', fetchedAt: (templesRaw as { fetchedAt: string }).fetchedAt },
     { name: 'OpenStreetMap 傳統小吃（每月快照）', url: 'https://www.openstreetmap.org/copyright', path: snacksPath, license: 'ODbL', fetchedAt: (snacksRaw as { fetchedAt: string }).fetchedAt },
+    { name: '自行補充的小吃（依門牌資料定位）', url: 'https://data.gov.tw/', path: extraSnacksPath, license: '政府資料開放授權條款第 1 版' },
     { name: '名店認證：500碗、500盤、500甜、米其林必比登推介得獎名單（依地址推估位置）', url: 'https://guide.michelin.com/tw/zh_TW', path: famousPath, license: '僅引用店名與獎項' },
   ];
   const meta: DataMeta = {
