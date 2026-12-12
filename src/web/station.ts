@@ -3,7 +3,7 @@ import { NEARBY_KEYWORDS, nearbySearchUrl } from '../shared/gmaps';
 import type { CoreData } from './data';
 import { h, link, stationById, stationHeader } from './dom';
 import { tripCard } from './trip';
-import { tripsOfStation } from './trips';
+import { TONGXIAO_MAP, TONGXIAO_STATIONS, tripsOfStation } from './trips';
 import type { Go } from './ui';
 import { isNoiseSpot } from './rank';
 import { countByGroup } from './view';
@@ -57,6 +57,7 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
     h('main', 'body', undefined,
       h('p', 'st-scope', `${st?.name ?? ''}車站附近 2 公里內（走路約 30 分鐘）`),
       h('div', 'cards', undefined, ...tripsOfStation(stationId).map((t) => tripCard(data, t, go)), ...cards),
+      TONGXIAO_STATIONS.includes(stationId) ? link('通霄旅遊地圖', TONGXIAO_MAP, 'btn-primary btn-light') : null,
       nearby,
       train),
   );

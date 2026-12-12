@@ -134,6 +134,10 @@ describe('D21 一日遊', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
     expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160' });
   });
+  it('路線資料_通霄旅遊地圖連結', () => {
+    expect(Object.fromEntries(TRIPS.filter((t) => t.mapUrl).map((t) => [t.id, t.mapUrl]))).toEqual({
+      '2170A': 'https://tongsiao.pages.dev/route/street/', '2170B': 'https://tongsiao.pages.dev/route/farm/', '2150A': 'https://tongsiao.pages.dev/route/mazu/' });
+  });
 });
 
 describe('D19 新畫面', () => {

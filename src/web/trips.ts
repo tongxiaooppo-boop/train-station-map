@@ -36,8 +36,14 @@ export interface Trip {
   cover: number;
   /** 資料日期（查證日）YYYY-MM-DD，顯示在行程最上面；重新查過才改。 */
   checkedOn: string;
+  /** 有專屬路線地圖的外部網頁。 */
+  mapUrl?: string;
   stops: TripStop[];
 }
+
+/** 通霄旅遊地圖（另一個網站，D26）：只放連結，這三站的車站頁會出現。 */
+export const TONGXIAO_MAP = 'https://tongsiao.pages.dev/';
+export const TONGXIAO_STATIONS = ['2150', '2160', '2170'];
 
 export const TRIPS: Trip[] = [
   {
@@ -545,6 +551,7 @@ export const TRIPS: Trip[] = [
     ],
   },
   {
+    mapUrl: `${TONGXIAO_MAP}route/street/`,
     id: '2170A', stationId: '2170', title: '通霄老街與虎頭山', sub: '水煎包、媽祖廟、古早肉餅、燈籠牆、神社、看海、咖啡',
     avoid: '避開週一（咖啡店公休）',
     tips: ['水煎包只賣早上，到站先去吃。', '全程用走的，車站到媽祖廟約 5 分鐘。', '神社和山頂要爬階梯，慢慢走；腳不方便在燈籠牆拍照就好。', '神社旁邊有老房子在修，可能有圍籬。', '餅店公休不固定，想買可以先打電話：037-752287。'],
@@ -570,6 +577,7 @@ export const TRIPS: Trip[] = [
     ],
   },
   {
+    mapUrl: `${TONGXIAO_MAP}route/farm/`,
     id: '2170B', stationId: '2170', title: '飛牛牧場', sub: '草原乳牛、牛奶火鍋、餵羊、小鴨、上田咖啡',
     avoid: '避開週三（上田咖啡公休）',
     tips: ['沒有方便的公車，三段路都要搭計程車，一共約 1,000 到 1,200 元。', '下車時先跟司機約好下一趟，咖啡店那邊不一定叫得到車。', '牧場門票 280 元，65 歲以上 160 元，要帶證件；門票可以換一杯乳製品。', '擠牛奶、小鴨散步的時間會變，到了先問服務台。', '牧場有斜坡和樓梯，穿好走的鞋。'],
@@ -584,9 +592,10 @@ export const TRIPS: Trip[] = [
     ],
   },
   {
+    mapUrl: `${TONGXIAO_MAP}route/mazu/`,
     id: '2150A', stationId: '2150', title: '白沙屯媽祖與新埔', sub: '媽祖車站、拱天宮、集市、牛肉麵或滷肉飯、大鹽瓶、木造車站',
     avoid: '避開週一（臺鹽園區公休）',
-    tips: ['從白沙屯車站走到拱天宮約 17 分鐘。', '吃完午餐，在白沙屯火車站借 YouBike 騎到臺鹽、秋茂園，在秋茂園還車；騎不動就叫計程車。', 'YouBike 要先用 App 或悠遊卡登記。', '集市假日攤子最多。', '海邊風大，帶外套和帽子。'],
+    tips: ['從白沙屯車站走到拱天宮約 15 分鐘。', '吃完午餐，在白沙屯火車站借 YouBike 騎到臺鹽、秋茂園，在秋茂園還車；騎不動就叫計程車。', 'YouBike 要先用 App 或悠遊卡登記。', '集市假日攤子最多。', '海邊風大，帶外套和帽子。'],
     backId: '2160', back: '在新埔車站搭車。往北 15:37、往南 16:24 有區間車，班次少，先看好時刻', cover: 2, checkedOn: '2026-12-12',
     stops: [
       { time: '09:45', name: '白沙屯車站', note: '門口掛著像媽祖頭冠的珠簾，還有 Q 版媽祖公仔', q: '白沙屯車站 苗栗縣通霄鎮' },
