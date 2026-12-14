@@ -3,7 +3,7 @@
 import { h } from './dom';
 import type { Trip } from './trips';
 
-export const GUIDES: readonly string[] = ['2170A', '4220A', '7360A'];
+export const GUIDES: readonly string[] = ['0900A', '1000A', '1000C', '1010A', '1020A', '1070A', '1080A', '1208A', '1210A', '2150A', '2170A', '2170B', '2200A', '2220A', '3160A', '3190A', '3300A', '3300B', '3360A', '3360B', '3360C', '3434A', '4080A', '4220A', '4220B', '4220C', '4250A', '4320A', '4350A', '4400A', '4440A', '5000A', '5040A', '6000A', '6070A', '7000A', '7000B', '7120A', '7160A', '7190A', '7210A', '7230A', '7332A', '7350A', '7360A'];
 
 export interface TripGuide {
   intro: string;
