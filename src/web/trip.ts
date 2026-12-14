@@ -26,11 +26,17 @@ function button(cls: string, text: string | undefined, onClick: () => void, ...c
   return b;
 }
 
+/** 卡片上的封面圖；有花季的路線在左上角蓋一顆小章（只放卡片，行程頁裡不放）。 */
+function cardThumb(trip: Trip): HTMLElement {
+  if (!trip.season) return sceneImg(trip, trip.cover, 'trip-thumb');
+  return h('div', 'trip-thumb trip-cover', undefined, sceneImg(trip, trip.cover, 'trip-cover-img'), h('div', 'trip-seal', undefined, h('span', undefined, trip.season.name), h('span', 'trip-seal-months', trip.season.months)));
+}
+
 /** 路線卡（清單頁、車站頁共用）。 */
 export function tripCard(data: CoreData, trip: Trip, go: Go): HTMLButtonElement {
-  const st = stationById(data, trip.stationId);
+  const st = stationById(data, trip.goId ?? trip.stationId);
   return button('trip-card', undefined, () => go({ kind: 'trip', tripId: trip.id }),
-    sceneImg(trip, trip.cover, 'trip-thumb'),
+    cardThumb(trip),
     h('div', 'trip-card-text', undefined,
       h('div', 'trip-card-title', trip.title),
       h('div', 'trip-card-sub', trip.sub),
@@ -60,7 +66,8 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
   const region = (st && regionOfStation(st)) ?? undefined;
   // 設過「家」就直接列班次；沒設（或家就在這站）就到查火車頁，先填好這一站。
   const home = getHome(data);
-  const homeId = home && home !== trip.stationId ? home : null;
+  const goId = trip.goId ?? trip.stationId;
+  const homeId = home && home !== goId ? home : null;
   const backId = trip.backId ?? trip.stationId;
   const backHome = home && home !== backId ? home : null;
 
@@ -80,9 +87,9 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
     simpleHeader(trip.title, () => go({ kind: 'trips', region }), { sub: trip.sub }),
     h('main', 'body', undefined,
       h('p', 'trip-avoid', trip.avoid),
-      button('btn-primary', `查去${stName}的火車`, () => go(homeId
-        ? { kind: 'train', stationId: homeId, toId: trip.stationId }
-        : { kind: 'trainStart', to: trip.stationId })),
+      button('btn-primary', `查去${stationById(data, goId)?.name ?? stName}的火車`, () => go(homeId
+        ? { kind: 'train', stationId: homeId, toId: goId }
+        : { kind: 'trainStart', to: goId })),
       trip.mapUrl ? link('看這條路線的地圖', trip.mapUrl, 'btn-primary btn-light') : null,
       h('ol', 'trip-route', undefined, ...stops, h('li', 'trip-back', trip.back)),
       button('btn-primary', backHome ? '查回家的火車' : '查回程的火車', () => go(backHome
