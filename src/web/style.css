@@ -291,6 +291,13 @@ html.big .hc-icon svg { width: 40px; height: 40px; }
 .trip-pick .trip-map { flex: none; margin-top: 0; }
 .trip-back { padding: 12px 14px; text-align: center; font-size: 18px; font-weight: 700; }
 .trip-tips { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; list-style: disc; font-size: 17px; }
+/* 詳細介紹（trip-guide.ts）：點了才展開 */
+.guide { display: flex; flex-direction: column; gap: 12px; }
+.guide[hidden] { display: none; }
+.guide-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #ecd3a4; border-radius: 16px; background: var(--trip-paper); }
+.guide-text { font-size: 18px; line-height: 1.75; }
+.guide-sub { margin: 4px 0 0; font-size: 17px; font-weight: 900; color: #a8412a; }
+.guide-list { margin: 0; display: flex; flex-direction: column; gap: 6px; padding-left: 20px; list-style: disc; font-size: 17px; line-height: 1.5; }
 html.big .trip-scene { width: 48%; }
 html.big .home-title { font-size: 21px; } /* 360 px＋大字：標題和右上兩顆鈕要同一列 */
 

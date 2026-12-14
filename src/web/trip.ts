@@ -4,6 +4,7 @@ import { REGIONS, regionOfStation } from '../shared/regions';
 import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
 import { getHome } from './near';
+import { guideBlock } from './trip-guide';
 import { TRIPS } from './trips';
 import type { Trip } from './trips';
 import type { Go } from './ui';
@@ -91,6 +92,7 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
         h('h2', 'sec-title', '出發前先看'),
         h('ul', 'trip-tips', undefined, ...trip.tips.map((t) => h('li', undefined, t)))),
       button('btn-primary btn-light', `看${stName}站附近`, () => go({ kind: 'station', stationId: trip.stationId })),
+      guideBlock(trip),
       h('p', 'note', '行程時間是建議，可以自己調整。'),
       h('p', 'trip-date', `${y}/${m}/${d} 的資料，出發前請再確認`)));
 }

@@ -1,7 +1,8 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 // 畫面純函式測試（框架 v2026-12-11a，D20 段在最後）。實作者只准改 src/web/view.ts 讓這些測試通過，不准改本檔。
 import { describe, expect, it } from 'vitest';
 import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, templeTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
+import { GUIDES } from '../src/web/trip-guide';
 import { TRIPS } from '../src/web/trips';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
@@ -120,6 +121,17 @@ describe('D21 一日遊', () => {
       const times = t.stops.map((s) => s.time);
       expect(times).toEqual([...times].sort());
       t.stops.forEach((_, i) => expect(existsSync(`public/trips/${t.id}-${i + 1}.webp`)).toBe(true));
+    }
+  });
+  it('詳細介紹_檔案與景點對得上', () => {
+    expect(readdirSync('public/trips/guide').map((f) => f.replace('.json', '')).sort()).toEqual([...GUIDES].sort());
+    for (const id of GUIDES) {
+      const raw = readFileSync(`public/trips/guide/${id}.json`, 'utf8');
+      expect(raw).not.toMatch(/\[[SR]\d/);
+      const g = JSON.parse(raw);
+      expect(g.stops.map((s: { name: string }) => s.name)).toEqual(TRIPS.find((t) => t.id === id)?.stops.map((s) => s.name));
+      for (const s of g.stops) expect(s.talk.length).toBeGreaterThan(0);
+      expect(g.intro && g.end && g.walk && g.rain).toBeTruthy();
     }
   });
   it('路線資料_多家可選的站', () => {

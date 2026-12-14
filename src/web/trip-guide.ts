@@ -1,0 +1,71 @@
+// 一日遊的詳細介紹（導遊口氣）：行程頁最下面的按鈕，點了才下載、展開。
+// 資料：public/trips/guide/{id}.json，由 scripts/research/guide/check.py --out 產生；有檔案的路線才列進 GUIDES。
+import { h } from './dom';
+import type { Trip } from './trips';
+
+export const GUIDES: readonly string[] = ['2170A', '4220A', '7360A'];
+
+export interface TripGuide {
+  intro: string;
+  stops: { name: string; talk: string[]; look: string[]; info: string[] }[];
+  end: string;
+  walk: string;
+  rain: string;
+}
+
+const OPEN = '看詳細介紹';
+const CLOSE = '收起詳細介紹';
+
+const para = (t: string): HTMLElement => h('p', 'guide-text', t);
+
+function list(title: string, items: string[]): (Node | null)[] {
+  if (items.length === 0) return [];
+  return [h('h3', 'guide-sub', title), h('ul', 'guide-list', undefined, ...items.map((t) => h('li', undefined, t)))];
+}
+
+function card(title: string, ...children: (Node | null)[]): HTMLElement {
+  return h('section', 'guide-card', undefined, h('h2', 'trip-name', title), ...children);
+}
+
+function cards(g: TripGuide): HTMLElement[] {
+  return [
+    card('出發前聽我說', para(g.intro)),
+    ...g.stops.map((s, i) => card(`${i + 1}. ${s.name}`,
+      ...s.talk.map(para), ...list('到現場找一找', s.look), ...list('時間、票價、怎麼走', s.info))),
+    card('走不動怎麼辦', para(g.walk)),
+    card('下雨怎麼辦', para(g.rain)),
+    card('回程', para(g.end)),
+  ];
+}
+
+/** 按鈕＋展開區；這條路線還沒有介紹就不放。 */
+export function guideBlock(trip: Trip): HTMLElement | null {
+  if (!GUIDES.includes(trip.id)) return null;
+  const body = h('div', 'guide');
+  body.hidden = true;
+  const btn = h('button', 'btn-primary', OPEN);
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  let loaded = false;
+  btn.addEventListener('click', async () => {
+    if (!loaded) {
+      btn.disabled = true;
+      btn.textContent = '讀取中…';
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}trips/guide/${trip.id}.json`);
+        if (!res.ok) throw new Error(String(res.status));
+        body.replaceChildren(...cards((await res.json()) as TripGuide));
+        loaded = true;
+      } catch {
+        btn.textContent = '讀不到，請再按一次';
+        return;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    body.hidden = !body.hidden;
+    btn.textContent = body.hidden ? OPEN : CLOSE;
+    btn.setAttribute('aria-expanded', String(!body.hidden));
+  });
+  return h('div', 'guide', undefined, btn, body);
+}
