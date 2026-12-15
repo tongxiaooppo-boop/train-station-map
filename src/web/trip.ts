@@ -1,11 +1,12 @@
 // 一日遊：路線清單（#/trips）與單條路線（#/trip/{id}）。資料在 ./trips.ts。
 import { placeUrl } from '../shared/gmaps';
 import { REGIONS, regionOfStation } from '../shared/regions';
+import type { RegionId } from '../shared/regions';
 import type { CoreData } from './data';
 import { h, link, simpleHeader, stationById } from './dom';
 import { getHome } from './near';
 import { guideBlock } from './trip-guide';
-import { TRIPS } from './trips';
+import { TRIPS, seasonGroups } from './trips';
 import type { Trip } from './trips';
 import type { Go } from './ui';
 import { DEFAULT_REGION, viewToHash } from './view';
@@ -26,10 +27,10 @@ function button(cls: string, text: string | undefined, onClick: () => void, ...c
   return b;
 }
 
-/** 卡片上的封面圖；有花季的路線在左上角蓋一顆小章（只放卡片，行程頁裡不放）。 */
+/** 卡片上的封面圖；有花季的路線在左上角蓋一顆小章，只寫花名（月份寫在「花季」分頁；只放卡片，行程頁裡不放）。 */
 function cardThumb(trip: Trip): HTMLElement {
   if (!trip.season) return sceneImg(trip, trip.cover, 'trip-thumb');
-  return h('div', 'trip-thumb trip-cover', undefined, sceneImg(trip, trip.cover, 'trip-cover-img'), h('div', 'trip-seal', undefined, h('span', undefined, trip.season.name), h('span', 'trip-seal-months', trip.season.months)));
+  return h('div', 'trip-thumb trip-cover', undefined, sceneImg(trip, trip.cover, 'trip-cover-img'), h('div', 'trip-seal', undefined, ...trip.season.name.split('・').map((n) => h('span', undefined, n))));
 }
 
 /** 路線卡（清單頁、車站頁共用）。 */
@@ -43,14 +44,24 @@ export function tripCard(data: CoreData, trip: Trip, go: Go): HTMLButtonElement 
       h('div', 'trip-card-sub', `${st?.name ?? ''}站出發`)));
 }
 
-/** 清單：分區分頁（同 hub.ts），區內依縣市分組。 */
+/** 清單：分區分頁（同 hub.ts），區內依縣市分組；最後一格「花季」列有花季章的路線。 */
 export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { kind: 'trips' }>, go: Go): void {
-  const region = REGIONS.find((r) => r.id === (v.region ?? DEFAULT_REGION)) ?? REGIONS[0];
-  const seg = h('div', 'seg4', undefined, ...REGIONS.map((r) =>
-    button(r.id === region.id ? 'seg-btn on' : 'seg-btn', r.name, () => {
-      if (r.id !== region.id) location.replace(viewToHash({ kind: 'trips', region: r.id }));
+  const cur = v.region ?? DEFAULT_REGION;
+  const tabs = [...REGIONS.map((r) => ({ id: r.id as string, name: r.name })), { id: 'season', name: '花季' }];
+  const seg = h('div', 'seg4 seg5', undefined, ...tabs.map((t) =>
+    button(t.id === cur ? 'seg-btn on' : 'seg-btn', t.name, () => {
+      if (t.id !== cur) location.replace(viewToHash({ kind: 'trips', region: t.id as RegionId | 'season' }));
     })));
   const body = h('main', 'body', undefined, h('p', 'st-scope', '挑一條，照著走，傍晚就回家'), seg);
+  if (cur === 'season') {
+    for (const g of seasonGroups(new Date().getMonth() + 1)) {
+      body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', `${g.name.replace(/・/g, '、')}　${g.months}`), ...g.trips.map((t) => tripCard(data, t, go))));
+    }
+    body.append(h('p', 'note', '花開得早晚每年不同，出發前先看最近的照片。'));
+    el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' })), body);
+    return;
+  }
+  const region = REGIONS.find((r) => r.id === cur) ?? REGIONS[0];
   for (const county of region.counties) {
     const list = TRIPS.filter((t) => stationById(data, t.stationId)?.county?.replace(/台/g, '臺') === county);
     if (list.length === 0) continue;

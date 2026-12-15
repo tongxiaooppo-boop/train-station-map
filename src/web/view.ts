@@ -50,7 +50,7 @@ export type View =
   | { kind: 'nearStroll' }
   | { kind: 'goHome' }
   | { kind: 'trainStart'; from?: string; to?: string }
-  | { kind: 'trips'; region?: RegionId }
+  | { kind: 'trips'; region?: RegionId | 'season' }
   | { kind: 'trip'; tripId: string }
   | { kind: 'station'; stationId: string }
   | { kind: 'list'; stationId: string; group: PoiGroup; sub: ListSub }
@@ -152,7 +152,7 @@ export function hashToView(hash: string): View {
     return f === 'all' || f === 'spot' || f === 'nightmarket' ? { kind: 'stroll', region, filter: f } : overview;
   }
   if (parts[0] === 'gohome') return { kind: 'goHome' };
-  if (parts[0] === 'trips') return isRegion(parts[1]) ? { kind: 'trips', region: parts[1] } : { kind: 'trips' };
+  if (parts[0] === 'trips') return isRegion(parts[1]) || parts[1] === 'season' ? { kind: 'trips', region: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'trip') return parts[1] ? { kind: 'trip', tripId: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'train') {
     const v: View = { kind: 'trainStart' };

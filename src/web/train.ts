@@ -10,6 +10,8 @@ import { h, link, simpleHeader, stationById } from './dom';
 import { getHome, getPosition, setHome } from './near';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
+import { DEALS_CHECKED, TRA_URL, activeDeals } from './deals';
+import { LUCKY, LUCKY_SRC } from './lucky';
 import { countdownText, dayLabel, taipeiNow, timetableUpdatedText, viewToHash } from './view';
 import type { View } from './view';
 
@@ -49,6 +51,32 @@ function swapButton(onClick: () => void): HTMLButtonElement {
   b.append(h('span', 'swap-label', '交換'));
   b.addEventListener('click', onClick);
   return b;
+}
+
+/** 台鐵優惠：收合的一塊，點開才看；促銷寫期間，剩 30 天內標「剩幾天」。 */
+function dealsBlock(): HTMLElement {
+  const items = activeDeals(taipeiNow().date).map((d) => h('li', 'deal', undefined,
+    h('div', 'deal-name', d.name),
+    h('div', 'deal-price', d.price),
+    h('p', 'note', d.note),
+    d.period ? h('p', 'deal-period', `優惠期間：${d.period}${d.daysLeft !== undefined && d.daysLeft <= 30 ? `（剩 ${d.daysLeft} 天）` : ''}`) : null));
+  const box = h('details', 'deals', undefined, h('summary', 'deals-title', '台鐵優惠'), h('ul', 'deal-list', undefined, ...items),
+    h('p', 'note', `${DEALS_CHECKED.replace(/-/g, '/')} 整理，以台鐵公告為準`), link('台鐵官網', TRA_URL));
+  return box;
+}
+
+/** 吉祥車票：兩個站名連起來是吉祥話；點「查這段車」直接查。收合的一塊。 */
+function luckyBlock(go: Go): HTMLElement {
+  const items = LUCKY.map((t) => {
+    const b = h('button', 'lucky-go', '查這段車');
+    b.type = 'button';
+    b.addEventListener('click', () => go({ kind: 'train', stationId: t.fromId, toId: t.toId }));
+    return h('li', 'lucky', undefined,
+      h('div', 'lucky-text', undefined, h('div', 'lucky-words', t.words), h('div', 'lucky-route', `${t.from} → ${t.to}`), h('p', 'note', t.note)), b);
+  });
+  return h('details', 'deals', undefined, h('summary', 'deals-title', '吉祥車票'),
+    h('p', 'note', '兩個站名連起來是吉祥話，買一張留作紀念或送人。'),
+    h('ul', 'deal-list', undefined, ...items), link('資料來源（維基百科）', LUCKY_SRC));
 }
 
 export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHint?: string, toHint?: string): void {
@@ -153,6 +181,7 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHi
     } else {
       nodes.push(h('p', 'note', '選好出發站和目的站，就能看下一班車'));
     }
+    nodes.push(dealsBlock(), luckyBlock(go));
     body.replaceChildren(...nodes);
   }
   draw();
@@ -290,6 +319,8 @@ export async function renderTrain(
         book,
         h('p', 'note', '敬老、愛心票請帶證件，以台鐵官網為準'),
         h('p', 'note', `資料日期 ${tt.date}`),
+        dealsBlock(),
+        luckyBlock(go),
       );
     } catch {
       if (mine !== seq) return;

@@ -3,7 +3,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, templeTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import { GUIDES } from '../src/web/trip-guide';
-import { TRIPS } from '../src/web/trips';
+import { TRIPS, seasonGroups } from '../src/web/trips';
+import { DEALS, activeDeals } from '../src/web/deals';
+import { LUCKY } from '../src/web/lucky';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -107,10 +109,18 @@ describe('near（D17）', () => {
 
 describe('D21 一日遊', () => {
   it('hash_來回一致', () => {
-    for (const h of ['#/trips', '#/trips/east', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
+    for (const h of ['#/trips', '#/trips/east', '#/trips/season', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
     expect(hashToView('#/trip')).toEqual({ kind: 'trips' });
     expect(hashToView('#/train/-/4080')).toEqual({ kind: 'trainStart', to: '4080' });
     expect(hashToView('#/trips/moon')).toEqual({ kind: 'trips' });
+  });
+  it('花季分頁_從當月往後排_每條有花名和月份', () => {
+    const all = seasonGroups(12);
+    expect(all.flatMap((g) => g.trips).length).toBe(TRIPS.filter((t) => t.season).length);
+    for (const g of all) expect(g.months).toMatch(/^\d+(–\d+)?月$/);
+    const first = (m: number) => seasonGroups(m).map((g) => Number(g.months.match(/\d+/)![0]));
+    expect(first(12)[0]).toBe(12);
+    const feb = first(2); expect(feb[feb.length - 1]).toBe(12); // 2 月看時，12 月開的排最後
     expect(parentView({ kind: 'trip', tripId: '4080A' }, () => null)).toEqual({ kind: 'trips' });
     expect(parentView({ kind: 'trip', tripId: '4080A' }, (id) => (id === '4080' ? 'south' : null))).toEqual({ kind: 'trips', region: 'south' });
   });
@@ -145,8 +155,8 @@ describe('D21 一日遊', () => {
   it('路線資料_回程在別站上車', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
     expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160', '7350A': '7360', '4440A': '4400', '5040A': '5050', '3210A': '3220' });
-    expect(Object.fromEntries(TRIPS.filter((t) => t.goId).map((t) => [t.id, t.goId]))).toEqual({ '6220A': '6230', '7310A': '7300' });
-    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['6220A', '7310A', '3210A']);
+    expect(Object.fromEntries(TRIPS.filter((t) => t.goId).map((t) => [t.id, t.goId]))).toEqual({ '6220A': '6230', '7310A': '7300', '1070B': '1075', '1203A': '1202' });
+    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['6220A', '7310A', '3210A', '1070B', '1203A']);
   });
   it('路線資料_通霄旅遊地圖連結', () => {
     expect(Object.fromEntries(TRIPS.filter((t) => t.mapUrl).map((t) => [t.id, t.mapUrl]))).toEqual({
@@ -322,5 +332,30 @@ describe('宮廟（D22）', () => {
     expect(templeTag(t)).toBe('主祀 媽祖・古蹟');
     expect(templeTag(P('t2', 'temple'))).toBeNull();
     expect(templeTag(P('s1', 'spot'))).toBeNull();
+  });
+});
+
+describe('台鐵優惠', () => {
+  it('促銷有期間_過期不顯示_剩幾天含當天', () => {
+    for (const d of DEALS) if (d.from || d.to) { expect(d.from && d.to && d.period).toBeTruthy(); expect(d.from! <= d.to!).toBe(true); }
+    const promo = { name: 'x', price: '', note: '', from: '2026-12-01', to: '2026-12-31', period: 'p', src: '' };
+    const always = { name: 'y', price: '', note: '', src: '' };
+    expect(activeDeals('2026-11-30', [promo, always]).map((d) => d.name)).toEqual(['y']);
+    expect(activeDeals('2026-12-31', [promo])[0].daysLeft).toBe(1);
+    expect(activeDeals('2026-12-15', [promo])[0].daysLeft).toBe(17);
+    expect(activeDeals('2027-01-01', [promo, always]).map((d) => d.name)).toEqual(['y']);
+  });
+});
+
+describe('吉祥車票', () => {
+  it('站代號都在車站資料裡，站名對得上，吉祥話不重複', () => {
+    const raw = JSON.parse(readFileSync('public/data/stations.json', 'utf8'));
+    const list: { id: string; name: string }[] = Array.isArray(raw) ? raw : Object.values(raw).find(Array.isArray) as { id: string; name: string }[];
+    const name = new Map(list.map((x) => [x.id, x.name]));
+    for (const t of LUCKY) {
+      expect(name.get(t.fromId), t.words).toBe(t.from);
+      expect(name.get(t.toId), t.words).toBe(t.to);
+    }
+    expect(new Set(LUCKY.map((t) => t.words)).size).toBe(LUCKY.length);
   });
 });
