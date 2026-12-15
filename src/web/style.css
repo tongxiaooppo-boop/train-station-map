@@ -324,12 +324,12 @@ html.big .train-card .tr-time { font-size: 24px; }
 .home-body { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100%; background: var(--trip-paper); }
 .home-body::before { content: ''; position: absolute; z-index: -1; inset: 40px -10px 20px; background: url("/illustrations/bg-map.webp") no-repeat center top / auto 100%; opacity: 0.6; pointer-events: none; }
 .home-train { display: block; width: 90%; height: auto; margin: -6px auto 0; pointer-events: none; }
-.home-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(168px, 1fr); gap: 6px 12px; padding: 10px 14px 28px; }
-.home-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: transparent; text-align: center; }
-.hc-icon { flex: 1 1 0; min-height: 80px; display: flex; align-items: center; justify-content: center; }
-.hc-icon img { height: 100%; max-height: 120px; max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.home-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(124px, 1fr); gap: 4px 12px; margin-top: -18px; padding: 0 14px 12px; }
+.home-card { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 0; padding: 0; border: 0; background: transparent; text-align: center; }
+.hc-icon { position: relative; flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.hc-icon img { position: absolute; height: 100%; max-height: 120px; max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .hc-icon svg { width: 52px; height: 52px; }
-.hc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 88px; margin: 0 4px; padding: 9px 8px; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -5px; }
+.hc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 81px; margin: 0 4px; padding: 6px 8px; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -5px; }
 .hc-title { font-size: 1.45em; font-weight: 700; line-height: 1.2; }
 .hc-sub { font-size: 14px; line-height: 1.35; text-wrap: balance; word-break: keep-all; }
 /* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
@@ -339,3 +339,5 @@ html.big .train-card .tr-time { font-size: 24px; }
 .c-market { --stub: #dbe6c9; --perf: #a9bd8a; color: #4a622d; }
 .c-stroll { --stub: #f2d6c4; --perf: #d4a487; color: #8a4424; }
 .c-pick { --stub: #e8d6e3; --perf: #bf9fb6; color: #5f3b55; }
+/* 首頁一頁放完、不用滑（使用者 12-15）：矮螢幕把標題列和火車縮一點，讓位給六個選項 */
+@media (max-height: 700px) { .home .home-top { padding-top: calc(env(safe-area-inset-top) + 8px); padding-bottom: 8px; } .home-train { width: 82%; } html.big .home-train { width: 58%; } html.big .home-grid { margin-top: -6px; } }
