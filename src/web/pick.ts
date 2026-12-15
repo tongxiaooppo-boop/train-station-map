@@ -76,7 +76,7 @@ export function renderPick(el: HTMLElement, data: CoreData, v: Extract<View, { k
   const searchRow = h('div', 'pick-search', undefined, picker, toMap);
 
   const body = h('div', 'body', undefined,
-    searchRow, seg, h('p', 'sb-step', '點站名（黃色是大站）：'), ...groups,
+    searchRow, seg, h('div', 'summary', `${REGIONS.find((r) => r.id === v.region)?.name ?? ''} ${data.stations.filter((s) => regionOfStation(s) === v.region).length}/${data.stations.length}`), h('p', 'sb-step', '點站名（黃色是大站）：'), ...groups,
     mapSec,
     h('p', 'note', '小地圖不能拖，避免捲頁面時卡住；要拖曳縮放請按「放大地圖」。'));
   el.replaceChildren(simpleHeader('選車站', () => go({ kind: 'overview' })), body);

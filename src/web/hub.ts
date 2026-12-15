@@ -69,8 +69,9 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
   if (ranked.length === 0) {
     body.append(h('p', 'note', '這一區目前沒有資料'));
   } else {
-    const near = ranked.filter((r) => r.items[0].m <= 500).length;
-    body.append(h('div', 'summary', `${regionName} ${ranked.length} 站・走 500 公尺內就到的有 ${near} 站`));
+    // 這一區幾站／全台幾站（一日遊、選車站同寫法）
+    const total = REGIONS.reduce((n, r) => n + (r.id === region ? ranked : rankStations(data.stations, data.nearby, data.pois, r.id, kindsOf(theme, filter))).length, 0);
+    body.append(h('div', 'summary', `${regionName} ${ranked.length}/${total}`));
     const list = h('ul', 'hub-list');
     for (const r of ranked) {
       const first = r.items[0];

@@ -121,16 +121,16 @@ const FOOD_UNIT: Record<FoodSub, string> = { all: '家店', snack: '家傳統小
 const SUB_NAME: Record<MarketSub, string> = { all: '處市場', market: '處菜市場', nightmarket: '處夜市' };
 
 /**
- * 清單摘要（R7-U10）：「2 公里內有 102 處景點，從最近的開始」；全部超過 2 公里時「附近最近的 3 處景點，從最近的開始」。
- * food 組單位依 sub：all '家店'、snack '家傳統小吃'、tourism '家觀光署推薦餐廳'、famous '家名店'（例「2 公里內有 85 家店，從最近的開始」）。
+ * 清單摘要（R7-U10）：「2 公里內 102 處景點」；全部超過 2 公里時「最近的 3 處景點」。
+ * food 組單位依 sub：all '家店'、snack '家傳統小吃'、tourism '家觀光署推薦餐廳'、famous '家名店'（例「2 公里內 85 家店」）。
  */
 export function summaryText(group: PoiGroup, sub: ListSub, inside: number, total: number): string {
   const unit = group === 'market' ? SUB_NAME[sub as MarketSub]
     : group === 'food' ? (FOOD_UNIT[sub as FoodSub] ?? FOOD_UNIT.all)
       : UNIT_NAME[group];
   if (total === 0) return `2 公里內沒有${unit.slice(1)}`; // 例「2 公里內沒有店」「2 公里內沒有名店」
-  if (inside > 0) return `2 公里內有 ${inside} ${unit}，從最近的開始`;
-  return `最近的 ${total} ${unit}，從最近的開始`;
+  if (inside > 0) return `2 公里內 ${inside} ${unit}`;
+  return `最近的 ${total} ${unit}`;
 }
 
 /** 吃東西次篩選一排（清單頁與我附近共用）：全部／傳統小吃／觀光署推薦／名店；4 顆排 2×2。 */

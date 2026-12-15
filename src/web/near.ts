@@ -240,7 +240,7 @@ async function renderNearItems(el: HTMLElement, data: CoreData, go: Go, o: NearI
   const notes: HTMLElement[] = [];
   if (items.length > 0 && inside === 0) notes.push(h('p', 'note warn', '2 公里內沒有，以下是最近的地點'));
 
-  const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `離你 2 公里內有 ${inside} 處，從最近的開始` : `最近的 ${items.length} 處，從最近的開始`);
+  const summary = h('div', 'summary', inside > 0 || items.length === 0 ? `離你 2 公里內 ${inside} 處` : `最近的 ${items.length} 處`);
   let list: HTMLElement;
   const tail: HTMLElement[] = [];
   let subRow: HTMLElement | null = null;

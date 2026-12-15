@@ -53,7 +53,10 @@ export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { 
       if (t.id !== cur) location.replace(viewToHash({ kind: 'trips', region: t.id as RegionId | 'season' }));
     })));
   const body = h('main', 'body', undefined, h('p', 'st-scope', '挑一條，照著走，傍晚就回家'), seg);
+  // 數量寫法同 hub.ts 的摘要列：這一頁幾條／全部幾條
+  const summary = (name: string, n: number) => h('div', 'summary', `${name} ${n}/${TRIPS.length}`);
   if (cur === 'season') {
+    body.append(summary('花季', TRIPS.filter((t) => t.season).length));
     for (const g of seasonGroups(new Date().getMonth() + 1)) {
       body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', `${g.name.replace(/・/g, '、')}　${g.months}`), ...g.trips.map((t) => tripCard(data, t, go))));
     }
@@ -62,8 +65,9 @@ export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { 
     return;
   }
   const region = REGIONS.find((r) => r.id === cur) ?? REGIONS[0];
-  for (const county of region.counties) {
-    const list = TRIPS.filter((t) => stationById(data, t.stationId)?.county?.replace(/台/g, '臺') === county);
+  const groups = region.counties.map((county) => ({ county, list: TRIPS.filter((t) => stationById(data, t.stationId)?.county?.replace(/台/g, '臺') === county) }));
+  body.append(summary(region.name, groups.reduce((n, g) => n + g.list.length, 0)));
+  for (const { county, list } of groups) {
     if (list.length === 0) continue;
     body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', county), ...list.map((t) => tripCard(data, t, go))));
   }
