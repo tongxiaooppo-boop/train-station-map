@@ -139,21 +139,7 @@ a.btn-primary { display: flex; align-items: center; justify-content: center; tex
 .home-go-icon img, .home-go-icon svg { width: 100%; height: 100%; object-fit: contain; }
 .big-toggle { min-height: 48px; padding: 0 12px; border: 2px solid var(--ink2); border-radius: 22px; background: var(--card); font-size: 16px; font-weight: 700; flex: none; }
 .big-toggle.on { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
-.home-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(150px, 1fr); gap: 12px; padding: 0 14px 24px; min-height: calc(100dvh - 120px); }
-.home-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 150px; padding: 16px 14px; border: 1px solid transparent; border-radius: 22px; text-align: left; overflow: hidden; }
-.hc-icon { position: absolute; top: 12px; right: 12px; width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.hc-icon svg { width: 52px; height: 52px; }
-.hc-icon img { width: 80px; height: 80px; object-fit: contain; border-radius: 50%; }
 .hub-intro-icon img { width: 58px; height: 58px; object-fit: contain; border-radius: 50%; }
-.hc-text { display: flex; flex-direction: column; gap: 2px; }
-.hc-title { font-size: 1.45em; font-weight: 700; line-height: 1.2; }
-.hc-sub { font-size: 14px; opacity: 0.9; }
-.c-near { background: var(--seg); border-color: #ddd2c2; color: var(--ink); }
-.c-trip { background: #fbeccd; border-color: #ecd3a4; color: #5c430c; }
-.c-train { background: #edf1f5; border-color: #d5dee7; color: #3d566e; }
-.c-market { background: #eef2e6; border-color: #d6e0c6; color: #4a622d; }
-.c-stroll { background: #f8ece4; border-color: #ecd3c4; color: #8a4424; }
-.c-pick { background: #f3ebf1; border-color: #dfcfda; color: #5f3b55; }
 html.big #page { zoom: 1.15; }
 
 .seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--seg); border-radius: 16px; }
@@ -249,11 +235,6 @@ html.big #page { zoom: 1.15; }
 .gc-unit { margin-left: 2px; font-size: 18px; }
 .gc-go { font-size: 15px; font-weight: 700; }
 /* U5：大字時首頁仍一個畫面放下 6 張卡（#page zoom 1.15，高度要除回去），圖示縮小讓位給字 */
-html.big .home-grid { grid-auto-rows: minmax(120px, 1fr); min-height: calc((100dvh - 140px) / 1.15); }
-html.big .home-card { min-height: 120px; padding: 12px; }
-html.big .hc-icon { top: 8px; right: 8px; width: 64px; height: 64px; }
-html.big .hc-icon img { width: 58px; height: 58px; }
-html.big .hc-icon svg { width: 40px; height: 40px; }
 
 /* 查火車：大站上色、「從」的三顆快捷鍵（使用者 2026-12-10） */
 .st-btn.st-major { background: #f7dba6; border: 2px solid #d9a441; }
@@ -326,7 +307,7 @@ html.desk, html.desk body { height: 100%; margin: 0; background: #e6ddd0; overfl
 
 /* 12-15 UI 整理（參考 unslop，CC BY 4.0 Damir Sokolovsky）：中文斷行、標題不留單字、鍵盤焦點 */
 body { line-break: strict; }
-h1, h2, .hd-name, .home-title, .hc-title, .hc-sub, .gc-title, .gc-desc, .trip-card-title, .trip-card-sub, .trip-name, .trip-note, .near-name, .hub-st, .poi-name, .deal-name, .tr-fare { text-wrap: balance; }
+h2, .hd-name, .hc-title, .gc-title, .gc-desc, .trip-card-title, .trip-card-sub, .trip-name, .trip-note, .near-name, .hub-st, .poi-name, .deal-name, .tr-fare { text-wrap: balance; }
 :focus-visible { outline: 3px solid #a8412a; outline-offset: 2px; }
 .nc-tlabel, .nc-label { color: var(--ink2); }
 html.big .nc-tval { font-size: 36px; }
@@ -337,8 +318,24 @@ html.big .train-card .tr-time { font-size: 24px; }
 .lucky-route { font-size: 17px; font-weight: 700; }
 .lucky-go { flex: none; min-height: 48px; padding: 0 12px; border: 1px solid #d9b98a; border-radius: 22px; background: var(--card); color: var(--link); font-size: 16px; font-weight: 700; }
 .deals + .deals { margin-top: 12px; }
-/* 12-15 首頁圖示換鋼筆淡彩（紙色已校成純白，multiply 讓畫直接長在卡片底色上） */
-.hc-icon { top: 4px; right: 4px; width: 120px; height: 120px; border-radius: 0; }
-.hc-icon img { width: 120px; height: 120px; border-radius: 0; mix-blend-mode: multiply; }
 .home-go-icon img { mix-blend-mode: multiply; }
-html.big .hc-icon, html.big .hc-icon img { width: 96px; height: 96px; }
+/* 12-15 首頁（使用者選 A 版）：台灣淡彩當整頁底圖，新自強號橫在標題下，六張圖＋車票整齊兩欄 */
+.home { background: var(--trip-paper); }
+.home-body { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100%; background: var(--trip-paper); }
+.home-body::before { content: ''; position: absolute; z-index: -1; inset: 40px -10px 20px; background: url("/illustrations/bg-map.webp") no-repeat center top / auto 100%; opacity: 0.6; pointer-events: none; }
+.home-train { display: block; width: 90%; height: auto; margin: -6px auto 0; pointer-events: none; }
+.home-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(168px, 1fr); gap: 6px 12px; padding: 10px 14px 28px; }
+.home-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: transparent; text-align: center; }
+.hc-icon { flex: 1 1 0; min-height: 80px; display: flex; align-items: center; justify-content: center; }
+.hc-icon img { height: 100%; max-height: 120px; max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.hc-icon svg { width: 52px; height: 52px; }
+.hc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 88px; margin: 0 4px; padding: 9px 8px; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -5px; }
+.hc-title { font-size: 1.45em; font-weight: 700; line-height: 1.2; }
+.hc-sub { font-size: 14px; line-height: 1.35; text-wrap: balance; word-break: keep-all; }
+/* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
+.c-near { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
+.c-trip { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }
+.c-train { --stub: #d6e1ec; --perf: #9fb3c7; color: #3d566e; }
+.c-market { --stub: #dbe6c9; --perf: #a9bd8a; color: #4a622d; }
+.c-stroll { --stub: #f2d6c4; --perf: #d4a487; color: #8a4424; }
+.c-pick { --stub: #e8d6e3; --perf: #bf9fb6; color: #5f3b55; }

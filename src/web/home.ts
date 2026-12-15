@@ -35,9 +35,9 @@ export const HOME_CARDS: HomeCard[] = [
     icon: `${SVG_OPEN}<rect x="5" y="3.5" width="14" height="13" rx="3"/><path d="M5 11h14"/><circle cx="9" cy="14" r="0.6"/><circle cx="15" cy="14" r="0.6"/><path d="m8 20 2-3.5M16 20l-2-3.5"/></svg>`,
   },
   {
-    id: 'market', title: '菜市場', sub: '我附近，或下車走路就到', view: { kind: 'markets', region: DEFAULT_REGION },
-    // 菜籃
-    icon: `${SVG_OPEN}<path d="M3.5 10h17l-1.8 9.5H5.3z"/><path d="M8 10l3-6M16 10l-3-6"/><path d="M9.5 13.5v3M14.5 13.5v3"/></svg>`,
+    id: 'pick', title: '選車站', sub: '北中南東、搜尋站名', view: { kind: 'pick', region: DEFAULT_REGION },
+    // 地圖
+    icon: `${SVG_OPEN}<path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>`,
   },
   {
     id: 'stroll', title: '出站就逛', sub: '景點、老街、夜市', view: { kind: 'stroll', region: DEFAULT_REGION, filter: 'all' },
@@ -45,9 +45,9 @@ export const HOME_CARDS: HomeCard[] = [
     icon: `${SVG_OPEN}<path d="M2.5 11 12 4.5 21.5 11"/><path d="M5 11v9h14v-9"/><path d="M9 20v-5h6v5"/><path d="M3 14.5h2M19 14.5h2"/></svg>`,
   },
   {
-    id: 'pick', title: '選車站', sub: '北中南東、搜尋站名', view: { kind: 'pick', region: DEFAULT_REGION },
-    // 地圖
-    icon: `${SVG_OPEN}<path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>`,
+    id: 'market', title: '菜市場', sub: '我附近，或下車走路就到', view: { kind: 'markets', region: DEFAULT_REGION },
+    // 菜籃
+    icon: `${SVG_OPEN}<path d="M3.5 10h17l-1.8 9.5H5.3z"/><path d="M8 10l3-6M16 10l-3-6"/><path d="M9.5 13.5v3M14.5 13.5v3"/></svg>`,
   },
 ];
 
@@ -83,5 +83,9 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
     b.addEventListener('click', () => go(card.view));
     return b;
   });
-  el.replaceChildren(top, h('div', 'home-grid', undefined, ...cards));
+  const train = new Image(760, 365);
+  train.className = 'home-train';
+  train.alt = '';
+  train.src = `${import.meta.env.BASE_URL}illustrations/bg-train.webp`;
+  el.replaceChildren(h('div', 'home-body', undefined, top, train, h('div', 'home-grid', undefined, ...cards)));
 }
