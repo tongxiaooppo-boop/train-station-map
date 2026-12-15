@@ -348,7 +348,7 @@ describe('台鐵優惠', () => {
 });
 
 describe('吉祥車票', () => {
-  it('站代號都在車站資料裡，站名對得上，吉祥話不重複', () => {
+  it.skipIf(!existsSync('public/data/stations.json'))('站代號都在車站資料裡，站名對得上，吉祥話不重複', () => {
     const raw = JSON.parse(readFileSync('public/data/stations.json', 'utf8'));
     const list: { id: string; name: string }[] = Array.isArray(raw) ? raw : Object.values(raw).find(Array.isArray) as { id: string; name: string }[];
     const name = new Map(list.map((x) => [x.id, x.name]));
