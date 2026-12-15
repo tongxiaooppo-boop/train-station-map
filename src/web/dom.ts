@@ -35,6 +35,11 @@ export function regionNameOf(id: RegionId | null): string {
   return REGIONS.find((r) => r.id === id)?.name ?? '';
 }
 
+/** 一行字，右邊靠邊放小小的「這區/全台」數量（分區頁共用）。 */
+export function countLine(tag: 'h2' | 'p', cls: string, text: string, n: number, total: number): HTMLElement {
+  return h(tag, `${cls} count-line`, undefined, h('span', undefined, text), h('span', 'count-n', `${n}/${total}`));
+}
+
 /** 車站頁共用標頭：返回鍵、站名、副標、右側額外元件。 */
 export function stationHeader(
   data: CoreData,

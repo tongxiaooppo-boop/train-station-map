@@ -84,6 +84,8 @@ a.btn-primary { display: flex; align-items: center; justify-content: center; tex
 .sub-btn.on { background: var(--soft); border-color: var(--bd); color: var(--dk); font-weight: 700; }
 .mini-map { height: 230px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--seg); }
 .summary { font-weight: 700; }
+.count-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.count-n { font-size: .88em; font-weight: 500; color: var(--ink2); white-space: nowrap; }
 .poi-list { display: flex; flex-direction: column; gap: 10px; }
 .poi-card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .poi-main { flex: 1; min-width: 0; }

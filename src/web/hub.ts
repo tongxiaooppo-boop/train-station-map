@@ -3,7 +3,7 @@ import { estimateMinutes } from '../shared/geo';
 import { REGIONS } from '../shared/regions';
 import type { RegionId } from '../shared/regions';
 import type { CoreData } from './data';
-import { h, illustIcon, simpleHeader } from './dom';
+import { countLine, h, illustIcon, simpleHeader } from './dom';
 import { kindsOf, rankStations } from './rank';
 import type { Go } from './ui';
 import { formatDistance, viewToHash } from './view';
@@ -51,12 +51,12 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
       if (r.id !== region) location.replace(viewToHash(viewFor(r.id, filter)));
     })));
 
-  const regionName = REGIONS.find((r) => r.id === region)?.name ?? '';
   const ranked = rankStations(data.stations, data.nearby, data.pois, region, kindsOf(theme, filter));
+  const total = REGIONS.reduce((n, r) => n + (r.id === region ? ranked : rankStations(data.stations, data.nearby, data.pois, r.id, kindsOf(theme, filter))).length, 0);
 
   const body = h('div', 'body hub-body', undefined,
     intro, nearBtn,
-    h('h2', 'sec-title', isMarket ? '下車走路就到的車站' : '出站就到的車站'),
+    countLine('h2', 'sec-title', isMarket ? '下車走路就到的車站' : '出站就到的車站', ranked.length, total),
     seg);
 
   if (!isMarket) {
@@ -69,9 +69,6 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
   if (ranked.length === 0) {
     body.append(h('p', 'note', '這一區目前沒有資料'));
   } else {
-    // 這一區幾站／全台幾站（一日遊、選車站同寫法）
-    const total = REGIONS.reduce((n, r) => n + (r.id === region ? ranked : rankStations(data.stations, data.nearby, data.pois, r.id, kindsOf(theme, filter))).length, 0);
-    body.append(h('div', 'summary', `${regionName} ${ranked.length}/${total}`));
     const list = h('ul', 'hub-list');
     for (const r of ranked) {
       const first = r.items[0];

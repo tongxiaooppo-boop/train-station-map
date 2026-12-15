@@ -3,7 +3,7 @@ import { placeUrl } from '../shared/gmaps';
 import { REGIONS, regionOfStation } from '../shared/regions';
 import type { RegionId } from '../shared/regions';
 import type { CoreData } from './data';
-import { h, link, simpleHeader, stationById } from './dom';
+import { countLine, h, link, simpleHeader, stationById } from './dom';
 import { getHome } from './near';
 import { guideBlock } from './trip-guide';
 import { TRIPS, seasonGroups } from './trips';
@@ -52,11 +52,11 @@ export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { 
     button(t.id === cur ? 'seg-btn on' : 'seg-btn', t.name, () => {
       if (t.id !== cur) location.replace(viewToHash({ kind: 'trips', region: t.id as RegionId | 'season' }));
     })));
-  const body = h('main', 'body', undefined, h('p', 'st-scope', '挑一條，照著走，傍晚就回家'), seg);
-  // 數量寫法同 hub.ts 的摘要列：這一頁幾條／全部幾條
-  const summary = (name: string, n: number) => h('div', 'summary', `${name} ${n}/${TRIPS.length}`);
+  const countyOf = (t: Trip) => stationById(data, t.stationId)?.county?.replace(/台/g, '臺') ?? '';
+  const region = REGIONS.find((r) => r.id === cur) ?? REGIONS[0];
+  const shown = TRIPS.filter((t) => cur === 'season' ? t.season : region.counties.includes(countyOf(t))).length;
+  const body = h('main', 'body', undefined, countLine('p', 'st-scope', '挑一條，照著走，傍晚就回家', shown, TRIPS.length), seg);
   if (cur === 'season') {
-    body.append(summary('花季', TRIPS.filter((t) => t.season).length));
     for (const g of seasonGroups(new Date().getMonth() + 1)) {
       body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', `${g.name.replace(/・/g, '、')}　${g.months}`), ...g.trips.map((t) => tripCard(data, t, go))));
     }
@@ -64,10 +64,8 @@ export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { 
     el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' })), body);
     return;
   }
-  const region = REGIONS.find((r) => r.id === cur) ?? REGIONS[0];
-  const groups = region.counties.map((county) => ({ county, list: TRIPS.filter((t) => stationById(data, t.stationId)?.county?.replace(/台/g, '臺') === county) }));
-  body.append(summary(region.name, groups.reduce((n, g) => n + g.list.length, 0)));
-  for (const { county, list } of groups) {
+  for (const county of region.counties) {
+    const list = TRIPS.filter((t) => countyOf(t) === county);
     if (list.length === 0) continue;
     body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', county), ...list.map((t) => tripCard(data, t, go))));
   }
