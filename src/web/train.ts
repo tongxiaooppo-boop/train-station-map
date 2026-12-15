@@ -324,7 +324,14 @@ export async function renderTrain(
       );
     } catch {
       if (mine !== seq) return;
-      list.replaceChildren(h('p', 'note warn', '時刻表讀取失敗，請稍後再試'));
+      // 沒網路時時刻表讀不到，但票價可能已經下載過（offline.ts），還是列出來。
+      const fare = (await loadFareTable(stationId).catch((): FareTable => ({})))[toId as string];
+      if (mine !== seq) return;
+      const offline = !navigator.onLine;
+      list.replaceChildren(h('p', 'note warn', offline ? '沒有網路，看不到火車時刻' : '時刻表讀取失敗，請稍後再試'),
+        ...(fare ? FARE_NAMES.filter(([k]) => fare[k]).map(([k, name]) => h('article', 'train-card', undefined,
+          h('div', 'tr-no', name),
+          h('div', 'tr-fare', `全票 ${fare[k]?.adult ?? '—'} 元・敬老、愛心、孩童 ${fare[k]?.child ?? '—'} 元`))) : []));
       foot.replaceChildren();
     }
   }
@@ -348,6 +355,8 @@ export async function renderTrain(
   }, 60_000);
   document.addEventListener('visibilitychange', onVisible);
 }
+
+const FARE_NAMES = [['tze', '自強'], ['chu', '莒光'], ['local', '區間']] as const;
 
 function durText(min: number): string {
   return min >= 60 ? `${Math.floor(min / 60)} 小時 ${min % 60} 分` : `${min} 分`;

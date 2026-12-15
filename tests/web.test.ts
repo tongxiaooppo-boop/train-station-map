@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, templeTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import { GUIDES } from '../src/web/trip-guide';
+import { CACHE_PREFIX } from '../src/web/offline';
 import { TRIPS, seasonGroups } from '../src/web/trips';
 import { DEALS, activeDeals } from '../src/web/deals';
 import { LUCKY } from '../src/web/lucky';
@@ -107,6 +108,14 @@ describe('near（D17）', () => {
   });
 });
 
+describe('下載到手機', () => {
+  it('存進去的快取名稱和sw.js相同', () => {
+    const sw = readFileSync('public/sw.js', 'utf8');
+    const [prefix, version] = [sw.match(/PREFIX = '(.+?)'/)![1], sw.match(/PREFIX \+ '(.+?)'/)![1]];
+    expect(CACHE_PREFIX).toBe(prefix + version);
+  });
+});
+
 describe('D21 一日遊', () => {
   it('hash_來回一致', () => {
     for (const h of ['#/trips', '#/trips/east', '#/trips/season', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
@@ -117,13 +126,17 @@ describe('D21 一日遊', () => {
   it('花季分頁_從當月往後排_每條有花名和月份', () => {
     const all = seasonGroups(12);
     expect(all.flatMap((g) => g.trips).length).toBe(TRIPS.filter((t) => t.season).length);
-    for (const g of all) expect(g.months).toMatch(/^\d+(–\d+)?月$/);
+    for (const g of all) expect(g.months).toMatch(/^\d+(–\d+)?(、\d+(–\d+)?)*月$/);
     const first = (m: number) => seasonGroups(m).map((g) => Number(g.months.match(/\d+/)![0]));
     expect(first(12)[0]).toBe(12);
     const order = (m: number) => seasonGroups(m).map((g) => g.months);
     expect(order(2).slice(-1)).toEqual(['12–1月']); // 2 月看時，已經謝的排最後
     expect(order(2).indexOf('1–2月')).toBeLessThan(order(2).indexOf('12–1月'));
     expect(order(1).slice(0, 4).sort()).toEqual(['12–1月', '12–2月', '12–3月', '1–2月']); // 1 月正在開的全部排前面
+    // 一年開兩次的（5、11月）：兩個月都算正在開，中間的月份不算
+    expect(order(11)[0]).toBe('5、11月');
+    expect(order(5).indexOf('5、11月')).toBeLessThan(order(5).indexOf('12–1月'));
+    expect(order(7)[0]).toBe('5–7月');
     expect(parentView({ kind: 'trip', tripId: '4080A' }, () => null)).toEqual({ kind: 'trips' });
     expect(parentView({ kind: 'trip', tripId: '4080A' }, (id) => (id === '4080' ? 'south' : null))).toEqual({ kind: 'trips', region: 'south' });
   });
@@ -159,7 +172,7 @@ describe('D21 一日遊', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
     expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160', '7350A': '7360', '4440A': '4400', '5040A': '5050', '3210A': '3220', '0960A': '0970', '6140A': '6130' });
     expect(Object.fromEntries(TRIPS.filter((t) => t.goId).map((t) => [t.id, t.goId]))).toEqual({ '6220A': '6230', '7310A': '7300', '1070B': '1075', '1203A': '1202' });
-    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['1210A', '1000C', '6220A', '7310A', '3210A', '1070B', '1203A', '0960A', '4140A', '3430A', '6140A', '3190B', '4220D', '6250A', '4140B']);
+    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['1210A', '2170A', '1000C', '6220A', '7310A', '3210A', '1070B', '1203A', '0960A', '4140A', '3430A', '6140A', '3190B', '4220D', '6250A', '4140B', '6110A', '3180A']);
   });
   it('路線資料_通霄旅遊地圖連結', () => {
     expect(Object.fromEntries(TRIPS.filter((t) => t.mapUrl).map((t) => [t.id, t.mapUrl]))).toEqual({
