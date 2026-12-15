@@ -120,7 +120,10 @@ describe('D21 一日遊', () => {
     for (const g of all) expect(g.months).toMatch(/^\d+(–\d+)?月$/);
     const first = (m: number) => seasonGroups(m).map((g) => Number(g.months.match(/\d+/)![0]));
     expect(first(12)[0]).toBe(12);
-    const feb = first(2); expect(feb[feb.length - 1]).toBe(12); // 2 月看時，12 月開的排最後
+    const order = (m: number) => seasonGroups(m).map((g) => g.months);
+    expect(order(2).slice(-1)).toEqual(['12–1月']); // 2 月看時，已經謝的排最後
+    expect(order(2).indexOf('1–2月')).toBeLessThan(order(2).indexOf('12–1月'));
+    expect(order(1).slice(0, 4).sort()).toEqual(['12–1月', '12–2月', '12–3月', '1–2月']); // 1 月正在開的全部排前面
     expect(parentView({ kind: 'trip', tripId: '4080A' }, () => null)).toEqual({ kind: 'trips' });
     expect(parentView({ kind: 'trip', tripId: '4080A' }, (id) => (id === '4080' ? 'south' : null))).toEqual({ kind: 'trips', region: 'south' });
   });
@@ -154,9 +157,9 @@ describe('D21 一日遊', () => {
   });
   it('路線資料_回程在別站上車', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
-    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160', '7350A': '7360', '4440A': '4400', '5040A': '5050', '3210A': '3220' });
+    expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160', '7350A': '7360', '4440A': '4400', '5040A': '5050', '3210A': '3220', '0960A': '0970', '6140A': '6130' });
     expect(Object.fromEntries(TRIPS.filter((t) => t.goId).map((t) => [t.id, t.goId]))).toEqual({ '6220A': '6230', '7310A': '7300', '1070B': '1075', '1203A': '1202' });
-    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['6220A', '7310A', '3210A', '1070B', '1203A']);
+    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['1210A', '1000C', '6220A', '7310A', '3210A', '1070B', '1203A', '0960A', '4140A', '3430A', '6140A']);
   });
   it('路線資料_通霄旅遊地圖連結', () => {
     expect(Object.fromEntries(TRIPS.filter((t) => t.mapUrl).map((t) => [t.id, t.mapUrl]))).toEqual({
