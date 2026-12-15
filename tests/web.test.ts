@@ -159,7 +159,7 @@ describe('D21 一日遊', () => {
     const back = Object.fromEntries(TRIPS.filter((t) => t.backId).map((t) => [t.id, t.backId]));
     expect(back).toEqual({ '7332A': '7336', '3434A': '3436', '7230A': '7240', '4350A': '4340', '1010A': '1000', '2150A': '2160', '7350A': '7360', '4440A': '4400', '5040A': '5050', '3210A': '3220', '0960A': '0970', '6140A': '6130' });
     expect(Object.fromEntries(TRIPS.filter((t) => t.goId).map((t) => [t.id, t.goId]))).toEqual({ '6220A': '6230', '7310A': '7300', '1070B': '1075', '1203A': '1202' });
-    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['1210A', '1000C', '6220A', '7310A', '3210A', '1070B', '1203A', '0960A', '4140A', '3430A', '6140A', '3190B']);
+    expect(TRIPS.filter((t) => t.season).map((t) => t.id)).toEqual(['1210A', '1000C', '6220A', '7310A', '3210A', '1070B', '1203A', '0960A', '4140A', '3430A', '6140A', '3190B', '4220D', '6250A', '4140B']);
   });
   it('路線資料_通霄旅遊地圖連結', () => {
     expect(Object.fromEntries(TRIPS.filter((t) => t.mapUrl).map((t) => [t.id, t.mapUrl]))).toEqual({
