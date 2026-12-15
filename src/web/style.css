@@ -329,6 +329,7 @@ html.big .train-card .tr-time { font-size: 24px; }
 .hc-icon { position: relative; flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .hc-icon img { position: absolute; height: 100%; max-height: 120px; max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .hc-icon svg { width: 52px; height: 52px; }
+.c-pick .hc-icon img, .c-trip .hc-icon img { transform: scale(1.3); } /* 車站、書是橫的，上下留白多，放大才和其他圖一樣大 */
 .hc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 81px; margin: 0 4px; padding: 6px 8px; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -5px; }
 .hc-title { font-size: 1.45em; font-weight: 700; line-height: 1.2; }
 .hc-sub { font-size: 14px; line-height: 1.35; text-wrap: balance; word-break: keep-all; }
