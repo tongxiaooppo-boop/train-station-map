@@ -938,6 +938,16 @@ export const TRIPS: Trip[] = [
   },
 ];
 
+/** 還要等幾個月才開花，0＝這個月正在開。 */
+function bloomWait(months: string, month: number): number {
+  // 「、」分開的是各自一次花期，例如 5、11月；取最近的一次。
+  return Math.min(...months.split('、').map((part) => {
+    const [from = 1, to = from] = (part.match(/\d+/g) ?? []).map(Number);
+    const inBloom = (month - from + 12) % 12 <= (to - from + 12) % 12; // 可跨年，例如 12–2月
+    return inBloom ? 0 : (from - month + 12) % 12;
+  }));
+}
+
 /** 花季分頁：同一種花（同名同月份）一組，month 這個月正在開的排最前面，其餘照花期第一個月往後排。 */
 export function seasonGroups(month: number): { name: string; months: string; trips: Trip[] }[] {
   const groups = new Map<string, { name: string; months: string; trips: Trip[] }>();
@@ -947,21 +957,15 @@ export function seasonGroups(month: number): { name: string; months: string; tri
     const g = groups.get(key) ?? { name: t.season.name, months: t.season.months, trips: [] };
     g.trips.push(t); groups.set(key, g);
   }
-  const wait = (g: { months: string }) => {
-    // 「、」分開的是各自一次花期，例如 5、11月；取最近的一次。
-    return Math.min(...g.months.split('、').map((part) => {
-      const [from = 1, to = from] = (part.match(/\d+/g) ?? []).map(Number);
-      const inBloom = (month - from + 12) % 12 <= (to - from + 12) % 12; // 可跨年，例如 12–2月
-      return inBloom ? 0 : (from - month + 12) % 12;
-    }));
-  };
-  return [...groups.values()].sort((a, b) => wait(a) - wait(b));
+  return [...groups.values()].sort((a, b) => bloomWait(a.months, month) - bloomWait(b.months, month));
 }
 
 export function tripById(id: string): Trip | undefined {
   return TRIPS.find((t) => t.id === id);
 }
 
-export function tripsOfStation(stationId: string): Trip[] {
-  return TRIPS.filter((t) => t.stationId === stationId);
+/** 車站頁的一日遊：這個月正在開花的排最前面（12-16 使用者定），其餘照原本順序。 */
+export function tripsOfStation(stationId: string, month = new Date().getMonth() + 1): Trip[] {
+  const late = (t: Trip) => (t.season && bloomWait(t.season.months, month) === 0 ? 0 : 1);
+  return TRIPS.filter((t) => t.stationId === stationId).sort((a, b) => late(a) - late(b));
 }

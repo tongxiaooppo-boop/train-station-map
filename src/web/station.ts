@@ -47,11 +47,15 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
   train.type = 'button';
   train.addEventListener('click', () => go({ kind: 'train', stationId }));
 
+  // 12-16 使用者定：四個分類＋觀光公車在上面，一日遊全部接在下面，條數多也不會把分類擠下去。
+  const trips = tripsOfStation(stationId).map((t) => tripCard(data, t, go));
+
   el.replaceChildren(
     stationHeader(data, stationId, go),
     h('main', 'body', undefined,
       h('p', 'st-scope', `${st?.name ?? ''}車站附近 2 公里內（走路約 30 分鐘）`),
-      h('div', 'cards', undefined, ...tripsOfStation(stationId).map((t) => tripCard(data, t, go)), h('div', 'gc-grid', undefined, ...cards), bus),
+      h('div', 'cards', undefined, h('div', 'gc-grid', undefined, ...cards), bus),
+      trips.length > 0 ? h('section', 'sec', undefined, h('h2', 'sec-title', '一日遊'), ...trips) : null,
       TONGXIAO_STATIONS.includes(stationId) ? link('通霄旅遊地圖', TONGXIAO_MAP, 'btn-primary btn-light') : null,
       nearby,
       train),

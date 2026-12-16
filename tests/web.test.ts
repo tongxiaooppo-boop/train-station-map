@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, templeTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import { GUIDES } from '../src/web/trip-guide';
 import { CACHE_PREFIX } from '../src/web/offline';
-import { TRIPS, seasonGroups } from '../src/web/trips';
+import { TRIPS, seasonGroups, tripsOfStation } from '../src/web/trips';
 import { DEALS, activeDeals } from '../src/web/deals';
 import { LUCKY } from '../src/web/lucky';
 import { SHUTTLES, namesText, stationShuttles, telHref, visibleShuttles, wayText } from '../src/web/shuttle';
@@ -140,6 +140,13 @@ describe('D21 一日遊', () => {
     expect(order(7)[0]).toBe('5–7月');
     expect(parentView({ kind: 'trip', tripId: '4080A' }, () => null)).toEqual({ kind: 'trips' });
     expect(parentView({ kind: 'trip', tripId: '4080A' }, (id) => (id === '4080' ? 'south' : null))).toEqual({ kind: 'trips', region: 'south' });
+  });
+  it('車站頁一日遊_正在開花的排前面_其餘照原順序', () => {
+    const ids = (st: string, m: number) => tripsOfStation(st, m).map((t) => t.id);
+    expect(ids('4220', 4)).toEqual(['4220D', '4220A', '4220B', '4220C']);
+    expect(ids('4220', 12)).toEqual(['4220A', '4220B', '4220C', '4220D']);
+    expect(ids('4140', 6)).toEqual(['4140B', '4140A']);
+    expect(ids('4140', 1)).toEqual(['4140A', '4140B']);
   });
   it('路線資料_編號時間與圖檔', () => {
     expect(new Set(TRIPS.map((t) => t.id)).size).toBe(TRIPS.length);
