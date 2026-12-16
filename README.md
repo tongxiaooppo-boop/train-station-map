@@ -14,7 +14,7 @@
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.webp" width="250" alt="首頁：選車站、我附近、查火車、一日遊、菜市場、出站就逛"> | <img src="docs/screenshots/trips.webp" width="250" alt="一日遊清單，分北中南東"> | <img src="docs/screenshots/trip.webp" width="250" alt="嘉義一日遊行程，每一站有時間和插圖"> |
 | **選車站** | **車站周邊** | **查火車** |
-| <img src="docs/screenshots/pick.webp" width="250" alt="依分區選車站"> | <img src="docs/screenshots/station.webp" width="250" alt="臺南站附近的景點、宮廟、小吃數量"> | <img src="docs/screenshots/train.webp" width="250" alt="臺南到臺北的下一班車與票價"> |
+| <img src="docs/screenshots/pick.webp" width="250" alt="依分區選車站"> | <img src="docs/screenshots/station.webp" width="250" alt="臺南站附近的景點、宮廟、小吃、市場數量，下面接一日遊"> | <img src="docs/screenshots/train.webp" width="250" alt="臺南到臺北的下一班車與票價"> |
 | **吃東西** | **宮廟** | **出站就逛** |
 | <img src="docs/screenshots/food.webp" width="250" alt="臺南站附近的名店地圖與清單"> | <img src="docs/screenshots/temple.webp" width="250" alt="臺南站附近的宮廟地圖與清單"> | <img src="docs/screenshots/stroll.webp" width="250" alt="出站走幾分鐘就到的景點"> |
 
