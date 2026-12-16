@@ -3,29 +3,33 @@ import type { CoreData } from './data';
 import { h, simpleHeader, stationById } from './dom';
 import { getHome, setHome } from './near';
 import { isInstalled, offlineBlock } from './offline';
-import { isBig, setBig } from './prefs';
+import { isBig, isPlainHome, setBig, setPlainHome } from './prefs';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
 
-function sizeBox(): HTMLElement {
-  const choice = (text: string, on: boolean) => {
+/** 兩顆鈕選一個：off 在左（預設）、on 在右。 */
+function twoWay(title: string, off: string, on: string, get: () => boolean, set: (v: boolean) => void, onCls = ''): HTMLElement {
+  const choice = (text: string, v: boolean) => {
     const b = h('button', 'seg-btn', text);
     b.type = 'button';
-    b.addEventListener('click', () => { setBig(on); sync(); });
+    b.addEventListener('click', () => { set(v); sync(); });
     return b;
   };
-  const normal = choice('一般', false);
-  const big = choice('大字', true);
-  big.classList.add('set-big');
+  const left = choice(off, false);
+  const right = choice(on, true);
+  if (onCls) right.classList.add(onCls);
   const sync = () => {
-    for (const [b, on] of [[normal, !isBig()], [big, isBig()]] as const) {
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
+    for (const [b, sel] of [[left, !get()], [right, get()]] as const) {
+      b.classList.toggle('on', sel);
+      b.setAttribute('aria-pressed', String(sel));
     }
   };
   sync();
-  return h('section', 'sec', undefined, h('h2', 'sec-title', '字的大小'), h('div', 'seg4 seg2', undefined, normal, big));
+  return h('section', 'sec', undefined, h('h2', 'sec-title', title), h('div', 'seg4 seg2', undefined, left, right));
 }
+
+const sizeBox = () => twoWay('字的大小', '一般', '大字', isBig, setBig, 'set-big');
+const plainBox = () => twoWay('首頁六張圖的字', '有車票底色', '沒有底色', isPlainHome, setPlainHome);
 
 function phoneBox(): HTMLElement | null {
   const parts: HTMLElement[] = [];
@@ -70,5 +74,5 @@ function homeBox(data: CoreData): HTMLElement {
 export function renderSettings(el: HTMLElement, data: CoreData, go: Go): void {
   el.replaceChildren(
     simpleHeader('設定', () => go({ kind: 'overview' })),
-    h('main', 'body', undefined, sizeBox(), phoneBox(), homeBox(data)));
+    h('main', 'body', undefined, sizeBox(), plainBox(), phoneBox(), homeBox(data)));
 }

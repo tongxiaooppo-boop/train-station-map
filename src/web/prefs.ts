@@ -25,3 +25,23 @@ export function setBig(on: boolean): void {
 export function applyBig(): void {
   document.documentElement.classList.toggle('big', isBig());
 }
+
+/** localStorage key：'1' 表示首頁六個選項的字不要車票底色（預設有底色）。 */
+export const PLAIN_KEY = 'train.homePlain' as const;
+
+export function isPlainHome(): boolean {
+  try {
+    return localStorage.getItem(PLAIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** 首頁每次打開都重畫，存起來就好。localStorage 例外忽略。 */
+export function setPlainHome(on: boolean): void {
+  try {
+    localStorage.setItem(PLAIN_KEY, on ? '1' : '0');
+  } catch {
+    // 忽略
+  }
+}
