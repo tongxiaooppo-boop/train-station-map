@@ -13,6 +13,7 @@
 .g-spot { --c: #4f6d8a; --soft: #edf1f5; --dk: #3d566e; --bd: #d5dee7; }
 .g-temple { --c: #7a4e6e; --soft: #f3ebf1; --dk: #5f3b55; --bd: #dfcfda; }
 .g-food { --c: #a8552e; --soft: #f8ece4; --dk: #8a4424; --bd: #ecd3c4; }
+.g-shuttle { --c: #96700f; --soft: #f7edcf; --dk: #66490a; --bd: #e2cf98; }
 .g-market { --c: #5e7a3a; --soft: #eef2e6; --dk: #4a622d; --bd: #d6e0c6; }
 
 * { box-sizing: border-box; }
@@ -344,3 +345,22 @@ html.big .train-card .tr-time { font-size: 24px; }
 .c-pick { --stub: #e8d6e3; --perf: #bf9fb6; color: #5f3b55; }
 /* 首頁一頁放完、不用滑（使用者 12-15）：矮螢幕把標題列和火車縮一點，讓位給六個選項 */
 @media (max-height: 700px) { .home .home-top { padding-top: calc(env(safe-area-inset-top) + 8px); padding-bottom: 8px; } .home-train { width: 82%; } html.big .home-train { width: 58%; } html.big .home-grid { margin-top: -6px; } }
+
+/* 12-16 觀光巴士：每條路線一張卡，狀態標籤＋打電話 */
+.bus-list { display: flex; flex-direction: column; gap: 10px; }
+.bus-card { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--bd); border-radius: 16px; background: var(--card); }
+.bus-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.bus-no, .bus-state { padding: 2px 10px; border-radius: 8px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.bus-no { background: var(--soft); color: var(--dk); }
+.bus-state { background: #e1ecd2; color: #3f5722; }
+.bus-state.s-holiday, .bus-state.s-book { background: #fbe3cf; color: #86430f; }
+.bus-state.s-ask { background: #e9e3da; color: #4d443b; }
+.bus-state.s-stop { background: #a8412a; color: #fff; }
+.bus-name { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.bus-way { font-size: 17px; }
+.bus-spots { font-size: 15px; color: var(--ink2); }
+.bus-note { font-size: 16px; font-weight: 700; color: #a8412a; }
+.bus-by { margin-top: 4px; font-size: 15px; color: var(--ink2); }
+.bus-call { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 12px; background: var(--btn); color: var(--btn-ink); font-size: 19px; font-weight: 700; text-decoration: none; }
+.bus-warn { padding: 12px 14px; border-radius: 16px; background: #f2c879; color: #2b2520; font-size: 18px; font-weight: 700; }
+.bus-warn span { display: inline-block; }

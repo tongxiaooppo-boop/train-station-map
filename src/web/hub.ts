@@ -5,6 +5,7 @@ import type { RegionId } from '../shared/regions';
 import type { CoreData } from './data';
 import { countLine, h, illustIcon, simpleHeader } from './dom';
 import { kindsOf, rankStations } from './rank';
+import { shuttleCard, visibleShuttles } from './shuttle';
 import type { Go } from './ui';
 import { formatDistance, viewToHash } from './view';
 import type { StrollFilter, View } from './view';
@@ -56,6 +57,7 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
 
   const body = h('div', 'body hub-body', undefined,
     intro, nearBtn,
+    isMarket ? null : shuttleCard('從車站搭車去山上、海邊', visibleShuttles().length, () => go({ kind: 'shuttles', region })),
     countLine('h2', 'sec-title', isMarket ? '下車走路就到的車站' : '出站就到的車站', ranked.length, total),
     seg);
 

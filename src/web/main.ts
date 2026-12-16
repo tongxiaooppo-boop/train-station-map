@@ -12,6 +12,7 @@ import { renderGoHome, renderNear, renderNearList, renderNearStroll } from './ne
 import { disposePickMap, renderPick } from './pick';
 import { applyBig } from './prefs';
 import { mountDeskFrame } from './desk';
+import { renderShuttles, renderStationShuttles } from './shuttle';
 import { renderStation } from './station';
 import { renderTrain, renderTrainStart } from './train';
 import { renderTrip, renderTrips } from './trip';
@@ -83,6 +84,8 @@ async function start(): Promise<void> {
     else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from, v.to);
     else if (v.kind === 'trips') renderTrips(page, data, v, go);
     else if (v.kind === 'trip') renderTrip(page, data, tripById(v.tripId)!, go);
+    else if (v.kind === 'shuttles') renderShuttles(page, v.region, go);
+    else if (v.kind === 'shuttle') renderStationShuttles(page, data, v.stationId, go);
     else if (v.kind === 'station') renderStation(page, data, v.stationId, go);
     else if (v.kind === 'list') renderList(page, data, v, go);
     else if (v.kind === 'near') renderNear(page, data, go).catch(() => showError('我附近載入失敗，請重新整理頁面再試一次。'));

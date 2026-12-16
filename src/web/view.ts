@@ -20,6 +20,9 @@ export const FOOD_PAGE_SIZE = 30;
 /** 出站就逛的篩選（D19）：全部＝景點＋夜市。 */
 export type StrollFilter = 'all' | 'spot' | 'nightmarket';
 
+/** 觀光巴士的分區：北中南東再加離島（離島沒有車站，其他頁用不到）。 */
+export type ShuttleRegion = RegionId | 'island';
+
 /** 沒指定分區時的預設分區（D19）。 */
 export const DEFAULT_REGION: RegionId = 'north';
 
@@ -30,6 +33,8 @@ export const DEFAULT_REGION: RegionId = 'north';
  *   region         分區地圖（全螢幕，可拖曳縮放）：從選車站的「放大地圖」進來，畫站點（熱區 >= 44px）
  *   markets        菜市場（D19）：「我附近的菜市場」＋分區站卡（依最近菜市場距離排）
  *   stroll         出站就逛（D19）：「我附近的景點、夜市」＋分區站卡＋篩選 全部／景點／夜市
+ *   shuttles       觀光巴士全台一頁：北中南東＋離島分頁，按縣市列（從出站就逛進來）
+ *   shuttle        在某站上車的觀光巴士（從車站首頁進來）
  *   nearStroll     我附近的景點＋夜市清單（D19）
  *   goHome         回家（D19）：定位 → 最近站 → 家的車次（沒設家先設定）
  *   trainStart     查火車起點（D19）：選從／到 → train；from 有值＝從車站頁按「查車次」帶來的出發站（C13：不靠 localStorage）；to 有值＝從一日遊帶來的目的站
@@ -47,6 +52,8 @@ export type View =
   | { kind: 'region'; region: RegionId }
   | { kind: 'markets'; region: RegionId }
   | { kind: 'stroll'; region: RegionId; filter: StrollFilter }
+  | { kind: 'shuttles'; region: ShuttleRegion }
+  | { kind: 'shuttle'; stationId: string }
   | { kind: 'nearStroll' }
   | { kind: 'goHome' }
   | { kind: 'trainStart'; from?: string; to?: string }
@@ -89,6 +96,7 @@ export function nearListTitle(group: PoiGroup, sub: ListSub): string {
  *   nearList            → '#/near/{group}'；group 為 market 且 sub 不是 'all' 時 '#/near/market/{sub}'（規則同 list）
  *   pick                → '#/pick/{region}'；markets → '#/markets/{region}'
  *   stroll              → '#/stroll/{region}'；filter 不是 'all' 時 '#/stroll/{region}/{filter}'
+ *   shuttles            → '#/shuttles/{region}'（region 可為 island）；shuttle → '#/s/{id}/shuttle'
  *   nearStroll          → '#/near/stroll'；goHome → '#/gohome'；trainStart → '#/train'
  *   trainStart 有 from → '#/train/{from}'；有 to → '#/train/{from 或 -}/{to}'；trips → '#/trips'，有 region 時 '#/trips/{region}'；trip → '#/trip/{id}'
  * hashToView：無法解析（空字串、未知 region、未知 group、未知 sub、未知 filter）一律回 { kind: 'overview' }；
@@ -103,6 +111,8 @@ export function viewToHash(v: View): string {
     case 'pick': return `#/pick/${v.region}`;
     case 'markets': return `#/markets/${v.region}`;
     case 'stroll': return v.filter === 'all' ? `#/stroll/${v.region}` : `#/stroll/${v.region}/${v.filter}`;
+    case 'shuttles': return `#/shuttles/${v.region}`;
+    case 'shuttle': return `#/s/${v.stationId}/shuttle`;
     case 'nearStroll': return '#/near/stroll';
     case 'goHome': return '#/gohome';
     case 'trainStart': return v.to ? `#/train/${v.from ?? '-'}/${v.to}` : v.from ? `#/train/${v.from}` : '#/train';
@@ -151,6 +161,10 @@ export function hashToView(hash: string): View {
     const f = parts[2] ?? 'all';
     return f === 'all' || f === 'spot' || f === 'nightmarket' ? { kind: 'stroll', region, filter: f } : overview;
   }
+  if (parts[0] === 'shuttles') {
+    const r = parts[1] ?? DEFAULT_REGION;
+    return isRegion(r) || r === 'island' ? { kind: 'shuttles', region: r } : overview;
+  }
   if (parts[0] === 'gohome') return { kind: 'goHome' };
   if (parts[0] === 'trips') return isRegion(parts[1]) || parts[1] === 'season' ? { kind: 'trips', region: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'trip') return parts[1] ? { kind: 'trip', tripId: parts[1] } : { kind: 'trips' };
@@ -170,6 +184,7 @@ export function hashToView(hash: string): View {
   const stationId = parts[1];
   const seg = parts[2];
   if (seg === undefined) return { kind: 'station', stationId };
+  if (seg === 'shuttle') return { kind: 'shuttle', stationId };
   if (seg === 'train') return parts[3] ? { kind: 'train', stationId, toId: parts[3] } : { kind: 'train', stationId };
   const g = parseGroup(seg, parts[3]);
   return g ? { kind: 'list', stationId, ...g } : overview;
@@ -177,7 +192,7 @@ export function hashToView(hash: string): View {
 
 /**
  * 上一層（D19）：
- *   list → station；train → trainStart；
+ *   list、shuttle → station；shuttles → stroll（同區；離島回北部）；train → trainStart；
  *   nearList：group 為 food（任何 sub）、spot 或 sub 為 all → near；group 為 market 且 sub 為 market／nightmarket（從菜市場頁進來）→ overview；
  *   nearStroll → overview；region → pick(同區)；station → 該站所屬分區的 pick（regionOf 回 null 則 overview）；
  *   trip → trips（該路線車站所屬分區；路線編號＝車站 id＋一個字母）；
@@ -185,7 +200,9 @@ export function hashToView(hash: string): View {
  */
 export function parentView(v: View, regionOf: (stationId: string) => RegionId | null): View {
   switch (v.kind) {
-    case 'list': return { kind: 'station', stationId: v.stationId };
+    case 'list':
+    case 'shuttle': return { kind: 'station', stationId: v.stationId };
+    case 'shuttles': return { kind: 'stroll', region: v.region === 'island' ? DEFAULT_REGION : v.region, filter: 'all' };
     case 'train': return { kind: 'trainStart' };
     case 'trip': {
       const region = regionOf(v.tripId.slice(0, -1));

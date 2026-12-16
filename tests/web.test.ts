@@ -7,6 +7,7 @@ import { CACHE_PREFIX } from '../src/web/offline';
 import { TRIPS, seasonGroups } from '../src/web/trips';
 import { DEALS, activeDeals } from '../src/web/deals';
 import { LUCKY } from '../src/web/lucky';
+import { SHUTTLES, namesText, stationShuttles, telHref, visibleShuttles, wayText } from '../src/web/shuttle';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -373,5 +374,38 @@ describe('吉祥車票', () => {
       expect(name.get(t.toId), t.words).toBe(t.to);
     }
     expect(new Set(LUCKY.map((t) => t.words)).size).toBe(LUCKY.length);
+  });
+});
+
+describe('觀光巴士', () => {
+  const byId = (today: string, id: string) => visibleShuttles(today).find((s) => s.id === id);
+  it('網址來回一致，返回鍵回上一層', () => {
+    for (const x of ['#/shuttles/south', '#/shuttles/island', '#/s/4080/shuttle']) expect(viewToHash(hashToView(x))).toBe(x);
+    expect(hashToView('#/shuttles/xx')).toEqual({ kind: 'overview' });
+    expect(parentView({ kind: 'shuttles', region: 'island' }, () => null)).toEqual({ kind: 'stroll', region: 'north', filter: 'all' });
+    expect(parentView({ kind: 'shuttle', stationId: '4080' }, () => null)).toEqual({ kind: 'station', stationId: '4080' });
+  });
+  it('停駛期、過季依日期判斷', () => {
+    expect(byId('2026-12-27', 'R0079')?.state).toBe('stop');
+    expect(byId('2026-12-28', 'R0079')).toMatchObject({ state: 'holiday', note: '' });
+    expect(byId('2026-12-31', 'R0056')?.state).toBe('run');
+    expect(byId('2027-01-01', 'R0056')?.state).toBe('stop');
+    expect(byId('2026-12-27', 'L05')?.state).toBe('holiday');
+    expect(byId('2026-12-28', 'L05')).toBeUndefined();
+  });
+  it('停駛的排最後；撥號帶分機；起訖文字', () => {
+    expect(stationShuttles('4080', '2026-12-16').at(-1)?.id).toBe('R0079');
+    expect(telHref({ tel: '06-243-6258', ext: '237' })).toBe('tel:062436258,237');
+    expect(wayText({ from: 'A', to: 'A' })).toBe('A上車，繞一圈回來');
+    expect(wayText({ from: '', to: '' })).toBe('');
+    expect(namesText([{ name: '礁溪線-A線' }, { name: '礁溪線-B線' }])).toBe('礁溪線');
+  });
+  it('每條都有電話，編號不重複', () => {
+    for (const s of SHUTTLES) expect(s.tel, s.name).toMatch(/^0[\d-]{8,12}$/);
+    expect(new Set(SHUTTLES.map((s) => s.id)).size).toBe(SHUTTLES.length);
+  });
+  it.skipIf(!existsSync('public/data/stations.json'))('車站代號都在車站資料裡', () => {
+    const ids = new Set((JSON.parse(readFileSync('public/data/stations.json', 'utf8')) as { id: string }[]).map((x) => x.id));
+    for (const s of SHUTTLES) for (const id of s.stations) expect(ids.has(id), `${s.name} ${id}`).toBe(true);
   });
 });

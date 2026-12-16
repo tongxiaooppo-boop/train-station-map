@@ -2,6 +2,7 @@
 import { NEARBY_KEYWORDS, nearbySearchUrl } from '../shared/gmaps';
 import type { CoreData } from './data';
 import { h, link, stationById, stationHeader } from './dom';
+import { namesText, shuttleCard, stationShuttles } from './shuttle';
 import { tripCard } from './trip';
 import { TONGXIAO_MAP, TONGXIAO_STATIONS, tripsOfStation } from './trips';
 import type { Go } from './ui';
@@ -42,6 +43,10 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
     card.addEventListener('click', () => go({ kind: 'list', stationId, group: g, sub: 'all' }));
     return card;
   });
+
+  // 觀光巴士：在這站上車、現在有開的才出現
+  const buses = stationShuttles(stationId).filter((s) => s.state !== 'stop');
+  if (buses.length) cards.push(shuttleCard(namesText(buses), buses.length, () => go({ kind: 'shuttle', stationId })));
 
   const nearby = h('section', 'sec', undefined,
     h('h2', 'sec-title', 'Google 找附近'),

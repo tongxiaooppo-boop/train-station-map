@@ -294,5 +294,15 @@
     "lat": 22.553563,
     "lng": 120.539562,
     "source": "實地定位"
+  },
+  {
+    "id": "extra:way/1098244728",
+    "kind": "nightmarket",
+    "name": "大慶夜市",
+    "lat": 24.122832,
+    "lng": 120.655712,
+    "source": "OpenStreetMap",
+    "address": "臺中市南區建國南路一段208號",
+    "hours": "週三、五、六、日 17:00–24:00"
   }
 ]

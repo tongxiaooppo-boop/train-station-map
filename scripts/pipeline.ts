@@ -421,18 +421,19 @@ export function normalizeMarkets(rawGeo: unknown): Poi[] {
 
 /**
  * data/curated/markets-extra.json（D16，R4 查證的名冊漏收市場）→ Poi[]。
- * 只輸出 id、kind、name、lat、lng、source（資料檔 source 為「實地定位」時輸出「自行查證（地圖定位）」，其餘一律「OpenStreetMap（自行查證）」）；station、query 兩欄是對帳用，不進網站。
+ * 只輸出 id、kind、name、lat、lng、source（資料檔 source 為「實地定位」時輸出「自行查證（地圖定位）」，其餘一律「OpenStreetMap（自行查證）」）；station、query 兩欄是對帳用，不進網站。address、hours 選填，有寫才輸出。
  * id 必須以 extra: 開頭、kind 必須是 market／nightmarket、座標必須是數字，不符就丟 Error（資料檔是人工維護的，錯了要擋下來）。
  */
 export function normalizeExtraMarkets(raw: unknown): Poi[] {
   if (!Array.isArray(raw)) throw new Error('markets-extra.json 必須是陣列');
   return raw.map((row: Record<string, unknown>) => {
-    const { id, kind, name, lat, lng, source } = row;
+    const { id, kind, name, lat, lng, source, address, hours } = row;
     if (typeof id !== 'string' || !id.startsWith('extra:') || (kind !== 'market' && kind !== 'nightmarket')
       || typeof name !== 'string' || !name || typeof lat !== 'number' || typeof lng !== 'number') {
       throw new Error(`markets-extra.json 格式錯誤：${JSON.stringify(row)}`);
     }
-    return { id, kind, name, lat: roundCoord(lat), lng: roundCoord(lng), source: source === '實地定位' ? '自行查證（地圖定位）' : 'OpenStreetMap（自行查證）' };
+    return { id, kind, name, lat: roundCoord(lat), lng: roundCoord(lng), source: source === '實地定位' ? '自行查證（地圖定位）' : 'OpenStreetMap（自行查證）',
+      ...(typeof address === 'string' && address ? { address } : {}), ...(typeof hours === 'string' && hours ? { hours } : {}) };
   });
 }
 
