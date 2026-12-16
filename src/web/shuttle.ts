@@ -100,13 +100,14 @@ export function shuttleCard(desc: string, count: number, onClick: () => void): H
   return card;
 }
 
-/** 先列幾個景點，其餘按了才展開。 */
-export const SPOTS_SHOWN = 5;
+/** 景點這個數以下全列；超過的先列 SPOTS_SHOWN 個，其餘按了才展開。 */
+const SPOTS_ALL = 5;
+const SPOTS_SHOWN = 3;
 
 function spotLines(s: ShuttleNow): HTMLElement[] {
-  const short = h('div', 'bus-spots', s.spots.slice(0, SPOTS_SHOWN).join('、'));
   if (s.spots.length === 0) return [];
-  if (s.spots.length <= SPOTS_SHOWN) return [short];
+  if (s.spots.length <= SPOTS_ALL) return [h('div', 'bus-spots', s.spots.join('、'))];
+  const short = h('div', 'bus-spots', s.spots.slice(0, SPOTS_SHOWN).join('、'));
   const full = h('ul', 'bus-all', undefined, ...s.spots.map((x) => h('li', undefined, undefined,
     h('span', 'bus-all-name', x), s.off?.[x] ? h('span', 'bus-all-off', s.off[x]) : null)));
   const btn = h('button', 'bus-more');
