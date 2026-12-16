@@ -29,10 +29,15 @@ function sizeBox(): HTMLElement {
 
 function phoneBox(): HTMLElement | null {
   const parts: HTMLElement[] = [];
-  // 已經從桌面圖示打開就不用再教安裝
-  if (!isInstalled()) {
+  // 從桌面圖示打開＝已經裝好：不放大按鈕，但留一行說明，不然會以為「安裝」壞了（使用者 12-16）。
+  const url = `${import.meta.env.BASE_URL}install.html`;
+  if (isInstalled()) {
+    const how = h('a', 'link', '看安裝方法');
+    how.href = url;
+    parts.push(h('div', 'set-done', undefined, h('span', undefined, '已經放到手機桌面了'), how));
+  } else {
     const add = h('a', 'btn-primary btn-light set-link', '安裝到手機桌面');
-    add.href = `${import.meta.env.BASE_URL}install.html`;
+    add.href = url;
     parts.push(add, h('p', 'note', '像 App 一樣，點圖示就打開。'));
   }
   const save = offlineBlock();

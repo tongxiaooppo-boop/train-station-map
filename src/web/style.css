@@ -336,6 +336,8 @@ html.big .train-card .tr-time { font-size: 24px; }
 .seg2 .seg-btn { min-height: 56px; font-size: 18px; }
 .seg2 .set-big { font-size: 23px; }
 .set-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.set-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; font-size: 16px; }
+.set-done .link { display: inline-flex; align-items: center; min-height: 48px; }
 .set-home { font-size: 22px; font-weight: 700; }
 /* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
 .c-near { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
