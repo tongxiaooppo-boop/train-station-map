@@ -12,7 +12,7 @@
 
 | 首頁 | 一日遊 | 照著走的行程 |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/home.webp" width="250" alt="首頁：我附近、一日遊、查火車、菜市場、出站就逛、選車站"> | <img src="docs/screenshots/trips.webp" width="250" alt="一日遊清單，分北中南東"> | <img src="docs/screenshots/trip.webp" width="250" alt="嘉義一日遊行程，每一站有時間和插圖"> |
+| <img src="docs/screenshots/home.webp" width="250" alt="首頁：選車站、我附近、查火車、一日遊、菜市場、出站就逛"> | <img src="docs/screenshots/trips.webp" width="250" alt="一日遊清單，分北中南東"> | <img src="docs/screenshots/trip.webp" width="250" alt="嘉義一日遊行程，每一站有時間和插圖"> |
 | **選車站** | **車站周邊** | **查火車** |
 | <img src="docs/screenshots/pick.webp" width="250" alt="依分區選車站"> | <img src="docs/screenshots/station.webp" width="250" alt="臺南站附近的景點、宮廟、小吃數量"> | <img src="docs/screenshots/train.webp" width="250" alt="臺南到臺北的下一班車與票價"> |
 | **吃東西** | **宮廟** | **出站就逛** |
