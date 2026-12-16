@@ -28,7 +28,8 @@ for (const t of TABS) $(`t-${t}`).addEventListener('click', () => show(t));
 $('t-saf').addEventListener('click', () => browser(false));
 $('t-chr').addEventListener('click', () => browser(true));
 browser(/CriOS/.test(ua)); // iPhone 的 Chrome
-show(location.hash === '#off' ? 'off' : /Android/i.test(ua) ? 'and' : 'ios');
+// 用 #save：和區塊 id（off）同名的話，瀏覽器會自己往下捲到那一區。
+show(location.hash === '#save' ? 'off' : /Android/i.test(ua) ? 'and' : 'ios');
 $('inapp').hidden = !/\bLine\/|FBAN|FBAV|FB_IAB|Instagram/.test(ua);
 $('download').append(offlineBlock() ?? '這個瀏覽器不能下載，請改用 Safari 或 Chrome 打開。');
 

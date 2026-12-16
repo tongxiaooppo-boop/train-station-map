@@ -71,7 +71,7 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   // 12-16 使用者定：標題列是 安裝｜大字｜家。已從桌面圖示打開就改成「下載」（iPhone 要在這裡下載才存得到）。
   const installed = isInstalled();
   const add = h('a', 'add-go', installed ? '下載' : '安裝');
-  add.href = `${import.meta.env.BASE_URL}install.html${installed ? '#off' : ''}`;
+  add.href = `${import.meta.env.BASE_URL}install.html${installed ? '#save' : ''}`;
   add.setAttribute('aria-label', installed ? '下載到手機，沒網路也能看' : '安裝到手機桌面');
   const home = h('button', 'home-go', undefined, illustIcon('home-go-icon', 'home', HOME_ICON), h('span', undefined, '家'));
   home.type = 'button';
