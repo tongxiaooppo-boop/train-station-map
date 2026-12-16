@@ -1,4 +1,4 @@
-// 首頁：6 張入口圖卡＋右上「安裝」「大字」「家」（D21：回家由圖卡改成小鈕，空出的格子放一日遊）（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
+// 首頁：6 張入口圖卡＋右上「安裝」「大字」「家」三張小車票（D21：回家由圖卡改成小鈕，空出的格子放一日遊）（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
 import { h, illustIcon } from './dom';
 import { isInstalled } from './offline';
@@ -9,7 +9,6 @@ import type { View } from './view';
 
 const SVG_OPEN = '<svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 
-const HOME_ICON = `${SVG_OPEN}<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>`;
 
 interface HomeCard {
   id: string;
@@ -73,7 +72,7 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   const add = h('a', 'add-go', installed ? '下載' : '安裝');
   add.href = `${import.meta.env.BASE_URL}install.html${installed ? '#save' : ''}`;
   add.setAttribute('aria-label', installed ? '下載到手機，沒網路也能看' : '安裝到手機桌面');
-  const home = h('button', 'home-go', undefined, illustIcon('home-go-icon', 'home', HOME_ICON), h('span', undefined, '家'));
+  const home = h('button', 'home-go', '家');
   home.type = 'button';
   home.setAttribute('aria-label', '回家，最近車站到家的班次');
   home.addEventListener('click', () => go({ kind: 'goHome' }));

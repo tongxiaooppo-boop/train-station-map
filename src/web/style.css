@@ -137,11 +137,6 @@ a.btn-primary { display: flex; align-items: center; justify-content: center; tex
 .home-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top) + 14px) 14px 10px; }
 .home-title { font-size: 26px; white-space: nowrap; font-weight: 700; line-height: 1.2; }
 .home-tools { display: flex; gap: 8px; flex: none; }
-.home-go { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 12px 0 6px; border: 2px solid #d9a441; border-radius: 22px; background: #f7dba6; font-size: 16px; font-weight: 700; flex: none; }
-.home-go-icon { display: flex; width: 34px; height: 34px; }
-.home-go-icon img, .home-go-icon svg { width: 100%; height: 100%; object-fit: contain; }
-.big-toggle { min-height: 48px; padding: 0 12px; border: 2px solid var(--ink2); border-radius: 22px; background: var(--card); font-size: 16px; font-weight: 700; flex: none; }
-.big-toggle.on { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
 .hub-intro-icon img { width: 58px; height: 58px; object-fit: contain; border-radius: 50%; }
 html.big #page { zoom: 1.15; }
 
@@ -321,7 +316,6 @@ html.big .train-card .tr-time { font-size: 24px; }
 .lucky-route { font-size: 17px; font-weight: 700; }
 .lucky-go { flex: none; min-height: 48px; padding: 0 12px; border: 1px solid #d9b98a; border-radius: 22px; background: var(--card); color: var(--link); font-size: 16px; font-weight: 700; }
 .deals + .deals { margin-top: 12px; }
-.home-go-icon img { mix-blend-mode: multiply; }
 /* 12-15 首頁（使用者選 A 版）：台灣淡彩當整頁底圖，新自強號橫在標題下，六張圖＋車票整齊兩欄 */
 .home { background: var(--trip-paper); }
 .home-body { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100%; background: var(--trip-paper); }
@@ -340,13 +334,15 @@ html.big .train-card .tr-time { font-size: 24px; }
 .home .home-top { gap: 6px; padding-left: 12px; padding-right: 12px; }
 .home .home-title { font-size: 23px; }
 .home .home-tools { gap: 6px; }
-.home .big-toggle { padding: 0 10px; }
-.home .home-go { gap: 2px; padding: 0 12px 0 6px; }
-.home .home-go-icon { width: 28px; height: 28px; }
-.add-go { display: flex; align-items: center; min-height: 48px; padding: 0 10px; border: 2px solid #a8412a; border-radius: 22px; background: #a8412a; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; flex: none; }
+/* 使用者 12-16 定：三顆和下面六張車票同一套（虛線框、淡色），一樣大，不放圖 */
+.home .home-tools > * { display: flex; align-items: center; justify-content: center; width: 58px; min-height: 48px; padding: 0; border: 0; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -4px; font-size: 17px; font-weight: 700; text-decoration: none; }
+.home .home-tools > :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.home .add-go { --stub: #f2d6c4; --perf: #d4a487; color: #8a4424; }
+.home .big-toggle { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
+.home .big-toggle.on { --stub: var(--btn); color: var(--btn-ink); }
+.home .home-go { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }
 html.big .home .home-title { font-size: 19px; }
-html.big .home .big-toggle, html.big .add-go { padding: 0 7px; font-size: 15px; }
-html.big .home .home-go { padding: 0 10px 0 4px; font-size: 15px; }
+html.big .home .home-tools > * { width: 48px; font-size: 16px; }
 /* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
 .c-near { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
 .c-trip { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }
