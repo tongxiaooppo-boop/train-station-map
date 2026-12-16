@@ -87,9 +87,9 @@ export function namesText(list: Pick<Shuttle, 'name'>[]): string {
   return names.slice(0, 3).join('、') + (names.length > 3 ? '等' : '');
 }
 
-/** 入口大卡（車站首頁、出站就逛共用）。 */
-export function shuttleCard(desc: string, count: number, onClick: () => void): HTMLButtonElement {
-  const card = h('button', 'group-card g-shuttle', undefined,
+/** 入口卡（車站首頁、出站就逛共用）。small：出站就逛用小字，不要比站名大。 */
+export function shuttleCard(desc: string, count: number, onClick: () => void, small = false): HTMLButtonElement {
+  const card = h('button', `group-card g-shuttle${small ? ' gc-small' : ''}`, undefined,
     h('div', 'gc-text', undefined, h('div', 'gc-title', TITLE), h('div', 'gc-desc', desc)),
     h('div', 'gc-right', undefined,
       h('div', 'gc-count', undefined, document.createTextNode(String(count)), h('span', 'gc-unit', '條')),

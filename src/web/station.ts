@@ -11,12 +11,6 @@ import { countByGroup } from './view';
 import type { PoiGroup } from './view';
 
 export const GROUP_LABEL: Record<PoiGroup, string> = { spot: '景點', temple: '宮廟', food: '吃東西', market: '市場' };
-const GROUP_DESC: Record<PoiGroup, string> = {
-  spot: '古蹟、博物館、公園',
-  temple: '有名的大廟、古廟',
-  food: '傳統小吃、名店、觀光署推薦',
-  market: '菜市場、夜市',
-};
 const GROUPS: PoiGroup[] = ['spot', 'temple', 'food', 'market'];
 /** R7-U9：數字加單位，長輩不用找下方說明。 */
 const GROUP_UNIT: Record<PoiGroup, string> = { spot: '處', temple: '座', food: '家', market: '處' };
@@ -31,13 +25,9 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
   const counts = countByGroup(entries, data.pois);
 
   const cards = GROUPS.map((g) => {
-    const card = h('button', `group-card g-${g}`, undefined,
-      h('div', 'gc-text', undefined,
-        h('div', 'gc-title', GROUP_LABEL[g]),
-        h('div', 'gc-desc', GROUP_DESC[g])),
-      h('div', 'gc-right', undefined,
-        h('div', 'gc-count', undefined, document.createTextNode(String(counts[g])), h('span', 'gc-unit', GROUP_UNIT[g])),
-        h('div', 'gc-go', '查看 ›')));
+    const card = h('button', `group-card gc-half g-${g}`, undefined,
+      h('div', 'gc-title', GROUP_LABEL[g]),
+      h('div', 'gc-count', undefined, document.createTextNode(String(counts[g])), h('span', 'gc-unit', GROUP_UNIT[g])));
     card.type = 'button';
     card.setAttribute('aria-label', `${GROUP_LABEL[g]}，2 公里內 ${counts[g]} ${GROUP_UNIT[g]}`);
     card.addEventListener('click', () => go({ kind: 'list', stationId, group: g, sub: 'all' }));
@@ -46,7 +36,7 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
 
   // 觀光巴士：在這站上車、現在有開的才出現
   const buses = stationShuttles(stationId).filter((s) => s.state !== 'stop');
-  if (buses.length) cards.push(shuttleCard(namesText(buses), buses.length, () => go({ kind: 'shuttle', stationId })));
+  const bus = buses.length ? shuttleCard(namesText(buses), buses.length, () => go({ kind: 'shuttle', stationId }), true) : null;
 
   const nearby = h('section', 'sec', undefined,
     h('h2', 'sec-title', 'Google 找附近'),
@@ -61,7 +51,7 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
     stationHeader(data, stationId, go),
     h('main', 'body', undefined,
       h('p', 'st-scope', `${st?.name ?? ''}車站附近 2 公里內（走路約 30 分鐘）`),
-      h('div', 'cards', undefined, ...tripsOfStation(stationId).map((t) => tripCard(data, t, go)), ...cards),
+      h('div', 'cards', undefined, ...tripsOfStation(stationId).map((t) => tripCard(data, t, go)), h('div', 'gc-grid', undefined, ...cards), bus),
       TONGXIAO_STATIONS.includes(stationId) ? link('通霄旅遊地圖', TONGXIAO_MAP, 'btn-primary btn-light') : null,
       nearby,
       train),

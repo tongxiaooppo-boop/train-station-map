@@ -57,7 +57,7 @@ export function renderHub(el: HTMLElement, data: CoreData, v: Extract<View, { ki
 
   const body = h('div', 'body hub-body', undefined,
     intro, nearBtn,
-    isMarket ? null : shuttleCard('從車站搭車去山上、海邊', visibleShuttles().length, () => go({ kind: 'shuttles', region })),
+    isMarket ? null : shuttleCard('從車站搭車去山上、海邊', visibleShuttles().length, () => go({ kind: 'shuttles', region }), true),
     countLine('h2', 'sec-title', isMarket ? '下車走路就到的車站' : '出站就到的車站', ranked.length, total),
     seg);
 

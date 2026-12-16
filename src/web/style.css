@@ -370,6 +370,15 @@ html.big .train-card .tr-time { font-size: 24px; }
 .bus-sec-n { font-size: 16px; white-space: nowrap; }
 .bus-county { margin: 0; }
 .group-card.g-shuttle { padding-block: 12px; }
+/* 車站頁四類排兩欄（使用者 2026-12-16 選 A），觀光公車少滑就看得到 */
+.gc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gc-half { min-height: 92px; padding: 10px 14px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+.gc-half .gc-title { font-size: 22px; }
+.gc-half .gc-count { font-size: 24px; }
+.gc-half .gc-unit { font-size: 16px; }
+.gc-small { min-height: 72px; padding-inline: 14px; }
+.gc-small .gc-title { font-size: 19px; }
+.gc-small .gc-count { font-size: 20px; }
 .bus-more { align-self: flex-start; min-height: 44px; padding: 0 16px; border: 1px solid var(--bd); border-radius: 22px; background: var(--soft); color: var(--dk); font-size: 16px; font-weight: 700; }
 .bus-all { margin: 4px 0; }
 .bus-all li { padding: 7px 0; border-top: 1px solid var(--line); }

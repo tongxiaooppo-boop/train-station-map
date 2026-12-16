@@ -304,5 +304,515 @@
     "source": "OpenStreetMap",
     "address": "臺中市南區建國南路一段208號",
     "hours": "週三、五、六、日 17:00–24:00"
+  },
+  {
+    "id": "extra:way/341883444",
+    "kind": "nightmarket",
+    "name": "七堵夜市",
+    "lat": 25.097205,
+    "lng": 121.714557,
+    "source": "OpenStreetMap",
+    "address": "基隆市七堵區明德一路",
+    "hours": "每天 18:00–23:00"
+  },
+  {
+    "id": "extra:way/1301435279",
+    "kind": "nightmarket",
+    "name": "樟樹灣夜市",
+    "lat": 25.065072,
+    "lng": 121.639508,
+    "source": "OpenStreetMap",
+    "address": "新北市汐止區樟樹二路120號對面",
+    "hours": "週三、六、日 17:00–23:45"
+  },
+  {
+    "id": "extra:node/12092325283",
+    "kind": "nightmarket",
+    "name": "弘道街夜市",
+    "lat": 25.048617,
+    "lng": 121.616802,
+    "source": "OpenStreetMap",
+    "address": "新北市汐止區弘道街10號",
+    "hours": "週二、五 17:00–23:00"
+  },
+  {
+    "id": "extra:node/8365952045",
+    "kind": "nightmarket",
+    "name": "樹林夜市",
+    "lat": 24.992369,
+    "lng": 121.427236,
+    "source": "OpenStreetMap",
+    "address": "新北市樹林區博愛街",
+    "hours": "每天 17:30–24:00"
+  },
+  {
+    "id": "extra:way/1336425254",
+    "kind": "nightmarket",
+    "name": "鶯歌龍鳳夜市",
+    "lat": 24.973223,
+    "lng": 121.332815,
+    "source": "OpenStreetMap",
+    "address": "新北市鶯歌區鳳三路157號",
+    "hours": "週三、五、六、日 17:00–22:30"
+  },
+  {
+    "id": "extra:relation/13287977",
+    "kind": "nightmarket",
+    "name": "中原夜市",
+    "lat": 24.955002,
+    "lng": 121.240521,
+    "source": "OpenStreetMap",
+    "address": "桃園市中壢區日新路、實踐路",
+    "hours": "每天 16:00–24:00"
+  },
+  {
+    "id": "extra:way/1015429247",
+    "kind": "nightmarket",
+    "name": "埔心夜市",
+    "lat": 24.920201,
+    "lng": 121.183533,
+    "source": "OpenStreetMap",
+    "address": "桃園市楊梅區埔心車站後站",
+    "hours": "週三、六 16:00–23:00"
+  },
+  {
+    "id": "extra:way/848254514",
+    "kind": "nightmarket",
+    "name": "湖口夜市",
+    "lat": 24.90349,
+    "lng": 121.049295,
+    "source": "OpenStreetMap",
+    "address": "新竹縣湖口鄉中興街140號",
+    "hours": "週四 17:30–22:30"
+  },
+  {
+    "id": "extra:way/848254513",
+    "kind": "nightmarket",
+    "name": "新豐夜市",
+    "lat": 24.869825,
+    "lng": 120.995921,
+    "source": "OpenStreetMap",
+    "address": "新竹縣新豐鄉康泰路、保康街口",
+    "hours": "週一 18:00–23:00"
+  },
+  {
+    "id": "extra:way/698222941",
+    "kind": "nightmarket",
+    "name": "明新夜市",
+    "lat": 24.869669,
+    "lng": 120.987624,
+    "source": "實地定位",
+    "address": "新竹縣新豐鄉康樂路一段、德昌街口",
+    "hours": "週三、五 17:30–22:30"
+  },
+  {
+    "id": "extra:way/779297735",
+    "kind": "nightmarket",
+    "name": "竹北夜市",
+    "lat": 24.839367,
+    "lng": 120.994118,
+    "source": "OpenStreetMap",
+    "address": "新竹縣竹北市環北路五段",
+    "hours": "週五、六、日 17:00–23:00"
+  },
+  {
+    "id": "extra:way/1019355873",
+    "kind": "nightmarket",
+    "name": "指澤宮夜市",
+    "lat": 24.804281,
+    "lng": 120.92321,
+    "source": "OpenStreetMap",
+    "address": "新竹市香山區延平路二段681號",
+    "hours": "週四 17:00–22:30（不固定，先看 Google 地圖）"
+  },
+  {
+    "id": "extra:node/11527599465",
+    "kind": "nightmarket",
+    "name": "新竹後站夜市",
+    "lat": 24.800924,
+    "lng": 120.974221,
+    "source": "OpenStreetMap",
+    "address": "新竹市東區公竹路",
+    "hours": "週二、五 17:00–23:00"
+  },
+  {
+    "id": "extra:node/7915419044",
+    "kind": "nightmarket",
+    "name": "竹中夜市",
+    "lat": 24.781003,
+    "lng": 121.032274,
+    "source": "OpenStreetMap",
+    "address": "新竹縣竹東鎮竹中路104巷",
+    "hours": "週一 17:00–22:00"
+  },
+  {
+    "id": "extra:way/848254519",
+    "kind": "nightmarket",
+    "name": "二重埔夜市",
+    "lat": 24.764817,
+    "lng": 121.057389,
+    "source": "OpenStreetMap",
+    "address": "新竹縣竹東鎮中興路三段39號",
+    "hours": "週四 18:00–23:00"
+  },
+  {
+    "id": "extra:node/4483647791",
+    "kind": "nightmarket",
+    "name": "竹東夜市",
+    "lat": 24.737274,
+    "lng": 121.096977,
+    "source": "OpenStreetMap",
+    "address": "新竹縣竹東鎮沿河街411號",
+    "hours": "週六 18:00–23:00"
+  },
+  {
+    "id": "extra:relation/14329818",
+    "kind": "nightmarket",
+    "name": "苑裡夜市",
+    "lat": 24.440102,
+    "lng": 120.652308,
+    "source": "OpenStreetMap",
+    "address": "苗栗縣苑裡鎮大同路",
+    "hours": "週六 18:00–22:00"
+  },
+  {
+    "id": "extra:way/1137591442",
+    "kind": "nightmarket",
+    "name": "大甲興順夜市",
+    "lat": 24.351379,
+    "lng": 120.620748,
+    "source": "OpenStreetMap",
+    "address": "臺中市大甲區仁愛街",
+    "hours": "週四 16:30–22:30"
+  },
+  {
+    "id": "extra:node/2935429938",
+    "kind": "nightmarket",
+    "name": "后里夜市",
+    "lat": 24.308205,
+    "lng": 120.724203,
+    "source": "OpenStreetMap",
+    "address": "臺中市后里區甲后路329巷1弄44號",
+    "hours": "週一、五 17:00–23:00（不固定，先看 Google 地圖）"
+  },
+  {
+    "id": "extra:way/1050973474",
+    "kind": "nightmarket",
+    "name": "清水五權夜市",
+    "lat": 24.277417,
+    "lng": 120.568034,
+    "source": "OpenStreetMap",
+    "address": "臺中市清水區五權路、民享路口",
+    "hours": "週三、五、六、日 17:00–24:00"
+  },
+  {
+    "id": "extra:way/389508315",
+    "kind": "nightmarket",
+    "name": "豐原廟東夜市",
+    "lat": 24.251148,
+    "lng": 120.719335,
+    "source": "OpenStreetMap",
+    "address": "臺中市豐原區中正路167巷",
+    "hours": "每天 10:00–23:00"
+  },
+  {
+    "id": "extra:way/375212968",
+    "kind": "nightmarket",
+    "name": "葫蘆墩觀光夜市",
+    "lat": 24.249438,
+    "lng": 120.730485,
+    "source": "OpenStreetMap",
+    "address": "臺中市豐原區豐東路89號",
+    "hours": "週三、五、六、日 17:00–23:00"
+  },
+  {
+    "id": "extra:way/654381760",
+    "kind": "nightmarket",
+    "name": "太平洋夜市",
+    "lat": 24.248132,
+    "lng": 120.719949,
+    "source": "OpenStreetMap",
+    "address": "臺中市豐原區陽明街",
+    "hours": "週三、五 17:30–23:00（不固定，先看 Google 地圖）"
+  },
+  {
+    "id": "extra:way/314250879",
+    "kind": "nightmarket",
+    "name": "梧棲中港觀光夜市",
+    "lat": 24.243545,
+    "lng": 120.544915,
+    "source": "OpenStreetMap",
+    "address": "臺中市梧棲區文昌路280號",
+    "hours": "週二、四、五、六 16:30–23:30"
+  },
+  {
+    "id": "extra:way/1021353888",
+    "kind": "nightmarket",
+    "name": "潭子勝利夜市",
+    "lat": 24.21609,
+    "lng": 120.698016,
+    "source": "OpenStreetMap",
+    "address": "臺中市潭子區雅潭路一段175號",
+    "hours": "週一、四、六 17:00–23:00（不固定，先看 Google 地圖）"
+  },
+  {
+    "id": "extra:way/938142619",
+    "kind": "nightmarket",
+    "name": "總站夜市",
+    "lat": 24.184592,
+    "lng": 120.708254,
+    "source": "OpenStreetMap",
+    "address": "臺中市北屯區敦富路、敦富一街口",
+    "hours": "週一、三、五、六、日 17:00–24:00"
+  },
+  {
+    "id": "extra:way/1221704564",
+    "kind": "nightmarket",
+    "name": "大肚夜市",
+    "lat": 24.155399,
+    "lng": 120.545327,
+    "source": "OpenStreetMap",
+    "address": "臺中市大肚區榮華街24號",
+    "hours": "週日 17:00–22:00"
+  },
+  {
+    "id": "extra:way/827362326",
+    "kind": "nightmarket",
+    "name": "精誠夜市",
+    "lat": 24.072358,
+    "lng": 120.526719,
+    "source": "OpenStreetMap",
+    "address": "彰化縣彰化市林森路162號",
+    "hours": "週三、五、六、日 18:00–01:00"
+  },
+  {
+    "id": "extra:way/584926201",
+    "kind": "nightmarket",
+    "name": "大村夜市",
+    "lat": 23.991846,
+    "lng": 120.544729,
+    "source": "OpenStreetMap",
+    "address": "彰化縣大村鄉大仁路一段（慈雲寺旁）",
+    "hours": "週四 17:00–23:00"
+  },
+  {
+    "id": "extra:way/583730703",
+    "kind": "nightmarket",
+    "name": "員林龍燈夜市",
+    "lat": 23.971572,
+    "lng": 120.568067,
+    "source": "OpenStreetMap",
+    "address": "彰化縣員林市龍富一街",
+    "hours": "週五、六、日 17:30–24:00"
+  },
+  {
+    "id": "extra:node/3656408925",
+    "kind": "nightmarket",
+    "name": "集集夜市",
+    "lat": 23.828308,
+    "lng": 120.78451,
+    "source": "OpenStreetMap",
+    "address": "南投縣集集鎮育才街188號",
+    "hours": "週二、六 傍晚起"
+  },
+  {
+    "id": "extra:way/1158978583",
+    "kind": "nightmarket",
+    "name": "石榴班夜市",
+    "lat": 23.723729,
+    "lng": 120.583814,
+    "source": "OpenStreetMap",
+    "address": "雲林縣斗六市石榴路",
+    "hours": "週四 17:00–24:00"
+  },
+  {
+    "id": "extra:node/3444562564",
+    "kind": "nightmarket",
+    "name": "斗六成功夜市",
+    "lat": 23.705177,
+    "lng": 120.550149,
+    "source": "OpenStreetMap",
+    "address": "雲林縣斗六市成功二街",
+    "hours": "週三、六 17:00–24:00"
+  },
+  {
+    "id": "extra:relation/16700405",
+    "kind": "nightmarket",
+    "name": "斗六觀光夜市",
+    "lat": 23.696207,
+    "lng": 120.544654,
+    "source": "OpenStreetMap",
+    "address": "雲林縣斗六市鎮南路560號",
+    "hours": "週二、六、日 17:00–23:00"
+  },
+  {
+    "id": "extra:way/945514629",
+    "kind": "nightmarket",
+    "name": "大林夜市",
+    "lat": 23.604634,
+    "lng": 120.461821,
+    "source": "OpenStreetMap",
+    "address": "嘉義縣大林鎮水源路49號旁",
+    "hours": "週一 17:00–22:00"
+  },
+  {
+    "id": "extra:way/491779901",
+    "kind": "nightmarket",
+    "name": "文化路夜市",
+    "lat": 23.477707,
+    "lng": 120.449842,
+    "source": "OpenStreetMap",
+    "address": "嘉義市西區文化路",
+    "hours": "每天 15:30–23:00"
+  },
+  {
+    "id": "extra:way/410311484",
+    "kind": "nightmarket",
+    "name": "嘉樂福夜市",
+    "lat": 23.471574,
+    "lng": 120.432666,
+    "source": "OpenStreetMap",
+    "address": "嘉義市西區博愛路二段467號",
+    "hours": "週四、五、六、日 18:00–24:00"
+  },
+  {
+    "id": "extra:way/556689398",
+    "kind": "nightmarket",
+    "name": "水上夜市",
+    "lat": 23.430672,
+    "lng": 120.411682,
+    "source": "實地定位",
+    "address": "嘉義縣水上鄉中正路（全家柳子林店後方空地）",
+    "hours": "週日 16:30–23:00"
+  },
+  {
+    "id": "extra:way/695758533",
+    "kind": "nightmarket",
+    "name": "善化夜市",
+    "lat": 23.127921,
+    "lng": 120.297859,
+    "source": "OpenStreetMap",
+    "address": "臺南市善化區建國路、興華路口",
+    "hours": "週二、五、日 18:00–22:00"
+  },
+  {
+    "id": "extra:way/1007931410",
+    "kind": "nightmarket",
+    "name": "南工夜市",
+    "lat": 23.014453,
+    "lng": 120.234369,
+    "source": "OpenStreetMap",
+    "address": "臺南市永康區中山南路260號",
+    "hours": "週一到週六 17:30–24:00"
+  },
+  {
+    "id": "extra:way/158820924",
+    "kind": "nightmarket",
+    "name": "小北成功夜市",
+    "lat": 23.011108,
+    "lng": 120.207822,
+    "source": "OpenStreetMap",
+    "address": "臺南市北區西門路四段171巷2號",
+    "hours": "週二、五 17:00–24:00"
+  },
+  {
+    "id": "extra:way/159014286",
+    "kind": "nightmarket",
+    "name": "小北觀光夜市",
+    "lat": 23.008238,
+    "lng": 120.206069,
+    "source": "OpenStreetMap",
+    "address": "臺南市北區西門路四段101號",
+    "hours": "每天 14:00–22:00"
+  },
+  {
+    "id": "extra:way/160095106",
+    "kind": "nightmarket",
+    "name": "大東夜市",
+    "lat": 22.982612,
+    "lng": 120.219241,
+    "source": "OpenStreetMap",
+    "address": "臺南市東區林森路一段276號",
+    "hours": "週一、二、五 18:00–01:00"
+  },
+  {
+    "id": "extra:way/1197708639",
+    "kind": "nightmarket",
+    "name": "路竹夜市",
+    "lat": 22.853674,
+    "lng": 120.26338,
+    "source": "OpenStreetMap",
+    "address": "高雄市路竹區民富街88號",
+    "hours": "週三、五、六 18:00–23:30"
+  },
+  {
+    "id": "extra:way/642844986",
+    "kind": "nightmarket",
+    "name": "岡山夜市",
+    "lat": 22.795105,
+    "lng": 120.298349,
+    "source": "OpenStreetMap",
+    "address": "高雄市岡山區中山北路79號",
+    "hours": "週一、五、六 17:00–24:00（不固定，先看 Google 地圖）"
+  },
+  {
+    "id": "extra:way/23709032",
+    "kind": "nightmarket",
+    "name": "後勁夜市",
+    "lat": 22.719686,
+    "lng": 120.311369,
+    "source": "OpenStreetMap",
+    "address": "高雄市楠梓區加昌路",
+    "hours": "週五、六 17:00–23:00"
+  },
+  {
+    "id": "extra:way/23552289",
+    "kind": "nightmarket",
+    "name": "瑞豐夜市",
+    "lat": 22.666245,
+    "lng": 120.299365,
+    "source": "OpenStreetMap",
+    "address": "高雄市左營區裕誠路、南屏路口",
+    "hours": "週二、四、五、六、日 17:00–24:00"
+  },
+  {
+    "id": "extra:way/112689335",
+    "kind": "nightmarket",
+    "name": "內惟夜市",
+    "lat": 22.660155,
+    "lng": 120.280892,
+    "source": "OpenStreetMap",
+    "address": "高雄市鼓山區九如四路1488號",
+    "hours": "週三、日 18:00–23:30"
+  },
+  {
+    "id": "extra:way/1083661063",
+    "kind": "nightmarket",
+    "name": "南埔夜市",
+    "lat": 23.964213,
+    "lng": 121.587464,
+    "source": "實地定位",
+    "address": "花蓮縣吉安鄉仁里村",
+    "hours": "週二 17:00–22:00（不固定，先看 Google 地圖）"
+  },
+  {
+    "id": "extra:node/7824682484",
+    "kind": "nightmarket",
+    "name": "池上夜市",
+    "lat": 23.124105,
+    "lng": 121.220292,
+    "source": "OpenStreetMap",
+    "address": "臺東縣池上鄉中正路75號",
+    "hours": "週三、六 17:00–22:00"
+  },
+  {
+    "id": "extra:way/407220330",
+    "kind": "nightmarket",
+    "name": "關山夜市",
+    "lat": 23.048934,
+    "lng": 121.163474,
+    "source": "實地定位",
+    "address": "臺東縣關山鎮中華路（關山市場周圍）",
+    "hours": "週四 17:00–22:00"
   }
 ]
