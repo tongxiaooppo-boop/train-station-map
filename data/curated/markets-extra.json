@@ -399,9 +399,9 @@
     "id": "extra:way/698222941",
     "kind": "nightmarket",
     "name": "明新夜市",
-    "lat": 24.869669,
-    "lng": 120.987624,
-    "source": "實地定位",
+    "lat": 24.869682,
+    "lng": 120.988122,
+    "source": "OpenStreetMap",
     "address": "新竹縣新豐鄉康樂路一段、德昌街口",
     "hours": "週三、五 17:30–22:30"
   },
@@ -679,9 +679,9 @@
     "id": "extra:way/556689398",
     "kind": "nightmarket",
     "name": "水上夜市",
-    "lat": 23.430672,
-    "lng": 120.411682,
-    "source": "實地定位",
+    "lat": 23.430549,
+    "lng": 120.411772,
+    "source": "OpenStreetMap",
     "address": "嘉義縣水上鄉中正路（全家柳子林店後方空地）",
     "hours": "週日 16:30–23:00"
   },
@@ -789,9 +789,9 @@
     "id": "extra:way/1083661063",
     "kind": "nightmarket",
     "name": "南埔夜市",
-    "lat": 23.964213,
-    "lng": 121.587464,
-    "source": "實地定位",
+    "lat": 23.964053,
+    "lng": 121.588407,
+    "source": "OpenStreetMap",
     "address": "花蓮縣吉安鄉仁里村",
     "hours": "週二 17:00–22:00（不固定，先看 Google 地圖）"
   },
@@ -809,10 +809,30 @@
     "id": "extra:way/407220330",
     "kind": "nightmarket",
     "name": "關山夜市",
-    "lat": 23.048934,
-    "lng": 121.163474,
-    "source": "實地定位",
+    "lat": 23.04903,
+    "lng": 121.16281,
+    "source": "OpenStreetMap",
     "address": "臺東縣關山鎮中華路（關山市場周圍）",
     "hours": "週四 17:00–22:00"
+  },
+  {
+    "id": "extra:roster/night22",
+    "kind": "nightmarket",
+    "name": "三義廣盛老街夜市",
+    "lat": 24.413176,
+    "lng": 120.771243,
+    "source": "OpenStreetMap",
+    "address": "苗栗縣三義鄉廣盛村中正路、水尾溪停車場",
+    "hours": "週五 17:00–21:30"
+  },
+  {
+    "id": "extra:roster/night71",
+    "kind": "nightmarket",
+    "name": "瑞穗夜市",
+    "lat": 23.493709,
+    "lng": 121.382155,
+    "source": "OpenStreetMap",
+    "address": "花蓮縣瑞穗鄉民權東路、中強路口",
+    "hours": "週二 18:00–22:00"
   }
 ]
