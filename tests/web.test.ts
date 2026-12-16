@@ -400,6 +400,15 @@ describe('觀光巴士', () => {
     expect(wayText({ from: '', to: '' })).toBe('');
     expect(namesText([{ name: '礁溪線-A線' }, { name: '礁溪線-B線' }])).toBe('礁溪線');
   });
+  it('下車站說明的景點都在景點清單裡，景點不重複', () => {
+    for (const s of SHUTTLES) {
+      expect(new Set(s.spots).size, s.name).toBe(s.spots.length);
+      for (const [k, v] of Object.entries(s.off ?? {})) {
+        expect(s.spots, s.name).toContain(k);
+        expect(v, s.name).not.toMatch(/美食購物|休閒娛樂|海岸風光|知性之旅|文化古蹟/);
+      }
+    }
+  });
   it('每條都有電話，編號不重複', () => {
     for (const s of SHUTTLES) expect(s.tel, s.name).toMatch(/^0[\d-]{8,12}$/);
     expect(new Set(SHUTTLES.map((s) => s.id)).size).toBe(SHUTTLES.length);

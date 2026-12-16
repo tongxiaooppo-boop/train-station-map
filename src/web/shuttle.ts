@@ -18,7 +18,10 @@ export interface Shuttle {
   /** 起訖站；查不到是空字串，相同表示繞一圈。 */
   from: string;
   to: string;
+  /** 沿途景點：最想去的排前面，不是行車順序。 */
   spots: string[];
+  /** 景點 → 下車站說明；站名和景點名不同、而且官網寫得清楚才有。 */
+  off?: Record<string, string>;
   /** 可以上車的台鐵站 id。 */
   stations: string[];
   by: string;
@@ -41,6 +44,10 @@ export type ShuttleState = Shuttle['status'] | 'stop';
 export type ShuttleNow = Shuttle & { state: ShuttleState };
 
 export const SHUTTLES = raw as Shuttle[];
+
+/** 入口與頁面名稱。不叫「觀光巴士」：會和旅行社的「台灣觀光巴士」套裝行程混淆。 */
+const TITLE = '台灣好行・觀光公車';
+const HAOXING = '台灣好行';
 
 const STATE_LABEL: Record<ShuttleState, string> = { run: '營運中', holiday: '假日才開', book: '要先預約', ask: '先問有沒有開', stop: '停駛中' };
 const SHUTTLE_REGIONS: { id: ShuttleRegion; name: string; counties: string[] }[] = [
@@ -83,14 +90,36 @@ export function namesText(list: Pick<Shuttle, 'name'>[]): string {
 /** 入口大卡（車站首頁、出站就逛共用）。 */
 export function shuttleCard(desc: string, count: number, onClick: () => void): HTMLButtonElement {
   const card = h('button', 'group-card g-shuttle', undefined,
-    h('div', 'gc-text', undefined, h('div', 'gc-title', '觀光巴士'), h('div', 'gc-desc', desc)),
+    h('div', 'gc-text', undefined, h('div', 'gc-title', TITLE), h('div', 'gc-desc', desc)),
     h('div', 'gc-right', undefined,
       h('div', 'gc-count', undefined, document.createTextNode(String(count)), h('span', 'gc-unit', '條')),
       h('div', 'gc-go', '查看 ›')));
   card.type = 'button';
-  card.setAttribute('aria-label', `觀光巴士，${count} 條`);
+  card.setAttribute('aria-label', `${TITLE}，${count} 條`);
   card.addEventListener('click', onClick);
   return card;
+}
+
+/** 先列幾個景點，其餘按了才展開。 */
+export const SPOTS_SHOWN = 5;
+
+function spotLines(s: ShuttleNow): HTMLElement[] {
+  const short = h('div', 'bus-spots', s.spots.slice(0, SPOTS_SHOWN).join('、'));
+  if (s.spots.length === 0) return [];
+  if (s.spots.length <= SPOTS_SHOWN) return [short];
+  const full = h('ul', 'bus-all', undefined, ...s.spots.map((x) => h('li', undefined, undefined,
+    h('span', 'bus-all-name', x), s.off?.[x] ? h('span', 'bus-all-off', s.off[x]) : null)));
+  const btn = h('button', 'bus-more');
+  btn.type = 'button';
+  const set = (open: boolean) => {
+    short.hidden = open;
+    full.hidden = !open;
+    btn.textContent = open ? '收起來' : `看全部 ${s.spots.length} 個景點`;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  btn.addEventListener('click', () => set(full.hidden));
+  set(false);
+  return [short, full, btn];
 }
 
 function routeCard(s: ShuttleNow): HTMLElement {
@@ -99,26 +128,38 @@ function routeCard(s: ShuttleNow): HTMLElement {
   const way = wayText(s);
   return h('li', 'bus-card', undefined,
     h('div', 'bus-tags', undefined,
-      s.no ? h('span', 'bus-no', s.no) : null,
+      s.no ? h('span', 'bus-no', `公車 ${s.no}`) : null,
+      h('span', 'bus-brand', s.brand),
       h('span', `bus-state s-${s.state}`, STATE_LABEL[s.state])),
     h('h3', 'bus-name', s.name),
     way ? h('div', 'bus-way', way) : null,
-    s.spots.length ? h('div', 'bus-spots', s.spots.join('、')) : null,
+    ...spotLines(s),
     s.note ? h('div', 'bus-note', s.note) : null,
     h('div', 'bus-by', s.ext ? `${s.by}，分機 ${s.ext}` : s.by),
     call);
 }
 
 const routeList = (list: ShuttleNow[]) => h('ul', 'bus-list', undefined, ...list.map(routeCard));
-const warn = () => h('p', 'bus-warn', undefined, h('span', undefined, '班次常變動，'), h('span', undefined, '去之前先打電話確認'));
+
+/** 分兩段：台灣好行在前，縣市政府自己辦的在後；body 決定段落裡怎麼排。 */
+function brandSections(list: ShuttleNow[], body: (part: ShuttleNow[]) => HTMLElement[]): HTMLElement[] {
+  return [
+    { name: HAOXING, part: list.filter((s) => s.brand === HAOXING) },
+    { name: '縣市觀光公車', part: list.filter((s) => s.brand !== HAOXING) },
+  ].filter((x) => x.part.length).map((x) => h('section', 'bus-sec', undefined,
+    h('h2', 'bus-sec-title', undefined, h('span', undefined, x.name), h('span', 'bus-sec-n', `${x.part.length} 條`)),
+    ...body(x.part)));
+}
+
+const warn = () => h('p', 'bus-warn', undefined, h('span', undefined, '班次常變動，'), h('span', undefined, '去之前先打電話確認。'), h('span', undefined, '等車看公車號碼'));
 
 /** 某站上車的觀光巴士。 */
 export function renderStationShuttles(el: HTMLElement, data: CoreData, stationId: string, go: Go): void {
   const list = stationShuttles(stationId);
   el.replaceChildren(
-    simpleHeader(`${stationById(data, stationId)?.name ?? ''}站 觀光巴士`, () => go({ kind: 'station', stationId })),
+    simpleHeader(TITLE, () => go({ kind: 'station', stationId }), { sub: `在${stationById(data, stationId)?.name ?? ''}站上車` }),
     h('main', 'body g-shuttle', undefined, warn(),
-      list.length ? routeList(list) : h('p', 'note', '這一站目前沒有觀光巴士')));
+      ...(list.length ? brandSections(list, (p) => [routeList(p)]) : [h('p', 'note', '這一站目前沒有路線')])));
 }
 
 /** 全台觀光巴士：分區分頁，按縣市列。 */
@@ -134,10 +175,11 @@ export function renderShuttles(el: HTMLElement, region: ShuttleRegion, go: Go): 
     });
     return b;
   }));
-  const groups = cur.counties.map((c) => ({ c, list: here.filter((s) => s.county === c) })).filter((g) => g.list.length);
+  const byCounty = (part: ShuttleNow[]) => cur.counties.map((c) => ({ c, list: part.filter((s) => s.county === c) })).filter((g) => g.list.length)
+    .map((g) => h('section', 'sec', undefined, h('h3', 'sec-title bus-county', g.c), routeList(g.list)));
   el.replaceChildren(
-    simpleHeader('觀光巴士', () => go(parentView({ kind: 'shuttles', region }, () => null))),
+    simpleHeader(TITLE, () => go(parentView({ kind: 'shuttles', region }, () => null))),
     h('main', 'body g-shuttle', undefined, warn(), seg,
       countLine('p', 'sec-title', `${cur.name}的路線`, here.length, all.length),
-      ...groups.map((g) => h('section', 'sec', undefined, h('h2', 'sec-title', g.c), routeList(g.list)))));
+      ...brandSections(here, byCounty)));
 }
