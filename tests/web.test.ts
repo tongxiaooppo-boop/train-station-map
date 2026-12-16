@@ -190,7 +190,7 @@ describe('D19 新畫面', () => {
     expect(viewToHash({ kind: 'nearStroll' })).toBe('#/near/stroll');
     expect(viewToHash({ kind: 'goHome' })).toBe('#/gohome');
     expect(viewToHash({ kind: 'trainStart' })).toBe('#/train');
-    for (const h of ['#/pick/east', '#/markets/south', '#/stroll/north/spot', '#/stroll/east', '#/near/stroll', '#/gohome', '#/train']) {
+    for (const h of ['#/pick/east', '#/markets/south', '#/stroll/north/spot', '#/stroll/east', '#/near/stroll', '#/gohome', '#/settings', '#/train']) {
       expect(viewToHash(hashToView(h))).toBe(h);
     }
   });
@@ -204,7 +204,7 @@ describe('D19 新畫面', () => {
   it('parentView', () => {
     const regionOf = () => null;
     for (const v of [{ kind: 'pick', region: 'east' }, { kind: 'markets', region: 'east' }, { kind: 'stroll', region: 'east', filter: 'spot' },
-      { kind: 'nearStroll' }, { kind: 'goHome' }, { kind: 'trainStart' }] as const) {
+      { kind: 'nearStroll' }, { kind: 'goHome' }, { kind: 'settings' }, { kind: 'trainStart' }] as const) {
       expect(parentView(v, regionOf)).toEqual({ kind: 'overview' });
     }
     expect(parentView({ kind: 'nearList', group: 'market', sub: 'market' }, regionOf)).toEqual({ kind: 'overview' });

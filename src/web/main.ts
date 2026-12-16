@@ -13,6 +13,7 @@ import { disposePickMap, renderPick } from './pick';
 import { applyBig } from './prefs';
 import { mountDeskFrame } from './desk';
 import { renderShuttles, renderStationShuttles } from './shuttle';
+import { renderSettings } from './settings';
 import { renderStation } from './station';
 import { renderTrain, renderTrainStart } from './train';
 import { renderTrip, renderTrips } from './trip';
@@ -81,6 +82,7 @@ async function start(): Promise<void> {
     else if (v.kind === 'markets' || v.kind === 'stroll') renderHub(page, data, v, go);
     else if (v.kind === 'nearStroll') renderNearStroll(page, data, go).catch(() => showError('清單載入失敗，請重新整理頁面再試一次。'));
     else if (v.kind === 'goHome') renderGoHome(page, data, go).catch(() => showError('回家頁載入失敗，請重新整理頁面再試一次。'));
+    else if (v.kind === 'settings') renderSettings(page, data, go);
     else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from, v.to);
     else if (v.kind === 'trips') renderTrips(page, data, v, go);
     else if (v.kind === 'trip') renderTrip(page, data, tripById(v.tripId)!, go);

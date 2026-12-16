@@ -147,7 +147,10 @@ export async function renderNear(el: HTMLElement, data: CoreData, go: Go): Promi
   const homeId = getHome(data);
   const homeSt = homeId ? stationById(data, homeId) : undefined;
   if (!homeId || !homeSt) {
-    showPicker();
+    // 先收成一顆鈕，不然整排縣市會把「吃東西」擠到很下面
+    homeBox.append(
+      button('btn-primary btn-light', '設定家裡的車站', showPicker),
+      h('p', 'note', '設一次就好，之後在這裡直接查回家的火車。'));
   } else if (homeId !== nearest.id) {
     homeBox.append(
       button('btn-primary', `${nearest.name} → ${homeSt.name} 的車次`, () => go({ kind: 'train', stationId: nearest.id, toId: homeId })),

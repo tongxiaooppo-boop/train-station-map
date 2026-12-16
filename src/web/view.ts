@@ -36,7 +36,8 @@ export const DEFAULT_REGION: RegionId = 'north';
  *   shuttles       觀光巴士全台一頁：北中南東＋離島分頁，按縣市列（從出站就逛進來）
  *   shuttle        在某站上車的觀光巴士（從車站首頁進來）
  *   nearStroll     我附近的景點＋夜市清單（D19）
- *   goHome         回家（D19）：定位 → 最近站 → 家的車次（沒設家先設定）
+ *   goHome         回家（D19）：定位 → 最近站 → 家的車次（沒設家先設定）；12-16 起首頁不放入口，留給舊書籤
+ *   settings       設定（12-16）：大字、安裝、下載、家裡的車站
  *   trainStart     查火車起點（D19）：選從／到 → train；from 有值＝從車站頁按「查車次」帶來的出發站（C13：不靠 localStorage）；to 有值＝從一日遊帶來的目的站
  *   trips          一日遊路線清單（D21）
  *   trip           一條一日遊路線（D21）；tripId 見 ./trips.ts，不存在時 main.ts 導回 trips
@@ -56,6 +57,7 @@ export type View =
   | { kind: 'shuttle'; stationId: string }
   | { kind: 'nearStroll' }
   | { kind: 'goHome' }
+  | { kind: 'settings' }
   | { kind: 'trainStart'; from?: string; to?: string }
   | { kind: 'trips'; region?: RegionId | 'season' }
   | { kind: 'trip'; tripId: string }
@@ -97,7 +99,7 @@ export function nearListTitle(group: PoiGroup, sub: ListSub): string {
  *   pick                → '#/pick/{region}'；markets → '#/markets/{region}'
  *   stroll              → '#/stroll/{region}'；filter 不是 'all' 時 '#/stroll/{region}/{filter}'
  *   shuttles            → '#/shuttles/{region}'（region 可為 island）；shuttle → '#/s/{id}/shuttle'
- *   nearStroll          → '#/near/stroll'；goHome → '#/gohome'；trainStart → '#/train'
+ *   nearStroll          → '#/near/stroll'；goHome → '#/gohome'；settings → '#/settings'；trainStart → '#/train'
  *   trainStart 有 from → '#/train/{from}'；有 to → '#/train/{from 或 -}/{to}'；trips → '#/trips'，有 region 時 '#/trips/{region}'；trip → '#/trip/{id}'
  * hashToView：無法解析（空字串、未知 region、未知 group、未知 sub、未知 filter）一律回 { kind: 'overview' }；
  * pick／markets／stroll 缺 region 時用 DEFAULT_REGION；stroll 缺 filter 為 'all'；
@@ -115,6 +117,7 @@ export function viewToHash(v: View): string {
     case 'shuttle': return `#/s/${v.stationId}/shuttle`;
     case 'nearStroll': return '#/near/stroll';
     case 'goHome': return '#/gohome';
+    case 'settings': return '#/settings';
     case 'trainStart': return v.to ? `#/train/${v.from ?? '-'}/${v.to}` : v.from ? `#/train/${v.from}` : '#/train';
     case 'trips': return v.region ? `#/trips/${v.region}` : '#/trips';
     case 'trip': return `#/trip/${v.tripId}`;
@@ -166,6 +169,7 @@ export function hashToView(hash: string): View {
     return isRegion(r) || r === 'island' ? { kind: 'shuttles', region: r } : overview;
   }
   if (parts[0] === 'gohome') return { kind: 'goHome' };
+  if (parts[0] === 'settings') return { kind: 'settings' };
   if (parts[0] === 'trips') return isRegion(parts[1]) || parts[1] === 'season' ? { kind: 'trips', region: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'trip') return parts[1] ? { kind: 'trip', tripId: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'train') {

@@ -136,7 +136,6 @@ a.btn-primary { display: flex; align-items: center; justify-content: center; tex
 /* D19：首頁、選車站 */
 .home-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top) + 14px) 14px 10px; }
 .home-title { font-size: 26px; white-space: nowrap; font-weight: 700; line-height: 1.2; }
-.home-tools { display: flex; gap: 8px; flex: none; }
 .hub-intro-icon img { width: 58px; height: 58px; object-fit: contain; border-radius: 50%; }
 html.big #page { zoom: 1.15; }
 
@@ -330,19 +329,14 @@ html.big .train-card .tr-time { font-size: 24px; }
 .hc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 81px; margin: 0 4px; padding: 6px 8px; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -5px; }
 .hc-title { font-size: 1.45em; font-weight: 700; line-height: 1.2; }
 .hc-sub { font-size: 14px; line-height: 1.35; text-wrap: balance; word-break: keep-all; }
-/* 標題列三顆鈕（12-16）：安裝｜大字｜家，360 px 開大字也要同一列 */
-.home .home-top { gap: 6px; padding-left: 12px; padding-right: 12px; }
-.home .home-title { font-size: 23px; }
-.home .home-tools { gap: 6px; }
-/* 使用者 12-16 定：三顆和下面六張車票同一套（虛線框、淡色），一樣大，不放圖 */
-.home .home-tools > * { display: flex; align-items: center; justify-content: center; width: 58px; min-height: 48px; padding: 0; border: 0; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -4px; font-size: 17px; font-weight: 700; text-decoration: none; }
-.home .home-tools > :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.home .add-go { --stub: #f2d6c4; --perf: #d4a487; color: #8a4424; }
-.home .big-toggle { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
-.home .big-toggle.on { --stub: var(--btn); color: var(--btn-ink); }
-.home .home-go { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }
-html.big .home .home-title { font-size: 19px; }
-html.big .home .home-tools > * { width: 48px; font-size: 16px; }
+/* 12-16 使用者定：標題列只有標題和純文字「設定」，不加框 */
+.home-set { flex: none; min-width: 48px; min-height: 48px; margin-right: -4px; padding: 0 4px; border: 0; background: transparent; color: var(--ink2); font-size: 18px; font-weight: 600; }
+/* 設定頁 */
+.seg2 { grid-template-columns: 1fr 1fr; }
+.seg2 .seg-btn { min-height: 56px; font-size: 18px; }
+.seg2 .set-big { font-size: 23px; }
+.set-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.set-home { font-size: 22px; font-weight: 700; }
 /* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
 .c-near { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
 .c-trip { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }

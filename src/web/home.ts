@@ -1,8 +1,6 @@
-// 首頁：6 張入口圖卡＋右上「安裝」「大字」「家」三張小車票（D21：回家由圖卡改成小鈕，空出的格子放一日遊）（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
+// 首頁：6 張入口圖卡＋右上純文字「設定」（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
 import { h, illustIcon } from './dom';
-import { isInstalled } from './offline';
-import { isBig, setBig } from './prefs';
 import type { Go } from './ui';
 import { DEFAULT_REGION } from './view';
 import type { View } from './view';
@@ -20,7 +18,7 @@ interface HomeCard {
 
 export const HOME_CARDS: HomeCard[] = [
   {
-    id: 'near', title: '我附近', sub: '最近車站、吃東西', view: { kind: 'near' },
+    id: 'near', title: '我附近', sub: '最近車站、回家、吃東西', view: { kind: 'near' },
     // 定位針
     icon: `${SVG_OPEN}<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>`,
   },
@@ -53,31 +51,11 @@ export const HOME_CARDS: HomeCard[] = [
 
 export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   el.classList.add('home');
-  // R7-U11：按鈕寫明作用，熱區 48px、框線加深；D21 旁邊多了「回家」，文字縮成 大字／小字
-  const big = h('button', 'big-toggle');
-  big.type = 'button';
-  const sync = () => {
-    const on = isBig();
-    big.textContent = on ? '小字' : '大字';
-    big.setAttribute('aria-label', on ? '恢復字級' : '放大文字');
-    big.classList.toggle('on', on);
-  };
-  sync();
-  big.addEventListener('click', () => {
-    setBig(!isBig());
-    sync();
-  });
-  // 12-16 使用者定：標題列是 安裝｜大字｜家。已從桌面圖示打開就改成「下載」（iPhone 要在這裡下載才存得到）。
-  const installed = isInstalled();
-  const add = h('a', 'add-go', installed ? '下載' : '安裝');
-  add.href = `${import.meta.env.BASE_URL}install.html${installed ? '#save' : ''}`;
-  add.setAttribute('aria-label', installed ? '下載到手機，沒網路也能看' : '安裝到手機桌面');
-  const home = h('button', 'home-go', '家');
-  home.type = 'button';
-  home.setAttribute('aria-label', '回家，最近車站到家的班次');
-  home.addEventListener('click', () => go({ kind: 'goHome' }));
-  const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'),
-    h('div', 'home-tools', undefined, add, big, home));
+  // 12-16 使用者定：標題列只留純文字「設定」（大字、安裝、下載、家裡的車站在 ./settings.ts；回家在「我附近」）。
+  const set = h('button', 'home-set', '設定');
+  set.type = 'button';
+  set.addEventListener('click', () => go({ kind: 'settings' }));
+  const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'), set);
 
   const cards = HOME_CARDS.map((card) => {
     const b = h('button', `home-card c-${card.id}`);
