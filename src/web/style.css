@@ -336,6 +336,17 @@ html.big .train-card .tr-time { font-size: 24px; }
 .hc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 81px; margin: 0 4px; padding: 6px 8px; border-radius: 6px; background: var(--stub); outline: 1px dashed var(--perf); outline-offset: -5px; }
 .hc-title { font-size: 1.45em; font-weight: 700; line-height: 1.2; }
 .hc-sub { font-size: 14px; line-height: 1.35; text-wrap: balance; word-break: keep-all; }
+/* 標題列三顆鈕（12-16）：安裝｜大字｜家，360 px 開大字也要同一列 */
+.home .home-top { gap: 6px; padding-left: 12px; padding-right: 12px; }
+.home .home-title { font-size: 23px; }
+.home .home-tools { gap: 6px; }
+.home .big-toggle { padding: 0 10px; }
+.home .home-go { gap: 2px; padding: 0 12px 0 6px; }
+.home .home-go-icon { width: 28px; height: 28px; }
+.add-go { display: flex; align-items: center; min-height: 48px; padding: 0 10px; border: 2px solid #a8412a; border-radius: 22px; background: #a8412a; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; flex: none; }
+html.big .home .home-title { font-size: 19px; }
+html.big .home .big-toggle, html.big .add-go { padding: 0 7px; font-size: 15px; }
+html.big .home .home-go { padding: 0 10px 0 4px; font-size: 15px; }
 /* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
 .c-near { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
 .c-trip { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }

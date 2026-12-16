@@ -1,6 +1,7 @@
-// 首頁：6 張入口圖卡＋右上「大字」「回家」（D21：回家由圖卡改成小鈕，空出的格子放一日遊）（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
+// 首頁：6 張入口圖卡＋右上「安裝」「大字」「家」（D21：回家由圖卡改成小鈕，空出的格子放一日遊）（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
 import { h, illustIcon } from './dom';
+import { isInstalled } from './offline';
 import { isBig, setBig } from './prefs';
 import type { Go } from './ui';
 import { DEFAULT_REGION } from './view';
@@ -67,13 +68,17 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
     setBig(!isBig());
     sync();
   });
-  // 要有「回家」兩個字：只放房子圖案會被當成「回首頁」
-  const home = h('button', 'home-go', undefined, illustIcon('home-go-icon', 'home', HOME_ICON), h('span', undefined, '回家'));
+  // 12-16 使用者定：標題列是 安裝｜大字｜家。已從桌面圖示打開就改成「下載」（iPhone 要在這裡下載才存得到）。
+  const installed = isInstalled();
+  const add = h('a', 'add-go', installed ? '下載' : '安裝');
+  add.href = `${import.meta.env.BASE_URL}install.html${installed ? '#off' : ''}`;
+  add.setAttribute('aria-label', installed ? '下載到手機，沒網路也能看' : '安裝到手機桌面');
+  const home = h('button', 'home-go', undefined, illustIcon('home-go-icon', 'home', HOME_ICON), h('span', undefined, '家'));
   home.type = 'button';
   home.setAttribute('aria-label', '回家，最近車站到家的班次');
   home.addEventListener('click', () => go({ kind: 'goHome' }));
   const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'),
-    h('div', 'home-tools', undefined, big, home));
+    h('div', 'home-tools', undefined, add, big, home));
 
   const cards = HOME_CARDS.map((card) => {
     const b = h('button', `home-card c-${card.id}`);

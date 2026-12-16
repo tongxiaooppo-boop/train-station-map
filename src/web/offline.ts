@@ -56,10 +56,15 @@ async function downloadAll(): Promise<number> {
   return failed;
 }
 
+/** 是不是從桌面圖示打開的。 */
+export function isInstalled(): boolean {
+  return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 /** iPhone 的 Safari 和主畫面 App 各存各的，要從主畫面打開再下載。 */
 function needsHomeScreen(): boolean {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  return ios && !matchMedia('(display-mode: standalone)').matches;
+  return ios && !isInstalled();
 }
 
 /** 一日遊頁最下面的按鈕；瀏覽器不支援就不放。 */

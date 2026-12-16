@@ -13,7 +13,7 @@ function offlineList(): Plugin {
         .map((f) => `${f.parentPath}/${f.name}`.replace(/\\/g, '/').replace(/^public\//, ''))
         .filter((f) => !f.startsWith('data/timetable/') && f !== 'sw.js');
       const code = Object.keys(bundle).filter((f) => f.startsWith('assets/'));
-      this.emitFile({ type: 'asset', fileName: 'offline.json', source: JSON.stringify(['./', ...code, ...files]) });
+      this.emitFile({ type: 'asset', fileName: 'offline.json', source: JSON.stringify(['./', 'install.html', ...code, ...files]) });
     },
   };
 }
@@ -22,4 +22,5 @@ function offlineList(): Plugin {
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [offlineList()],
+  build: { rollupOptions: { input: ['index.html', 'install.html'] } },
 });

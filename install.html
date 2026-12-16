@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>坐火車逛逛：安裝到手機</title>
+<meta name="description" content="把「坐火車逛逛」放到手機桌面，像 App 一樣點圖示就能開。iPhone、安卓都有圖解。">
+<meta name="apple-mobile-web-app-title" content="坐火車逛逛">
+<meta name="theme-color" content="#faf6ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<style>
+  :root { --dk: #2b2520; --bg: #faf6ef; --card: #fffdf9; --line: #e8dfd2; --red: #c8371d; --gray: #6b6058; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0 auto; max-width: 430px; background: var(--bg); color: var(--dk); font: 20px/1.6 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  main { padding: 16px 16px 48px; }
+  .back { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--dk); font-size: 17px; text-decoration: none; }
+  h1 { font-size: 30px; line-height: 1.3; margin: 12px 0 4px; }
+  h2 { font-size: 25px; line-height: 1.35; margin: 32px 0 8px; }
+  p { margin: 8px 0; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 16px 0; padding: 4px; border-radius: 16px; background: #efe6da; }
+  .tabs button { min-height: 54px; border: 0; border-radius: 13px; background: transparent; color: var(--dk); font-family: inherit; font-size: 20px; font-weight: 700; }
+  .tabs button[aria-selected=true] { background: var(--dk); color: #fff; }
+  .tabs.three { grid-template-columns: 1fr 1fr 1fr; }
+  .tabs.three button { min-height: 64px; padding: 4px; font-size: 18px; line-height: 1.25; }
+  .btn-primary { display: block; width: 100%; min-height: 60px; border: 0; border-radius: 16px; background: var(--dk); color: #fff; font-family: inherit; font-size: 21px; font-weight: 700; }
+  .btn-primary:disabled { opacity: 0.7; }
+  .sec .note { margin: 8px 0 0; font-size: 18px; }
+  .line { padding: 12px 14px; border: 2px solid #e3b59c; border-radius: 16px; background: #f8e6dc; }
+  .step { margin: 14px 0; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+  .step > p { display: flex; gap: 10px; margin: 0 0 10px; font-weight: 700; }
+  .n { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--dk); color: #fff; text-align: center; line-height: 34px; font-size: 19px; }
+  .cap { margin: 10px 0 4px; font-size: 17px; color: var(--gray); }
+  /* 手機畫面示意圖 */
+  .ui { overflow: hidden; border: 2px solid #b9aea2; border-radius: 16px; background: #fff; font-size: 16px; line-height: 1.3; }
+  .ui .page { height: 40px; background: #faf4ee; color: #a3978b; text-align: center; line-height: 40px; font-size: 14px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: #ececf0; }
+  .url { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 18px; background: #fff; text-align: center; font-size: 15px; }
+  .ic { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; font-size: 22px; font-weight: 700; }
+  .ic svg { width: 25px; height: 25px; fill: none; stroke: #2166c9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .row { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 8px 14px; border-top: 1px solid #ebe7e2; color: #8a8178; }
+  .hit { outline: 4px solid var(--red); outline-offset: -2px; border-radius: 12px; color: var(--dk); font-weight: 700; background: #fff; }
+  .ic.hit { border-radius: 50%; outline-offset: 1px; }
+  .app { display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-weight: 700; }
+  .app img { width: 48px; height: 48px; border-radius: 11px; }
+  .sw { width: 50px; height: 30px; border-radius: 15px; background: #34b457; position: relative; }
+  .sw::after { content: ''; position: absolute; right: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  .desk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px 12px 10px; background: linear-gradient(#b9d3e3, #dfe9e4); text-align: center; font-size: 12px; white-space: nowrap; }
+  .desk div { min-width: 0; margin: 0 -8px; }
+  .desk i { display: block; width: 50px; height: 50px; margin: 0 auto 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.6); }
+  .desk img { display: block; width: 50px; height: 50px; margin: 0 auto 4px; border-radius: 12px; outline: 4px solid var(--red); outline-offset: 1px; }
+  .notes { padding: 0; margin: 0; list-style: none; }
+  .notes li { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  .notes b { display: block; }
+  .go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 60px; margin: 16px 0; border: 0; border-radius: 16px; background: var(--dk); color: #fff; font-family: inherit; font-size: 21px; font-weight: 700; text-decoration: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">返回</a>
+<h1>安裝到手機</h1>
+<p>以後點桌面的圖示就能打開，跟 App 一樣。免費，不用到商店下載。</p>
+
+<div class="tabs three" role="tablist">
+  <button type="button" role="tab" id="t-ios" aria-selected="true">iPhone<br>安裝</button>
+  <button type="button" role="tab" id="t-and" aria-selected="false">安卓<br>安裝</button>
+  <button type="button" role="tab" id="t-off" aria-selected="false">下載<br>到手機</button>
+</div>
+
+<div class="line" id="inapp" hidden>
+  <b>你是從 LINE 或 FB 點進來的，先做這一步</b>
+  <p>按右上角或右下角的「⋮」「⋯」，選「用預設瀏覽器開啟」。</p>
+  <div class="ui">
+    <div class="bar"><span class="url">LINE　twtrain.pages.dev</span><span class="ic hit">⋮</span></div>
+    <div class="row">重新整理</div>
+    <div class="row hit">用預設瀏覽器開啟</div>
+  </div>
+</div>
+
+<section id="ios">
+  <h2>你用哪個瀏覽器？</h2>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="t-saf" aria-selected="true">Safari</button>
+    <button type="button" role="tab" id="t-chr" aria-selected="false">Chrome</button>
+  </div>
+  <div class="step">
+    <p><span class="n">1</span>按「分享」</p>
+    <div class="saf">
+    <div class="cap">新版：先按右下角「⋯」，再按「分享」</div>
+    <div class="ui">
+      <div class="row hit">分享 <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5v11h14V10h-2"/></svg></span></div>
+      <div class="row">加入書籤</div>
+      <div class="bar"><span class="ic">‹</span><span class="url">twtrain.pages.dev</span><span class="ic hit">⋯</span></div>
+    </div>
+    <div class="cap">舊版：按下面中間的方框箭頭</div>
+    <div class="ui">
+      <div class="page">網頁</div>
+      <div class="bar"><span class="ic">‹</span><span class="ic">›</span><span class="ic hit"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5v11h14V10h-2"/></svg></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg></span><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg></span></div>
+    </div>
+    </div>
+    <div class="chr">
+    <div class="cap">網址列右邊的方框箭頭</div>
+    <div class="ui">
+      <div class="bar"><span class="url">twtrain.pages.dev</span><span class="ic hit"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5v11h14V10h-2"/></svg></span></div>
+      <div class="page">網頁</div>
+    </div>
+    </div>
+  </div>
+  <div class="step">
+    <p><span class="n">2</span>往下滑，按「加入主畫面」</p>
+    <div class="ui">
+      <div class="row">拷貝</div>
+      <div class="row">加入書籤</div>
+      <div class="row hit">加入主畫面 <span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></div>
+      <div class="row">列印</div>
+    </div>
+    <div class="cap">找不到？滑到最底按「編輯動作」，把它加進來。</div>
+  </div>
+  <div class="step">
+    <p><span class="n">3</span>按右上角「加入」</p>
+    <div class="ui">
+      <div class="row" style="border:0">取消 <span class="hit" style="padding:6px 14px">加入</span></div>
+      <div class="app"><img src="/icons/icon-192.png" alt="">坐火車逛逛</div>
+      <div class="row saf">打開為網頁 App <span class="sw"></span></div>
+    </div>
+    <div class="cap saf">有「打開為網頁 App」的，要開著（綠色）。有的手機寫「新增」。</div>
+    <div class="cap chr">有的手機寫「新增」。</div>
+  </div>
+  <div class="step">
+    <p><span class="n">4</span>回桌面，點小火車圖示</p>
+    <div class="ui desk"><div><i></i></div><div><i></i></div><div><img src="/icons/icon-192.png" alt="">坐火車逛逛</div><div><i></i></div></div>
+  </div>
+</section>
+
+<section id="and" hidden>
+  <h2>安卓手機：用 Chrome</h2>
+  <button type="button" class="go" id="install" hidden>直接放到桌面</button>
+  <div class="step">
+    <p><span class="n">1</span>按右上角三個點「⋮」</p>
+    <div class="ui">
+      <div class="bar"><span class="url">twtrain.pages.dev</span><span class="ic hit">⋮</span></div>
+      <div class="page">網頁</div>
+    </div>
+  </div>
+  <div class="step">
+    <p><span class="n">2</span>往下找，按「加到主畫面」</p>
+    <div class="ui">
+      <div class="row">新增分頁</div>
+      <div class="row">書籤</div>
+      <div class="row hit">加到主畫面</div>
+      <div class="row">設定</div>
+    </div>
+    <div class="cap">有的手機寫「安裝應用程式」或「安裝並建立捷徑」，都一樣。</div>
+  </div>
+  <div class="step">
+    <p><span class="n">3</span>按「安裝」</p>
+    <div class="ui">
+      <div class="app"><img src="/icons/icon-192.png" alt="">坐火車逛逛</div>
+      <div class="row">取消 <span class="hit" style="padding:6px 14px">安裝</span></div>
+    </div>
+    <div class="cap">有的手機寫「新增」。等幾秒，圖示才會出現。</div>
+  </div>
+  <div class="step">
+    <p><span class="n">4</span>回桌面，點小火車圖示</p>
+    <div class="ui desk"><div><i></i></div><div><i></i></div><div><img src="/icons/icon-192.png" alt="">坐火車逛逛</div><div><i></i></div></div>
+    <div class="cap">桌面沒看到，就到「所有應用程式」裡找，按住拉到桌面。</div>
+  </div>
+</section>
+
+<section id="off" hidden>
+  <h2>沒網路也能看</h2>
+  <p>先存進手機，山上、隧道裡沒訊號也能打開。</p>
+  <div id="download"></div>
+  <ul class="notes">
+    <li><b>iPhone 要先安裝</b>先照「iPhone 安裝」放到桌面，從桌面圖示打開，按右上角「下載」，再按上面的按鈕。</li>
+    <li><b>看得到</b>一日遊、車站附近的景點和小吃、票價。</li>
+    <li><b>看不到</b>火車時刻和地圖，這兩樣要有網路。</li>
+    <li><b>下載要連 Wi-Fi</b>約 13 MB，等到 100% 再關掉。</li>
+    <li><b>要不要重新下載</b>一日遊加了新路線，想在沒網路時看，再按一次就好。</li>
+  </ul>
+</section>
+
+<section id="tips">
+<h2>注意事項</h2>
+<ul class="notes">
+  <li><b>找不到上面說的按鈕</b>從 LINE、FB 點開的沒有這個功能。請改用 Safari 或 Chrome 打開。</li>
+  <li><b>App Store、Play 商店找不到</b>這是網頁，不是商店裡的 App，照上面做就好。</li>
+  <li><b>不要用無痕視窗</b>請用一般視窗打開再做。</li>
+  <li><b>第一次打開會再問位置</b>按「允許」，才能找最近的車站。位置不會傳出去。</li>
+  <li class="i"><b>「大字」和「家」要再設一次</b>iPhone 的桌面圖示和瀏覽器是分開記的。</li>
+  <li><b>不用自己更新</b>有網路時打開，就是最新的。</li>
+  <li><b>不要了怎麼刪</b>按住圖示，選「刪除」或「解除安裝」。</li>
+</ul>
+</section>
+<a class="go" href="./">打開「坐火車逛逛」</a>
+</main>
+<script type="module" src="/src/web/install.ts"></script>
+</body>
+</html>
