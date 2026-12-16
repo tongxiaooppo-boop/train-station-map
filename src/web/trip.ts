@@ -6,6 +6,7 @@ import type { CoreData } from './data';
 import { countLine, h, link, simpleHeader, stationById } from './dom';
 import { getHome } from './near';
 import { offlineBlock } from './offline';
+import { metroButton } from './metro';
 import { guideBlock } from './trip-guide';
 import { TRIPS, seasonGroups } from './trips';
 import type { Trip } from './trips';
@@ -85,13 +86,19 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
   const backId = trip.backId ?? trip.stationId;
   const backHome = home && home !== backId ? home : null;
 
+  /** 這個位置要搭捷運時的按鈕（見 Trip.metro）。 */
+  const ride = (where: string) => {
+    const m = trip.metro?.find((x) => x[0] === where);
+    return m ? metroButton(m[1], m[2], go) : null;
+  };
   const stops = trip.stops.map((s, i) => h('li', i % 2 === 0 ? 'trip-stop' : 'trip-stop flip', undefined,
     sceneImg(trip, i + 1, 'trip-scene'),
     h('div', 'trip-text', undefined,
       h('div', 'trip-time', s.time),
       h('h2', 'trip-name', s.name),
       h('p', 'trip-note', s.note),
-      s.q ? mapLink(s.name, s.q) : null),
+      s.q ? mapLink(s.name, s.q) : null,
+      ride(`s${i}`)),
     s.picks ? h('ul', 'trip-picks', undefined, ...s.picks.map((p) => h('li', 'trip-pick', undefined,
       h('div', 'trip-pick-text', undefined, h('div', 'trip-pick-name', p.name), h('div', 'trip-note', p.note)),
       mapLink(p.name, p.q)))) : null));
@@ -105,13 +112,13 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
         ? { kind: 'train', stationId: homeId, toId: goId }
         : { kind: 'trainStart', to: goId })),
       trip.mapUrl ? link('看這條路線的地圖', trip.mapUrl, 'btn-primary btn-light') : null,
-      h('ol', 'trip-route', undefined, ...stops, h('li', 'trip-back', trip.back)),
+      h('ol', 'trip-route', undefined, ...stops, h('li', 'trip-back', trip.back, ride('back'))),
       button('btn-primary', backHome ? '查回家的火車' : '查回程的火車', () => go(backHome
         ? { kind: 'train', stationId: backId, toId: backHome }
         : { kind: 'trainStart', from: backId })),
       h('section', 'sec', undefined,
         h('h2', 'sec-title', '出發前先看'),
-        h('ul', 'trip-tips', undefined, ...trip.tips.map((t) => h('li', undefined, t)))),
+        h('ul', 'trip-tips', undefined, ...trip.tips.map((t, i) => h('li', undefined, t, ride(`t${i}`))))),
       button('btn-primary btn-light', `看${stName}站附近`, () => go({ kind: 'station', stationId: trip.stationId })),
       guideBlock(trip),
       h('p', 'note', '行程時間是建議，可以自己調整。'),

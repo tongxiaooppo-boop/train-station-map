@@ -9,6 +9,7 @@ import { renderTop } from './search';
 import { renderHome } from './home';
 import { renderHub } from './hub';
 import { renderGoHome, renderNear, renderNearList, renderNearStroll } from './near';
+import { disposeMetroMap, renderMetro } from './metro';
 import { disposePickMap, renderPick } from './pick';
 import { applyBig } from './prefs';
 import { mountDeskFrame } from './desk';
@@ -65,6 +66,7 @@ async function start(): Promise<void> {
     }
     disposeListMap();
     disposePickMap();
+    disposeMetroMap();
     mapEl!.hidden = v.kind !== 'region';
     applyViewToMap(map, data, v, go);
     renderTop(topEl as HTMLElement, data, v, go);
@@ -84,6 +86,7 @@ async function start(): Promise<void> {
     else if (v.kind === 'goHome') renderGoHome(page, data, go).catch(() => showError('回家頁載入失敗，請重新整理頁面再試一次。'));
     else if (v.kind === 'settings') renderSettings(page, data, go);
     else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from, v.to);
+    else if (v.kind === 'metro') renderMetro(page, data, v, go);
     else if (v.kind === 'trips') renderTrips(page, data, v, go);
     else if (v.kind === 'trip') renderTrip(page, data, tripById(v.tripId)!, go);
     else if (v.kind === 'shuttles') renderShuttles(page, v.region, go);

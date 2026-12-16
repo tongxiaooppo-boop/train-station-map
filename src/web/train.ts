@@ -7,6 +7,7 @@ import type { CoreData } from './data';
 import { loadFareTable, loadTimetable } from './data';
 import { nearestStations } from '../shared/nearby';
 import { h, link, simpleHeader, stationById } from './dom';
+import { metroTransfer, modeTabs } from './metro';
 import { getHome, getPosition, setHome } from './near';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
@@ -182,7 +183,7 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHi
       nodes.push(h('p', 'note', '選好出發站和目的站，就能看下一班車'));
     }
     nodes.push(dealsBlock(), luckyBlock(go));
-    body.replaceChildren(...nodes);
+    body.replaceChildren(modeTabs('tra', go), ...nodes);
   }
   draw();
 }
@@ -221,7 +222,7 @@ export async function renderTrain(
   const routeBox = h('div', 'tr-route', undefined,
     h('div', 'tr-route-names', `${from?.name ?? stationId} → ${to.name}`),
     swapButton(() => go({ kind: 'train', stationId: toId, toId: stationId })));
-  results.append(routeBox);
+  results.append(modeTabs('tra', go), routeBox);
 
   const names = { from: from?.name ?? stationId, to: to.name };
   const dates = data.meta.timetableDates;
@@ -283,6 +284,7 @@ export async function renderTrain(
   } else if (!dates.includes(today)) {
     results.append(h('p', 'note warn', '沒有今天的時刻表資料，以下是其他日期'));
   }
+  const xfer = metroTransfer(data, toId, go);
   results.append(dayRow, dayBtn, list, foot);
 
   /** quiet：定時重繪（C06）時不先清成「讀取中…」，避免畫面閃。 */
@@ -313,6 +315,8 @@ export async function renderTrain(
         if (isToday && !allDay && journeys.length > 1) {
           cards[1].before(h('h2', 'sec-title', '再來的班次'));
         }
+        // 到站可轉捷運：有「下一班」就接在它下面，不然放清單最前面，免得被一長串班次壓到看不見
+        if (xfer) { if (isToday && !allDay) cards[0].after(xfer); else list.prepend(xfer); }
       }
       const book = link('去台鐵訂票', BOOKING_URL, 'btn-primary');
       foot.replaceChildren(

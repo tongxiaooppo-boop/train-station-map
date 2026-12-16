@@ -59,6 +59,7 @@ export type View =
   | { kind: 'goHome' }
   | { kind: 'settings' }
   | { kind: 'trainStart'; from?: string; to?: string }
+  | { kind: 'metro'; from?: string; to?: string }
   | { kind: 'trips'; region?: RegionId | 'season' }
   | { kind: 'trip'; tripId: string }
   | { kind: 'station'; stationId: string }
@@ -119,6 +120,7 @@ export function viewToHash(v: View): string {
     case 'goHome': return '#/gohome';
     case 'settings': return '#/settings';
     case 'trainStart': return v.to ? `#/train/${v.from ?? '-'}/${v.to}` : v.from ? `#/train/${v.from}` : '#/train';
+    case 'metro': return v.to ? `#/metro/${v.from ?? '-'}/${v.to}` : v.from ? `#/metro/${v.from}` : '#/metro';
     case 'trips': return v.region ? `#/trips/${v.region}` : '#/trips';
     case 'trip': return `#/trip/${v.tripId}`;
     case 'station': return `#/s/${v.stationId}`;
@@ -174,6 +176,12 @@ export function hashToView(hash: string): View {
   if (parts[0] === 'trip') return parts[1] ? { kind: 'trip', tripId: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'train') {
     const v: View = { kind: 'trainStart' };
+    if (parts[1] && parts[1] !== '-') v.from = parts[1];
+    if (parts[2]) v.to = parts[2];
+    return v;
+  }
+  if (parts[0] === 'metro') {
+    const v: View = { kind: 'metro' };
     if (parts[1] && parts[1] !== '-') v.from = parts[1];
     if (parts[2]) v.to = parts[2];
     return v;
