@@ -5,6 +5,7 @@ import { searchStations } from '../shared/search';
 import type { Station } from '../shared/types';
 import type { CoreData } from './data';
 import { h } from './dom';
+import { setShowXfer, showXfer } from './prefs';
 import { stationsInCounty } from './rank';
 import type { Go } from './ui';
 import type { View } from './view';
@@ -62,6 +63,8 @@ export function stationBrowser(
   placeholder: string,
   onPick: (st: Station) => void,
   initialRegion: RegionId = 'north',
+  /** 站名按鈕下面加的東西（查火車：可以轉的捷運、高鐵線牌） */
+  extra?: (id: string) => HTMLElement | null,
 ): HTMLElement {
   let region: RegionId = initialRegion;
   let county = '';
@@ -84,10 +87,20 @@ export function stationBrowser(
     }));
     const nodes: HTMLElement[] = [seg, h('p', 'sb-step', '點縣市：'), countyRow];
     if (county) {
-      nodes.push(h('p', 'sb-step', '點站名（黃色是大站）：'));
+      const step = h('p', 'sb-step', '點站名（黃色是大站）：');
+      if (extra) {
+        // 轉乘線牌的開關（大字時按鈕會變高，不想看可以關掉；記在這支手機）
+        const on = showXfer();
+        const sw = h('button', on ? 'sb-xfer on' : 'sb-xfer', on ? '轉乘：顯示' : '轉乘：不顯示');
+        sw.type = 'button';
+        sw.setAttribute('aria-pressed', String(on));
+        sw.addEventListener('click', () => { setShowXfer(!on); draw(); });
+        nodes.push(h('div', 'sb-step-row', undefined, step, sw));
+      } else nodes.push(step);
       nodes.push(h('div', 'st-grid', undefined, ...stationsInCounty(data.stations, data.lines, county).map((id) => {
         const st = byId.get(id)!;
-        const b = h('button', st.major ? 'st-btn st-major' : 'st-btn', st.name); // 大站上色（縣市政府所在、山海交會、自強大站）
+        const more = extra && showXfer() ? extra(id) : null;
+        const b = h('button', (st.major ? 'st-btn st-major' : 'st-btn') + (more ? ' st-x' : ''), more ? undefined : st.name, ...(more ? [h('span', undefined, st.name), more] : [])); // 大站上色（縣市政府所在、山海交會、自強大站）
         b.type = 'button';
         b.addEventListener('click', () => onPick(st));
         return b;

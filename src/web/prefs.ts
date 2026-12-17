@@ -45,3 +45,22 @@ export function setPlainHome(on: boolean): void {
     // 忽略
   }
 }
+
+/** localStorage key：'0' 表示查火車選站時不顯示轉乘線牌（預設顯示）。 */
+export const XFER_KEY = 'train.xferTags' as const;
+
+export function showXfer(): boolean {
+  try {
+    return localStorage.getItem(XFER_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function setShowXfer(on: boolean): void {
+  try {
+    localStorage.setItem(XFER_KEY, on ? '1' : '0');
+  } catch {
+    // 忽略
+  }
+}

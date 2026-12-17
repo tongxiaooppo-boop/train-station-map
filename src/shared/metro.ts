@@ -17,6 +17,8 @@ export interface MetroData {
   tra: Record<string, string[]>;
   /** 走得到高鐵站的捷運站 */
   hsr: string[];
+  /** 和高鐵同站或連通的台鐵站 id */
+  hsrTra: string[];
 }
 
 export interface MetroLeg {
@@ -62,6 +64,14 @@ export function stationServices(d: MetroData, id: string): string[] {
   const lines = d.lines.filter((l) => ids.some((k) => d.stations[k]!.l === l.id)).map((l) => l.id);
   if (Object.values(d.tra).some((v) => v.some((m) => same.includes(m)))) lines.push('tra');
   if (d.hsr.some((m) => same.includes(m))) lines.push('hsr');
+  return lines;
+}
+
+/** 台鐵站可以換的：走得到的捷運站的線（照路線表順序），再加 'hsr' 高鐵。 */
+export function traServices(d: MetroData, traId: string): string[] {
+  const got = new Set((d.tra[traId] ?? []).flatMap((m) => stationServices(d, m)));
+  const lines = d.lines.map((l) => l.id).filter((x) => got.has(x));
+  if (got.has('hsr') || d.hsrTra.includes(traId)) lines.push('hsr');
   return lines;
 }
 

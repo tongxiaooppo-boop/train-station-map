@@ -7,7 +7,7 @@ import type { CoreData } from './data';
 import { loadFareTable, loadTimetable } from './data';
 import { nearestStations } from '../shared/nearby';
 import { h, link, simpleHeader, stationById } from './dom';
-import { metroTransfer, modeTabs } from './metro';
+import { metroTransfer, modeTabs, traTags } from './metro';
 import { getHome, getPosition, setHome } from './near';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
@@ -172,7 +172,7 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHi
           status = null;
           draw();
           window.scrollTo({ top: 0 });
-        }, (near && regionOfStation(near)) || undefined)));
+        }, (near && regionOfStation(near)) || undefined, traTags)));
     }
     if (from && to && from !== to) {
       const go2 = h('button', 'btn-primary', '查車次');

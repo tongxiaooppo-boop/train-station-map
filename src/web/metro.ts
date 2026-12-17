@@ -3,11 +3,12 @@
 import L from 'leaflet';
 import raw from '../../data/curated/metro.json';
 import { haversineMeters } from '../shared/geo';
-import { metroTime, planMetro, stationServices } from '../shared/metro';
+import { metroTime, planMetro, stationServices, traServices } from '../shared/metro';
 import type { MetroArea, MetroData, MetroLine, MetroPlan } from '../shared/metro';
 import type { CoreData } from './data';
 import { h, simpleHeader, stationById } from './dom';
 import { getPosition } from './near';
+import { setShowXfer, showXfer } from './prefs';
 import type { Go } from './ui';
 import type { View } from './view';
 
@@ -37,16 +38,26 @@ const SHORT: Record<string, string> = { nY: '環狀', nLB: '三鶯', nA: '機捷
 function serviceTags(id: string, skip?: string): HTMLElement | null {
   const all = stationServices(METRO, id);
   const list = all.filter((x) => x !== skip);
-  if (all.length < 2 || !list.length) return null;
+  return all.length < 2 || !list.length ? null : tagsOf(list);
+}
+
+/** full＝寫完整線名（台鐵查詢結果的轉乘框，位置夠）。 */
+function tagsOf(list: string[], full = false): HTMLElement {
   return h('span', 'mt-svc', undefined, ...list.map((x) => {
     if (x === 'tra') return h('span', 'mt-svc-tag mt-svc-tra', '台鐵');
     if (x === 'hsr') return h('span', 'mt-svc-tag mt-svc-hsr', '高鐵');
     const l = lineById(x);
-    const t = h('span', 'mt-svc-tag', SHORT[x] ?? l.n);
+    const t = h('span', 'mt-svc-tag', full ? l.n : SHORT[x] ?? l.n);
     t.style.background = l.c;
     t.style.color = l.ink;
     return t;
   }));
+}
+
+/** 台鐵選站按鈕上的線牌：這站可以轉的捷運、高鐵。沒有就回 null。 */
+export function traTags(traId: string): HTMLElement | null {
+  const list = traServices(METRO, traId);
+  return list.length ? tagsOf(list) : null;
 }
 
 /** 查火車頁最上面的「台鐵｜捷運・輕軌」。 */
@@ -59,17 +70,19 @@ export function modeTabs(on: 'tra' | 'metro', go: Go): HTMLElement {
   return h('div', 'segment mt-tabs', undefined, tab('tra', '台鐵', { kind: 'trainStart' }), tab('metro', '捷運・輕軌', { kind: 'metro' }));
 }
 
-/** 台鐵查詢結果下面：到站可以轉哪些捷運。沒有就回 null。 */
+/** 台鐵查詢結果下面：到站可以轉哪些捷運、高鐵。都沒有就回 null。 */
 export function metroTransfer(data: CoreData, stationId: string, go: Go): HTMLElement | null {
   const ids = METRO.tra[stationId];
   const name = stationById(data, stationId)?.name;
-  if (!ids || !name) return null;
-  const lines = [...new Set(ids.map((id) => METRO.stations[id]!.l))].map(lineById);
-  const kind = lines.every((l) => l.n.includes('輕軌')) ? '輕軌' : '捷運';
+  const list = traServices(METRO, stationId);
+  if (!list.length || !name) return null;
+  const metro = list.filter((x) => x !== 'hsr');
+  const kind = metro.length && metro.every((x) => lineById(x).n.includes('輕軌')) ? '輕軌' : '捷運';
+  const what = [metro.length ? kind : '', list.includes('hsr') ? '高鐵' : ''].filter(Boolean).join('、');
   return h('section', 'mt-xfer', undefined,
-    h('h2', 'mt-xfer-title', `到${name}站，可以轉${kind}`),
-    h('div', 'mt-xfer-lines', undefined, ...lines.map((l) => h('span', 'mt-xfer-line', undefined, dot(l), document.createTextNode(l.n)))),
-    button('btn-primary', `從${name}查${kind}怎麼坐`, () => go({ kind: 'metro', from: ids[0]! })));
+    h('h2', 'mt-xfer-title', `到${name}站，可以轉${what}`),
+    tagsOf(list, true),
+    ids ? button('btn-primary', `從${name}查${kind}怎麼坐`, () => go({ kind: 'metro', from: ids[0]! })) : null);
 }
 
 /** 一日遊裡的「捷運怎麼坐」按鈕。 */
@@ -172,8 +185,15 @@ function renderPick(el: HTMLElement, go: Go, from0?: string, to0?: string): void
       found.replaceChildren(...hit.slice(0, 12).map((id) => stationChip(id)));
       if (q && !hit.length) found.append(h('p', 'note', '這一區沒有這個站名'));
     });
+    // 轉乘線牌開關：和台鐵選站共用同一個設定（prefs.ts）
+    const xferRow = () => {
+      const on = showXfer();
+      const sw = button(on ? 'sb-xfer on' : 'sb-xfer', on ? '轉乘：顯示' : '轉乘：不顯示', () => { setShowXfer(!on); draw(); });
+      sw.setAttribute('aria-pressed', String(on));
+      return h('div', 'sb-step-row mt-st-head', undefined, h('p', 'sb-step', '點站名：'), sw);
+    };
     const stationChip = (id: string) => {
-      const tags = serviceTags(id, METRO.stations[id]!.l);
+      const tags = showXfer() ? serviceTags(id, METRO.stations[id]!.l) : null;
       return tags ? button('chip-btn mt-st mt-st-x', undefined, () => choose(id), h('span', undefined, nameOf(id)), tags) : button('chip-btn mt-st', nameOf(id), () => choose(id));
     };
 
@@ -185,12 +205,12 @@ function renderPick(el: HTMLElement, go: Go, from0?: string, to0?: string): void
         const b = button(l.id === cur ? 'mt-line on' : 'mt-line', undefined, () => {
           line = l.id === line ? '' : l.id;
           draw();
-          if (line) box.querySelector('.mt-stations')?.scrollIntoView({ block: 'start' }); // 點了線，直接看到站名
+          if (line) box.querySelector('.mt-st-head')?.scrollIntoView({ block: 'start' }); // 點了線，直接看到站名
         }, dot(l), h('span', undefined, l.n), l.full ? h('small', undefined, l.full.replace(/線$/, '')) : null);
         b.setAttribute('aria-pressed', String(l.id === cur));
         return b;
       }))] : []),
-      ...(cur ? [h('div', 'mt-stations', undefined, ...lineById(cur).s.map(stationChip))] : []),
+      ...(cur ? [xferRow(), h('div', 'mt-stations', undefined, ...lineById(cur).s.map(stationChip))] : []),
       search, found);
   }
   draw();

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hashToView, viewToHash, type View } from '../src/web/view';
 import { TRIPS } from '../src/web/trips';
-import { metroTime, planMetro, sameStation, stationServices, type MetroData } from '../src/shared/metro';
+import { metroTime, planMetro, sameStation, stationServices, traServices, type MetroData } from '../src/shared/metro';
 
 const d = JSON.parse(readFileSync('data/curated/metro.json', 'utf8')) as MetroData;
 const id = (area: string, name: string) => Object.keys(d.stations).find((k) => k[0] === area && d.stations[k]!.n === name)!;
@@ -44,6 +44,14 @@ describe('stationServices 轉乘站線牌', () => {
   it('站名不同的換車：新埔↔新埔民生算；台北車站不算北門（估計走 8 分）', () => {
     expect(stationServices(d, at('n', '新埔'))).toEqual(['nBL', 'nY']);
     expect(stationServices(d, 'nA1')).not.toContain('nG');
+  });
+  it('台鐵站：臺北轉紅藍機捷＋高鐵；萬華只轉藍線；六家、沙崙只轉高鐵；花蓮都沒有', () => {
+    expect(traServices(d, '1000')).toEqual(['nR', 'nBL', 'nA', 'hsr']);
+    expect(traServices(d, '1010')).toEqual(['nBL']);
+    expect(traServices(d, '1194')).toEqual(['hsr']);
+    expect(traServices(d, '4272')).toEqual(['hsr']);
+    expect(traServices(d, '3340')).toEqual(['cG', 'hsr']);
+    expect(traServices(d, '7000')).toEqual([]);
   });
   it('一般站只有自己那條線', () => {
     expect(stationServices(d, at('n', '永寧'))).toEqual(['nBL']);
