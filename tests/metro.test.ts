@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hashToView, viewToHash, type View } from '../src/web/view';
 import { TRIPS } from '../src/web/trips';
-import { metroTime, planMetro, sameStation, type MetroData } from '../src/shared/metro';
+import { metroTime, planMetro, sameStation, stationServices, type MetroData } from '../src/shared/metro';
 
 const d = JSON.parse(readFileSync('data/curated/metro.json', 'utf8')) as MetroData;
 const id = (area: string, name: string) => Object.keys(d.stations).find((k) => k[0] === area && d.stations[k]!.n === name)!;
@@ -25,6 +25,28 @@ describe('metro.json', () => {
       expect(t).toHaveLength(r.ring ? r.s.length : r.s.length - 1);
       for (const [f, l] of t) { expect(f).toBeGreaterThanOrEqual(300); expect(l).toBeGreaterThan(1290); expect(l).toBeLessThan(1530); }
     }
+  });
+});
+
+describe('stationServices 轉乘站線牌', () => {
+  const at = (area: string, name: string) => Object.keys(d.stations).find((k) => k[0] === area && d.stations[k]!.n === name)!;
+  it('台北車站：紅、藍、機場、台鐵、高鐵，從哪條線點都一樣', () => {
+    expect(stationServices(d, 'nBL12')).toEqual(['nR', 'nBL', 'nA', 'tra', 'hsr']);
+    expect(stationServices(d, 'nA1')).toEqual(stationServices(d, 'nR10'));
+  });
+  it('板橋、南港有台鐵高鐵；龍山寺只有台鐵；高鐵桃園站只有高鐵', () => {
+    expect(stationServices(d, at('n', '板橋'))).toEqual(['nBL', 'nY', 'tra', 'hsr']);
+    expect(stationServices(d, at('n', '南港'))).toEqual(['nBL', 'tra', 'hsr']);
+    expect(stationServices(d, at('n', '龍山寺'))).toEqual(['nBL', 'tra']);
+    expect(stationServices(d, 'nA18')).toEqual(['nA', 'hsr']);
+    expect(stationServices(d, 'kR16')).toEqual(['kR', 'tra', 'hsr']);
+  });
+  it('站名不同的換車：新埔↔新埔民生算；台北車站不算北門（估計走 8 分）', () => {
+    expect(stationServices(d, at('n', '新埔'))).toEqual(['nBL', 'nY']);
+    expect(stationServices(d, 'nA1')).not.toContain('nG');
+  });
+  it('一般站只有自己那條線', () => {
+    expect(stationServices(d, at('n', '永寧'))).toEqual(['nBL']);
   });
 });
 

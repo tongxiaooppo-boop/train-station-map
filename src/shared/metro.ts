@@ -15,6 +15,8 @@ export interface MetroData {
   walks: (number | string)[][];
   /** 台鐵站 id → 走得到的捷運站 */
   tra: Record<string, string[]>;
+  /** 走得到高鐵站的捷運站 */
+  hsr: string[];
 }
 
 export interface MetroLeg {
@@ -41,6 +43,26 @@ const BUFFER = 5; // 末班換車多留的時間
 export function sameStation(d: MetroData, id: string): string[] {
   const s = d.stations[id];
   return s ? Object.keys(d.stations).filter((k) => k[0] === id[0] && d.stations[k]!.n === s.n) : [];
+}
+
+/**
+ * 這一站可以換的：捷運線 id（照路線表順序），再加 'tra' 台鐵、'hsr' 高鐵。
+ * 同區同名的站算同一站；站名不同的換車（新埔↔新埔民生）只算官方的或走 5 分鐘以內的。
+ */
+export function stationServices(d: MetroData, id: string): string[] {
+  const same = sameStation(d, id);
+  const all = new Set(same);
+  for (const [a, b, m, guess] of d.walks) {
+    const x = String(a), y = String(b);
+    if (guess && Number(m) > 5) continue;
+    if (same.includes(x)) all.add(y);
+    if (same.includes(y)) all.add(x);
+  }
+  const ids = [...all];
+  const lines = d.lines.filter((l) => ids.some((k) => d.stations[k]!.l === l.id)).map((l) => l.id);
+  if (Object.values(d.tra).some((v) => v.some((m) => same.includes(m)))) lines.push('tra');
+  if (d.hsr.some((m) => same.includes(m))) lines.push('hsr');
+  return lines;
 }
 
 interface Ride { run: MetroRun; i: number; j: number }

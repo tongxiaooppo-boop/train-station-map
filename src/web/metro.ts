@@ -3,7 +3,7 @@
 import L from 'leaflet';
 import raw from '../../data/curated/metro.json';
 import { haversineMeters } from '../shared/geo';
-import { metroTime, planMetro } from '../shared/metro';
+import { metroTime, planMetro, stationServices } from '../shared/metro';
 import type { MetroArea, MetroData, MetroLine, MetroPlan } from '../shared/metro';
 import type { CoreData } from './data';
 import { h, simpleHeader, stationById } from './dom';
@@ -28,6 +28,25 @@ function dot(l: MetroLine): HTMLElement {
   const i = h('i', 'mt-dot');
   i.style.background = l.c;
   return i;
+}
+
+/** 線牌上的短名（長的線名縮成兩個字）。 */
+const SHORT: Record<string, string> = { nY: '環狀', nLB: '三鶯', nA: '機捷', nV: '淡海', nK: '安坑', kC: '輕軌' };
+
+/** 轉乘站的線牌：捷運線用實色，台鐵、高鐵用淡色底加框。skip＝不列的線（選站清單裡就是正在看的那條）。只有一種就回 null。 */
+function serviceTags(id: string, skip?: string): HTMLElement | null {
+  const all = stationServices(METRO, id);
+  const list = all.filter((x) => x !== skip);
+  if (all.length < 2 || !list.length) return null;
+  return h('span', 'mt-svc', undefined, ...list.map((x) => {
+    if (x === 'tra') return h('span', 'mt-svc-tag mt-svc-tra', '台鐵');
+    if (x === 'hsr') return h('span', 'mt-svc-tag mt-svc-hsr', '高鐵');
+    const l = lineById(x);
+    const t = h('span', 'mt-svc-tag', SHORT[x] ?? l.n);
+    t.style.background = l.c;
+    t.style.color = l.ink;
+    return t;
+  }));
 }
 
 /** 查火車頁最上面的「台鐵｜捷運・輕軌」。 */
@@ -153,14 +172,21 @@ function renderPick(el: HTMLElement, go: Go, from0?: string, to0?: string): void
       found.replaceChildren(...hit.slice(0, 12).map((id) => stationChip(id)));
       if (q && !hit.length) found.append(h('p', 'note', '這一區沒有這個站名'));
     });
-    const stationChip = (id: string) => button('chip-btn mt-st', nameOf(id), () => choose(id));
+    const stationChip = (id: string) => {
+      const tags = serviceTags(id, METRO.stations[id]!.l);
+      return tags ? button('chip-btn mt-st mt-st-x', undefined, () => choose(id), h('span', undefined, nameOf(id)), tags) : button('chip-btn mt-st', nameOf(id), () => choose(id));
+    };
 
     box.replaceChildren(areas, fields,
       ...(status ? [h('p', status.warn ? 'note warn' : 'note', status.text)] : []),
       h('h2', 'ts-guide', `${open === 'from' ? '先選出發站' : '再選目的站'}：${lines.length === 1 ? '點站名' : '先點路線，再點站名'}`),
       ...(open === 'from' ? [near] : []),
       ...(lines.length > 1 ? [h('div', 'mt-lines', undefined, ...lines.map((l) => {
-        const b = button(l.id === cur ? 'mt-line on' : 'mt-line', undefined, () => { line = l.id === line ? '' : l.id; draw(); }, dot(l), h('span', undefined, l.n), l.full ? h('small', undefined, l.full.replace(/線$/, '')) : null);
+        const b = button(l.id === cur ? 'mt-line on' : 'mt-line', undefined, () => {
+          line = l.id === line ? '' : l.id;
+          draw();
+          if (line) box.querySelector('.mt-stations')?.scrollIntoView({ block: 'start' }); // 點了線，直接看到站名
+        }, dot(l), h('span', undefined, l.n), l.full ? h('small', undefined, l.full.replace(/線$/, '')) : null);
         b.setAttribute('aria-pressed', String(l.id === cur));
         return b;
       }))] : []),
@@ -187,7 +213,7 @@ function strip(data: CoreData, p: MetroPlan, go: Go): HTMLElement {
   const name = (id: string): HTMLElement => {
     const st = traOf(data, id);
     return h('div', 'mt-name', undefined, h('b', undefined, nameOf(id)),
-      st ? button('mt-tra', '轉台鐵', () => go({ kind: 'trainStart', from: st.id })) : null);
+      st ? button('mt-tra', '轉台鐵', () => go({ kind: 'trainStart', from: st.id })) : null, serviceTags(id));
   };
   const rows = p.legs.map((l, i) => {
     const line = lineById(l.line);
@@ -272,19 +298,24 @@ function drawMap(div: HTMLElement, p: MetroPlan): void {
   marks.forEach((id, i) => {
     const mark = L.circleMarker(at(id), { radius: 7, color: '#2b2520', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m);
     const text = nameOf(id) + (i > 1 ? ' 換車' : '');
+    const tags = serviceTags(id);
+    const label = h('div', undefined, undefined, h('div', undefined, text), tags);
     const c = m.latLngToContainerPoint(at(id));
-    const w = text.length * 14 + 14;
+    // 標籤大小：字 14px；線牌一個字約 12px＋左右留白
+    const tw = tags ? Array.from(tags.children).reduce((n, t) => n + (t.textContent ?? '').length * 12 + 12, 0) : 0;
+    const w = Math.max(text.length * 14, tw) + 14;
+    const ht = tags ? 46 : 26;
     const spots: [L.Direction, [number, number], number[]][] = [
-      ['top', [0, -8], [c.x - w / 2, c.y - 36, c.x + w / 2, c.y - 9]],
-      ['bottom', [0, 8], [c.x - w / 2, c.y + 9, c.x + w / 2, c.y + 36]],
-      ['right', [10, 0], [c.x + 10, c.y - 13, c.x + 10 + w, c.y + 13]],
-      ['left', [-10, 0], [c.x - 10 - w, c.y - 13, c.x - 10, c.y + 13]],
+      ['top', [0, -8], [c.x - w / 2, c.y - 10 - ht, c.x + w / 2, c.y - 9]],
+      ['bottom', [0, 8], [c.x - w / 2, c.y + 9, c.x + w / 2, c.y + 10 + ht]],
+      ['right', [10, 0], [c.x + 10, c.y - ht / 2, c.x + 10 + w, c.y + ht / 2]],
+      ['left', [-10, 0], [c.x - 10 - w, c.y - ht / 2, c.x - 10, c.y + ht / 2]],
     ];
     const ok = spots.find(([, , r]) => r[0]! >= 0 && r[1]! >= 0 && r[2]! <= size.x && r[3]! <= size.y
       && used.every((u, k) => k === i || r[2]! <= u[0]! || r[0]! >= u[2]! || r[3]! <= u[1]! || r[1]! >= u[3]!));
     if (!ok && i > 1) return;
     const [direction, offset, rect] = ok ?? spots[0]!;
     used.push(rect);
-    mark.bindTooltip(text, { permanent: true, direction, offset, className: 'mt-label' });
+    mark.bindTooltip(label, { permanent: true, direction, offset, className: 'mt-label' });
   });
 }
