@@ -1,7 +1,7 @@
 // 首頁：6 張入口圖卡＋右上純文字「設定」（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
 import { h, illustIcon } from './dom';
-import { isPlainHome } from './prefs';
+import { isNoTrain, isPlainHome } from './prefs';
 import type { Go } from './ui';
 import { DEFAULT_REGION } from './view';
 import type { View } from './view';
@@ -71,5 +71,31 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   train.className = 'home-train';
   train.alt = '';
   train.src = `${import.meta.env.BASE_URL}illustrations/bg-train.webp`;
-  el.replaceChildren(h('div', isPlainHome() ? 'home-body plain' : 'home-body', undefined, top, train, h('div', 'home-grid', undefined, ...cards)));
+  const body = h('div', isPlainHome() ? 'home-body plain' : 'home-body', undefined, top, train, h('div', 'home-grid', undefined, ...cards));
+  el.replaceChildren(body);
+  if (isNoTrain()) {
+    fitNoTrain(body);
+    bindResize();
+  }
+}
+
+// 設定選「不顯示火車」（使用者 12-17 定）：最下排兩格位置、大小都不變，上面四格分掉火車空出來的高度。
+// 先照有火車排一次，量最下排的高度，固定下來再拿掉火車（樣式 .notrain、--last）。
+function fitNoTrain(body: HTMLElement): void {
+  body.classList.remove('notrain');
+  const last = body.querySelector<HTMLElement>('.home-card:last-child');
+  const hgt = last?.getBoundingClientRect().height ?? 0;
+  if (hgt <= 0) return; // 還沒顯示在畫面上：維持有火車
+  body.style.setProperty('--last', `${hgt}px`);
+  body.classList.add('notrain');
+}
+
+let resizeBound = false;
+function bindResize(): void {
+  if (resizeBound) return;
+  resizeBound = true;
+  addEventListener('resize', () => {
+    const body = document.querySelector<HTMLElement>('.home-body.notrain');
+    if (body) fitNoTrain(body);
+  });
 }

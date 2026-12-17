@@ -344,6 +344,10 @@ html.big .train-card .tr-time { font-size: 24px; }
 .set-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; font-size: 16px; }
 .set-done .link { display: inline-flex; align-items: center; min-height: 48px; }
 .set-home { font-size: 22px; font-weight: 700; }
+/* 不顯示火車（home.ts fitNoTrain）：最下排固定原本高度，上面兩排平分其餘 */
+.notrain .home-train { display: none; }
+.home-body.notrain .home-grid { margin-top: 4px; grid-template-rows: 1fr 1fr var(--last); }
+.notrain .home-card { height: var(--last); align-self: center; } /* 每格維持原本大小，空出的高度變成格子之間的空隙（使用者 12-17 選） */
 /* 不要對 .home-card 用 transform：會讓圖的 multiply 失效，露出白底方塊 */
 .c-near { --stub: #e4d8c6; --perf: #b9a993; color: var(--ink); }
 .c-trip { --stub: #f6dc9e; --perf: #d4ad5c; color: #5c430c; }

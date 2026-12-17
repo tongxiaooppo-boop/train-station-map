@@ -3,7 +3,7 @@ import type { CoreData } from './data';
 import { h, simpleHeader, stationById } from './dom';
 import { getHome, setHome } from './near';
 import { isInstalled, offlineBlock } from './offline';
-import { isBig, isPlainHome, setBig, setPlainHome } from './prefs';
+import { isBig, isNoTrain, isPlainHome, setBig, setNoTrain, setPlainHome } from './prefs';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
 
@@ -30,6 +30,7 @@ function twoWay(title: string, off: string, on: string, get: () => boolean, set:
 
 const sizeBox = () => twoWay('字的大小', '一般', '大字', isBig, setBig, 'set-big');
 const plainBox = () => twoWay('首頁六張圖的字', '有車票底色', '沒有底色', isPlainHome, setPlainHome);
+const trainBox = () => twoWay('首頁上面的火車', '顯示', '不顯示', isNoTrain, setNoTrain);
 
 function phoneBox(): HTMLElement | null {
   const parts: HTMLElement[] = [];
@@ -74,5 +75,5 @@ function homeBox(data: CoreData): HTMLElement {
 export function renderSettings(el: HTMLElement, data: CoreData, go: Go): void {
   el.replaceChildren(
     simpleHeader('設定', () => go({ kind: 'overview' })),
-    h('main', 'body', undefined, sizeBox(), plainBox(), phoneBox(), homeBox(data)));
+    h('main', 'body', undefined, sizeBox(), plainBox(), trainBox(), phoneBox(), homeBox(data)));
 }

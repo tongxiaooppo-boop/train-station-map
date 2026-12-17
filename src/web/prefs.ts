@@ -64,3 +64,22 @@ export function setShowXfer(on: boolean): void {
     // 忽略
   }
 }
+
+/** localStorage key：'1' 表示首頁不顯示上面那台火車（預設顯示，使用者 12-17 定）。 */
+export const NO_TRAIN_KEY = 'train.homeNoTrain' as const;
+
+export function isNoTrain(): boolean {
+  try {
+    return localStorage.getItem(NO_TRAIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setNoTrain(on: boolean): void {
+  try {
+    localStorage.setItem(NO_TRAIN_KEY, on ? '1' : '0');
+  } catch {
+    // 忽略
+  }
+}
