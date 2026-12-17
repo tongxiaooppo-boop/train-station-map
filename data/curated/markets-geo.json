@@ -2093,12 +2093,17 @@
     "name": "三峽全聯超級市場",
     "address": "新北市三峽區中華北95號",
     "hours": "24H",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.9292689,
+    "lng": 121.3717075,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "1070",
+      "name": "鶯歌",
+      "m": 3268
+    },
+    "stationsWithin2km": 0,
+    "r10": "中華路 95, 三峽區, 新北市 | node/12081072119"
   },
   {
     "id": "mkt:112",
@@ -2382,12 +2387,17 @@
     "name": "金龍公有零售市場",
     "address": "新北市汐止區中興北250號1樓北",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 25.0683918,
+    "lng": 121.6295177,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "0970",
+      "name": "汐科",
+      "m": 2347
+    },
+    "stationsWithin2km": 0,
+    "r10": "中興路 250, 汐止區, 新北市 | node/12080459528"
   },
   {
     "id": "mkt:128",
@@ -2879,12 +2889,17 @@
     "name": "僑北市場(7-11便利超商)",
     "address": "新北市泰山區明志北二段185號",
     "hours": "24H",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 25.0501264,
+    "lng": 121.4277624,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "1020",
+      "name": "板橋",
+      "m": 5384
+    },
+    "stationsWithin2km": 0,
+    "r10": "明志路二段 185, 泰山區, 新北市 | node/4891458837"
   },
   {
     "id": "mkt:155",
@@ -3004,12 +3019,17 @@
     "name": "安康公有零售市場",
     "address": "新北市新店區安康北2段120號",
     "hours": "24H",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.9628085,
+    "lng": 121.5128164,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "1020",
+      "name": "板橋",
+      "m": 7567
+    },
+    "stationsWithin2km": 0,
+    "r10": "安康路2段 120, 新店區, 新北市 | node/2175339633"
   },
   {
     "id": "mkt:162",
@@ -4934,12 +4954,17 @@
     "name": "大湖公有零售市場",
     "address": "苗栗縣大湖鄉大湖村中正路72號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.4226258,
+    "lng": 120.8669709,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3190",
+      "name": "三義",
+      "m": 9422
+    },
+    "stationsWithin2km": 0,
+    "r10": "中正路 72, 大湖鄉, 苗栗縣 | node/13718792193"
   },
   {
     "id": "mkt:265",
@@ -5036,17 +5061,22 @@
     "name": "南庄公有零售市場",
     "address": "苗栗縣南庄鄉東村4鄰民生街13號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
+    "lat": 24.5982671,
+    "lng": 120.9990867,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3140",
+      "name": "造橋",
+      "m": 14184
+    },
     "stationsWithin2km": 0,
     "alt": {
       "lat": 24.5981836,
       "lng": 120.999045,
       "src": "nominatim_name_rejected"
-    }
+    },
+    "r10": "民生街 13, 南庄鄉, 苗栗縣 | node/12281401436"
   },
   {
     "id": "mkt:271",
@@ -5832,12 +5862,17 @@
     "name": "平等公有零售市場",
     "address": "台中市北區錦平里中華路二段145號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.1494538,
+    "lng": 120.6808443,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3300",
+      "name": "臺中",
+      "m": 1487
+    },
+    "stationsWithin2km": 2,
+    "r10": "中華路二段 145, 北區, 臺中市 | node/8535121135"
   },
   {
     "id": "mkt:314",
@@ -5919,12 +5954,17 @@
     "name": "后里第一公有零售市場",
     "address": "台中市后里區墩北里四村路121號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.3059791,
+    "lng": 120.7132202,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3220",
+      "name": "后里",
+      "m": 2026
+    },
+    "stationsWithin2km": 0,
+    "r10": "四村路 121, 后里區, 臺中市 | node/8547731465"
   },
   {
     "id": "mkt:319",
@@ -6299,12 +6339,17 @@
     "name": "東勢第一公有零售市場",
     "address": "台中市東勢區上新里三民街88號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.2534233,
+    "lng": 120.8309427,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3230",
+      "name": "豐原",
+      "m": 10868
+    },
+    "stationsWithin2km": 0,
+    "r10": "三民街 88, 東勢區, 臺中市 | way/704089906"
   },
   {
     "id": "mkt:340",
@@ -6481,17 +6526,22 @@
     "name": "烏日第一公有零售市場",
     "address": "台中市烏日區烏日里三民街206號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0,
+    "lat": 24.1074016,
+    "lng": 120.6226292,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3330",
+      "name": "烏日",
+      "m": 142
+    },
+    "stationsWithin2km": 2,
     "alt": {
       "lat": 24.1074016,
       "lng": 120.6226292,
       "src": "nominatim_name_rejected"
-    }
+    },
+    "r10": "三民街 206, 烏日區, 臺中市 | way/1039746641"
   },
   {
     "id": "mkt:350",
@@ -6577,12 +6627,17 @@
     "name": "清水第二公有零售市場",
     "address": "台中市清水區中社里鎮政路97號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.2682289,
+    "lng": 120.5603491,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "2220",
+      "name": "清水",
+      "m": 1030
+    },
+    "stationsWithin2km": 1,
+    "r10": "鎮政路 97, 清水區, 臺中市 | node/8547626942"
   },
   {
     "id": "mkt:355",
@@ -6832,12 +6887,17 @@
     "name": "中興新村第三市場",
     "address": "南投市中興新村光榮西路13號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.9444595,
+    "lng": 120.6963203,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3432",
+      "name": "濁水",
+      "m": 12237
+    },
+    "stationsWithin2km": 0,
+    "r10": "光榮西路 13, 南投市, 南投縣 | node/14476082944"
   },
   {
     "id": "mkt:369",
@@ -6961,12 +7021,17 @@
     "name": "草屯公有零售市場",
     "address": "南投縣草屯鎮和平里和興街55號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.9785607,
+    "lng": 120.6849158,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3390",
+      "name": "員林",
+      "m": 11890
+    },
+    "stationsWithin2km": 0,
+    "r10": "和興街 55, 草屯鎮, 南投縣 | node/14476132143"
   },
   {
     "id": "mkt:376",
@@ -7063,17 +7128,22 @@
     "name": "北斗鎮公有零售市場",
     "address": "彰化縣北斗鎮七星里新市街40號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
+    "lat": 23.8719081,
+    "lng": 120.5262759,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3410",
+      "name": "社頭",
+      "m": 6141
+    },
     "stationsWithin2km": 0,
     "alt": {
       "lat": 23.872046,
       "lng": 120.5263432,
       "src": "nominatim_name_rejected"
-    }
+    },
+    "r10": "新市街 40, 北斗鎮, 彰化縣 | node/12260493836"
   },
   {
     "id": "mkt:382",
@@ -7102,12 +7172,17 @@
     "name": "田中鎮第一公有零售市場",
     "address": "彰化縣田中鎮東路里員集路2段462號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.86055,
+    "lng": 120.585329,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3420",
+      "name": "田中",
+      "m": 666
+    },
+    "stationsWithin2km": 1,
+    "r10": "東路里員集路2段 462, 田中鎮, 彰化縣 | way/828754396"
   },
   {
     "id": "mkt:384",
@@ -7117,12 +7192,17 @@
     "name": "田中鎮第二攤販集中場",
     "address": "彰化縣田中鎮西路里中正路305號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.8584959,
+    "lng": 120.5820551,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3420",
+      "name": "田中",
+      "m": 956
+    },
+    "stationsWithin2km": 1,
+    "r10": "西路里中正路 305, 田中鎮, 彰化縣 | node/9826896199"
   },
   {
     "id": "mkt:385",
@@ -7166,12 +7246,17 @@
     "name": "伸港鄉公有零售市場",
     "address": "彰化縣伸港鄉新港村新興路99號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.145258,
+    "lng": 120.4867771,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "2250",
+      "name": "大肚",
+      "m": 5739
+    },
+    "stationsWithin2km": 0,
+    "r10": "新興路 99, 伸港鄉, 彰化縣 | node/12259024651"
   },
   {
     "id": "mkt:388",
@@ -7196,17 +7281,22 @@
     "name": "和美鎮公有零售市場",
     "address": "彰化縣和美鎮和東里中山路70號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
+    "lat": 24.1104847,
+    "lng": 120.4974595,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3360",
+      "name": "彰化",
+      "m": 5251
+    },
     "stationsWithin2km": 0,
     "alt": {
       "lat": 24.1109775,
       "lng": 120.4975452,
       "src": "nominatim_name_rejected"
-    }
+    },
+    "r10": "中山路 70, 和美鎮, 彰化縣 | node/12258978320"
   },
   {
     "id": "mkt:390",
@@ -7250,12 +7340,17 @@
     "name": "芳苑鄉仁愛公有零售市場",
     "address": "彰化縣芳苑鄉仁愛村芳樂街47號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.9251328,
+    "lng": 120.3163146,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3370",
+      "name": "花壇",
+      "m": 25060
+    },
+    "stationsWithin2km": 0,
+    "r10": "芳樂街 47, 芳苑鄉, 彰化縣 | node/12260814138"
   },
   {
     "id": "mkt:393",
@@ -7341,12 +7436,17 @@
     "name": "鹿港鎮第一公有零售市場",
     "address": "彰化縣鹿港鎮大有里民族路196號",
     "hours": "早市外店舖全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.0539909,
+    "lng": 120.4340138,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3370",
+      "name": "花壇",
+      "m": 10983
+    },
+    "stationsWithin2km": 0,
+    "r10": "民族路 196, 鹿港鎮, 彰化縣 | node/12259077087"
   },
   {
     "id": "mkt:398",
@@ -7484,12 +7584,17 @@
     "name": "線西鄉公有臨時攤販集中場",
     "address": "彰化縣線西鄉寓埔村中正路229號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.1329939,
+    "lng": 120.4635394,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "2250",
+      "name": "大肚",
+      "m": 8349
+    },
+    "stationsWithin2km": 0,
+    "r10": "中正路 229, 線西鄉, 彰化縣 | node/12259041532"
   },
   {
     "id": "mkt:407",
@@ -7499,12 +7604,17 @@
     "name": "埔心鄉公有零售市場",
     "address": "彰化縣埔心鄉義民村員鹿路2段600號",
     "hours": "其他",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.9522428,
+    "lng": 120.5377064,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3390",
+      "name": "員林",
+      "m": 3355
+    },
+    "stationsWithin2km": 0,
+    "r10": "員鹿路2段 600, 埔心鄉, 彰化縣 | way/967258685"
   },
   {
     "id": "mkt:408",
@@ -7529,12 +7639,17 @@
     "name": "二崙公有零售市場",
     "address": "雲林縣二崙鄉崙東村中山路一段219巷9號",
     "hours": "全日(08:00-20:00)",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.7704717,
+    "lng": 120.414551,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3480",
+      "name": "斗南",
+      "m": 12810
+    },
+    "stationsWithin2km": 0,
+    "r10": "中山路一段219巷 9, 二崙鄉, 雲林縣 | node/11418801479"
   },
   {
     "id": "mkt:410",
@@ -7544,12 +7659,17 @@
     "name": "土庫公有零售市場",
     "address": "雲林縣土庫鎮越港里仁美街290號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.6742091,
+    "lng": 120.3930793,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3490",
+      "name": "石龜",
+      "m": 8829
+    },
+    "stationsWithin2km": 0,
+    "r10": "仁美街 290, 土庫鎮, 雲林縣 | node/11418966777"
   },
   {
     "id": "mkt:411",
@@ -7559,12 +7679,17 @@
     "name": "馬光公有零售市場",
     "address": "雲林縣土庫鎮南平里忠孝街35號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.7053127,
+    "lng": 120.3558308,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3480",
+      "name": "斗南",
+      "m": 13244
+    },
+    "stationsWithin2km": 0,
+    "r10": "忠孝街 35, 土庫鎮, 雲林縣 | node/11418961337"
   },
   {
     "id": "mkt:412",
@@ -7593,12 +7718,17 @@
     "name": "元長公有零售市場",
     "address": "雲林縣元長鄉長南村元中路36號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.6506306,
+    "lng": 120.3139477,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4050",
+      "name": "大林",
+      "m": 15489
+    },
+    "stationsWithin2km": 0,
+    "r10": "元中路 36, 元長鄉, 雲林縣 | node/11419190374"
   },
   {
     "id": "mkt:414",
@@ -7700,12 +7830,17 @@
     "name": "永光公有零售市場",
     "address": "雲林縣古坑鄉永昌村永興路30號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.6263324,
+    "lng": 120.5521735,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3490",
+      "name": "石龜",
+      "m": 8391
+    },
+    "stationsWithin2km": 0,
+    "r10": "永興路 30, 古坑鄉, 雲林縣 | node/11417310989"
   },
   {
     "id": "mkt:420",
@@ -7715,12 +7850,17 @@
     "name": "東和公有零售市場",
     "address": "雲林縣古坑鄉東和村文化路78號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.6833348,
+    "lng": 120.5694471,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3470",
+      "name": "斗六",
+      "m": 4294
+    },
+    "stationsWithin2km": 0,
+    "r10": "文化路 78, 古坑鄉, 雲林縣 | node/11417313191"
   },
   {
     "id": "mkt:421",
@@ -7749,12 +7889,17 @@
     "name": "第二公有零售市場",
     "address": "雲林縣西螺鎮中和里市後街36號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.8017865,
+    "lng": 120.4634236,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3470",
+      "name": "斗六",
+      "m": 12741
+    },
+    "stationsWithin2km": 0,
+    "r10": "市後街 36, 西螺鎮, 雲林縣 | node/11418782366"
   },
   {
     "id": "mkt:423",
@@ -7864,12 +8009,17 @@
     "name": "莿桐公有零售市場",
     "address": "雲林縣莿桐鄉莿桐村中山路100號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.756587,
+    "lng": 120.5004911,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "3470",
+      "name": "斗六",
+      "m": 6461
+    },
+    "stationsWithin2km": 0,
+    "r10": "中山路 100, 莿桐鄉, 雲林縣 | node/11418762043"
   },
   {
     "id": "mkt:429",
@@ -8008,12 +8158,17 @@
     "name": "水林公有零售市場",
     "address": "雲林縣水林鄉水北村廟前路17巷17號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.5726225,
+    "lng": 120.2410347,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4060",
+      "name": "民雄",
+      "m": 19524
+    },
+    "stationsWithin2km": 0,
+    "r10": "廟前路17巷 17, 水林鄉, 雲林縣 | node/11419239886"
   },
   {
     "id": "mkt:437",
@@ -8217,12 +8372,17 @@
     "name": "南靖市場",
     "address": "嘉義縣水上鄉三鎮村三鎮路42號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.4141492,
+    "lng": 120.3865727,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4100",
+      "name": "南靖",
+      "m": 78
+    },
+    "stationsWithin2km": 1,
+    "r10": "三鎮路 42, 水上鄉, 嘉義縣 | node/12649024443"
   },
   {
     "id": "mkt:449",
@@ -8965,12 +9125,17 @@
     "name": "廣護宮黃昏市場",
     "address": "臺南市永康區大灣里大灣路286號(市12)",
     "hours": "黃昏市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.0073222,
+    "lng": 120.2673605,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4200",
+      "name": "永康",
+      "m": 3721
+    },
+    "stationsWithin2km": 0,
+    "r10": "大灣路 286, 永康區, 臺南市 | way/189474730"
   },
   {
     "id": "mkt:492",
@@ -9133,12 +9298,17 @@
     "name": "文賢市場",
     "address": "臺南市安南區幸福里國安街157號(市8)",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.0217638,
+    "lng": 120.1875974,
+    "method": "osm_relaxed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4210",
+      "name": "大橋",
+      "m": 3765
+    },
+    "stationsWithin2km": 0,
+    "r10": "民有文賢零售市場 | way/508375053 | 107.1 m"
   },
   {
     "id": "mkt:501",
@@ -9148,12 +9318,17 @@
     "name": "樂成市場",
     "address": "臺南市安南區西安里安和路一段159巷103號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.0306601,
+    "lng": 120.2113759,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4210",
+      "name": "大橋",
+      "m": 1833
+    },
+    "stationsWithin2km": 1,
+    "r10": "安和路一段159巷 103, 安南區, 臺南市 | node/11060066526"
   },
   {
     "id": "mkt:502",
@@ -9163,12 +9338,17 @@
     "name": "西港公有零售市場",
     "address": "臺南市西港區慶安里26鄰慶安路59巷17號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.1202797,
+    "lng": 120.2023333,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4180",
+      "name": "南科",
+      "m": 10297
+    },
+    "stationsWithin2km": 0,
+    "r10": "慶安路59巷 17, 西港區, 臺南市 | node/11060101150"
   },
   {
     "id": "mkt:503",
@@ -9319,12 +9499,17 @@
     "name": "東寧市場",
     "address": "臺南市東區東明里東安路48巷53號(市E4)",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.9921613,
+    "lng": 120.2275967,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4220",
+      "name": "臺南",
+      "m": 1585
+    },
+    "stationsWithin2km": 1,
+    "r10": "東安路48巷 53, 東區, 臺南市 | node/11060526190"
   },
   {
     "id": "mkt:512",
@@ -9468,12 +9653,17 @@
     "name": "東明市場",
     "address": "臺南市東區小東里小東路198巷7號(市E1)",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.9993494,
+    "lng": 120.2279237,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4220",
+      "name": "臺南",
+      "m": 1558
+    },
+    "stationsWithin2km": 1,
+    "r10": "小東路198巷 7, 東區, 臺南市 | node/11060555274"
   },
   {
     "id": "mkt:520",
@@ -9555,17 +9745,22 @@
     "name": "逢甲市場",
     "address": "臺南市南區田寮里西門路一段223巷20號1樓(市S10)",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "district_mismatch",
-    "nearestStation": null,
+    "lat": 22.9759492,
+    "lng": 120.1961783,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4220",
+      "name": "臺南",
+      "m": 2885
+    },
     "stationsWithin2km": 0,
     "alt": {
       "lat": 24.1773506,
       "lng": 120.6466003,
       "src": "nominatim_name_rejected"
-    }
+    },
+    "r10": "西門路一段223巷 20, 南區, 臺南市 | node/11061041495"
   },
   {
     "id": "mkt:525",
@@ -9613,12 +9808,17 @@
     "name": "安溪公有零售市場",
     "address": "臺南市後壁區福安里102-21號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.3306348,
+    "lng": 120.3540751,
+    "method": "osm_relaxed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4110",
+      "name": "後壁",
+      "m": 4016
+    },
+    "stationsWithin2km": 0,
+    "r10": "安溪市場 | way/198929041 | 2.0 m"
   },
   {
     "id": "mkt:528",
@@ -9924,12 +10124,17 @@
     "name": "瑞展集中市場",
     "address": "臺南市歸仁區後市里文化五街18號(市二)",
     "hours": "黃昏市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.9701777,
+    "lng": 120.2889581,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4272",
+      "name": "沙崙",
+      "m": 5134
+    },
+    "stationsWithin2km": 0,
+    "r10": "文化五街 18, 歸仁區, 臺南市 | node/11060171533"
   },
   {
     "id": "mkt:545",
@@ -11586,12 +11791,17 @@
     "name": "中正民有零售市場",
     "address": "高雄市新興區勃海街41號(光耀里)",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.6299244,
+    "lng": 120.3120114,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "4410",
+      "name": "民族",
+      "m": 1030
+    },
+    "stationsWithin2km": 3,
+    "r10": "勃海街 41, 新興區, 高雄市 | node/11082623574"
   },
   {
     "id": "mkt:640",
@@ -12494,12 +12704,17 @@
     "name": "內埔東勢公有零售市場",
     "address": "屏東縣內埔鄉內埔村文化路233號",
     "hours": "6:00-10:00",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.6118219,
+    "lng": 120.5681407,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "5040",
+      "name": "竹田",
+      "m": 4044
+    },
+    "stationsWithin2km": 0,
+    "r10": "文化路 233, 內埔鄉, 屏東縣 | node/12263018398"
   },
   {
     "id": "mkt:692",
@@ -12544,12 +12759,17 @@
     "name": "車城公有零售市場",
     "address": "屏東縣車城鄉福安村福安路25號",
     "hours": "7:00-12:00",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.0704912,
+    "lng": 120.7111162,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "5160",
+      "name": "枋山",
+      "m": 22492
+    },
+    "stationsWithin2km": 0,
+    "r10": "福安路 25, 車城鄉, 屏東縣 | node/13345253273"
   },
   {
     "id": "mkt:695",
@@ -12624,12 +12844,17 @@
     "name": "新東民有零售市場",
     "address": "屏東縣東港鎮興東里長春一路146號",
     "hours": "5:00-15:00",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.4709975,
+    "lng": 120.459174,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "5080",
+      "name": "鎮安",
+      "m": 5548
+    },
+    "stationsWithin2km": 0,
+    "r10": "長春一路 146, 東港鎮, 屏東縣 | node/12262983269"
   },
   {
     "id": "mkt:700",
@@ -12669,12 +12894,17 @@
     "name": "東海公有零售市場",
     "address": "屏東縣枋寮鄉東海村東林路741號",
     "hours": "5:00-11:30",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.4014304,
+    "lng": 120.5738747,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "5110",
+      "name": "東海",
+      "m": 314
+    },
+    "stationsWithin2km": 1,
+    "r10": "東林路 741, 枋寮鄉, 屏東縣 | node/12263897706"
   },
   {
     "id": "mkt:703",
@@ -13044,12 +13274,17 @@
     "name": "麟洛公有零售市場",
     "address": "屏東縣麟洛鄉麟趾村中正路12號",
     "hours": "15:00-18:00",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 22.6508242,
+    "lng": 120.5256691,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "5020",
+      "name": "麟洛",
+      "m": 2127
+    },
+    "stationsWithin2km": 0,
+    "r10": "中正路 12, 麟洛鄉, 屏東縣 | node/12263155800"
   },
   {
     "id": "mkt:725",
@@ -13127,12 +13362,17 @@
     "name": "壯圍公有零售市場",
     "address": "宜蘭縣壯圍鄉吉祥村壯五路278-1號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 24.7469309,
+    "lng": 121.7848154,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "7190",
+      "name": "宜蘭",
+      "m": 2835
+    },
+    "stationsWithin2km": 0,
+    "r10": "壯五路 278-1, 壯圍鄉, 宜蘭縣 | node/10134560064"
   },
   {
     "id": "mkt:730",
@@ -13620,12 +13860,17 @@
     "name": "北昌市場",
     "address": "花蓮縣吉安鄉北昌村自強路530巷10號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.9864996,
+    "lng": 121.5923394,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "7000",
+      "name": "花蓮",
+      "m": 1139
+    },
+    "stationsWithin2km": 1,
+    "r10": "自強路530巷 10, 吉安鄉, 花蓮縣 | node/13325381773"
   },
   {
     "id": "mkt:756",
@@ -13635,17 +13880,22 @@
     "name": "中華市場",
     "address": "花蓮縣鳳林鎮鳳智里中華路140號",
     "hours": "早市",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "district_mismatch",
-    "nearestStation": null,
-    "stationsWithin2km": 0,
+    "lat": 23.746321,
+    "lng": 121.4511587,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "6180",
+      "name": "鳳林",
+      "m": 422
+    },
+    "stationsWithin2km": 1,
     "alt": {
       "lat": 23.9750004,
       "lng": 121.6032188,
       "src": "nominatim_name_rejected"
-    }
+    },
+    "r10": "中華路 140, 鳳林鎮, 花蓮縣 | node/13325311990"
   },
   {
     "id": "mkt:757",
@@ -13897,12 +14147,17 @@
     "name": "成功鎮第一公有零售市場",
     "address": "台東縣成功鎮忠仁里中華路136號",
     "hours": "全日",
-    "lat": null,
-    "lng": null,
-    "method": "none",
-    "check": "unverified",
-    "nearestStation": null,
-    "stationsWithin2km": 0
+    "lat": 23.1011144,
+    "lng": 121.3803806,
+    "method": "nominatim_house_fixed",
+    "check": "ok",
+    "nearestStation": {
+      "id": "6080",
+      "name": "富里",
+      "m": 16028
+    },
+    "stationsWithin2km": 0,
+    "r10": "中華路 136, 成功鎮, 臺東縣 | node/10706230475"
   },
   {
     "id": "mkt:772",
