@@ -2,7 +2,9 @@
 import { regionOfStation } from '../shared/regions';
 import { fareForClass } from '../shared/fare';
 import { formatMinutes, trainsBetween } from '../shared/timetable';
-import type { FareTable, Journey } from '../shared/types';
+import { splitStation, transferTrips } from '../shared/transfer';
+import type { TransferTrip } from '../shared/transfer';
+import type { FareTable, Journey, Timetable } from '../shared/types';
 import type { CoreData } from './data';
 import { loadFareTable, loadTimetable } from './data';
 import { nearestStations } from '../shared/nearby';
@@ -160,8 +162,8 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHi
       const which = open;
       const isFrom = which !== 'to';
       const near = stationById(data, (isFrom ? to : from) || (isFrom ? from : to));
-      const guide = which === 'home' ? '先選家裡的車站（只存在這支手機）：點地區、縣市、站名，或在最下面打站名'
-        : which === 'from' ? '先選出發站：點地區、縣市、站名，或在最下面打站名' : '再選目的站：點地區、縣市、站名，或在最下面打站名';
+      const guide = which === 'home' ? '先選家裡的車站（只存在這支手機）：點地區、縣市或支線、站名，或在最下面打站名'
+        : which === 'from' ? '先選出發站：點地區、縣市或支線、站名，或在最下面打站名' : '再選目的站：點地區、縣市或支線、站名，或在最下面打站名';
       // R7-U4：明講現在要選哪一站、怎麼選
       nodes.push(h('section', 'ts-slot', undefined,
         h('h2', 'ts-guide', guide),
@@ -172,7 +174,7 @@ export function renderTrainStart(el: HTMLElement, data: CoreData, go: Go, fromHi
           status = null;
           draw();
           window.scrollTo({ top: 0 });
-        }, (near && regionOfStation(near)) || undefined, traTags)));
+        }, (near && regionOfStation(near)) || undefined, traTags, true)));
     }
     if (from && to && from !== to) {
       const go2 = h('button', 'btn-primary', '查車次');
@@ -287,6 +289,61 @@ export async function renderTrain(
   const xfer = metroTransfer(data, toId, go);
   results.append(dayRow, dayBtn, list, foot);
 
+  /** 沒有直達車時的畫面：換 1 次車的走法、今天沒車了、要換 2 次車、完全到不了。 */
+  function transferView(tt: Timetable, after: number, hadDirect: boolean): HTMLElement[] {
+    const to2 = toId as string;
+    const nm = (id: string) => stationById(data, id)?.name ?? id;
+    const trips = transferTrips(tt, stationId, to2, after, 3);
+    if (trips.length > 0) {
+      const out: HTMLElement[] = [
+        h('p', 'note warn', hadDirect ? '直達車已經開走了，以下是換 1 次車的走法' : '沒有直達車，以下是換 1 次車的走法'),
+        transferCard(trips[0], true, nm)];
+      if (trips.length > 1) out.push(h('h2', 'sec-title', '再來的走法'), ...trips.slice(1).map((t) => transferCard(t, false, nm)));
+      return out;
+    }
+    if (!hadDirect) {
+      const whole = transferTrips(tt, stationId, to2, 0, Infinity);
+      if (whole.length > 0) {
+        const last = whole.reduce((a, b) => (b.depMin > a.depMin ? b : a));
+        const card = h('article', 'next-card', undefined,
+          h('div', 'tr-time xf-big', '今天已經沒有可以接上的車'),
+          h('div', 'xf-text', `最後一組 ${formatMinutes(last.depMin)} 從${nm(stationId)}開，在${nm(last.viaId)}換車，已經開走了。`));
+        const nextDate = dates.find((d) => d > date);
+        if (nextDate) {
+          const slot = h('div', 'xf-next');
+          card.append(slot);
+          void loadTimetable(nextDate).then((tt2) => {
+            const t = transferTrips(tt2, stationId, to2, 0, 1)[0];
+            if (!t) return;
+            slot.append(h('div', 'xf-text', undefined, h('span', undefined, '明天最早 '), h('b', undefined, formatMinutes(t.depMin)),
+              h('span', undefined, ` 開，${nm(t.viaId)}換車，${formatMinutes(t.arrMin)} 到${nm(to2)}。`)));
+            const b = h('button', 'btn-primary', '看明天的車');
+            b.type = 'button';
+            b.addEventListener('click', () => { date = nextDate; allDay = false; void refresh(); });
+            slot.append(b);
+          }).catch(() => { /* 下一天讀不到就不寫 */ });
+        }
+        return [card];
+      }
+    }
+    const split = splitStation(tt, stationId, to2);
+    if (split) {
+      const segBtn = (text: string, from2: string, toId2: string) => {
+        const b = h('button', 'btn-primary xf-split', text);
+        b.type = 'button';
+        b.addEventListener('click', () => go({ kind: 'train', stationId: from2, toId: toId2 }));
+        return b;
+      };
+      return [h('article', 'next-card', undefined,
+        h('div', 'tr-time xf-big', '要換 2 次車才到得了'),
+        h('div', 'xf-text', '這個 App 只幫你找換 1 次的走法。請分兩段查：'),
+        segBtn(`① ${nm(stationId)} → ${nm(split)}`, stationId, split),
+        segBtn(`② ${nm(split)} → ${nm(to2)}`, split, to2),
+        h('p', 'note', `第 1 段查到幾點到${nm(split)}，第 2 段就從那個時間之後找。`))];
+    }
+    return [h('p', 'note', hadDirect ? '沒有符合的直達車' : '這兩站今天沒有車可以到（換 1 次車也到不了）')];
+  }
+
   /** quiet：定時重繪（C06）時不先清成「讀取中…」，避免畫面閃。 */
   async function refresh(quiet = false): Promise<void> {
     const mine = ++seq;
@@ -306,7 +363,10 @@ export async function renderTrain(
       const after = isToday && !allDay ? nowMin : 0;
       const journeys = trainsBetween(tt, stationId, toId as string, after);
       if (journeys.length === 0) {
-        list.replaceChildren(h('p', 'note', '沒有符合的直達車'));
+        const allDirect = trainsBetween(tt, stationId, toId as string, 0);
+        list.replaceChildren(...transferView(tt, after, allDirect.length > 0));
+        const first = list.querySelector('.next-card.xf');
+        if (first && xfer) first.after(xfer);
       } else {
         const cards = journeys.map((j, i) => (isToday && !allDay && i === 0
           ? nextCard(j, fares, stationId, toId as string, nowMin, names)
@@ -401,4 +461,21 @@ function trainRow(j: Journey, fares: FareTable, fromId: string, toId: string): H
       h('span', 'tr-no', `${j.typeName} ${j.trainNo} 次`),
       h('span', 'tr-dur', durText(j.durationMin))),
     h('div', 'tr-fare', `全票 ${f(fare?.adult)}・敬老、愛心、孩童 ${f(fare?.child)}`));
+}
+
+/** 換 1 次車的一組走法（樣子照模擬圖）。 */
+function transferCard(t: TransferTrip, first: boolean, nm: (id: string) => string): HTMLElement {
+  const [l0, l1] = t.legs;
+  const toId = l1.toId;
+  return h('article', first ? 'next-card xf' : 'train-card xf', undefined,
+    first ? h('div', 'nc-label', '最快的換車走法') : null,
+    h('div', 'tr-time', `${formatMinutes(t.depMin)} 開 → ${formatMinutes(t.arrMin)} 到`),
+    h('div', 'tr-top', undefined, h('span', undefined, '換 1 次車'), h('span', 'tr-dur', `共 ${durText(t.durationMin)}`)),
+    h('div', 'xf-strip', undefined,
+      h('div', 'xf-stop', undefined, h('b', undefined, nm(l0.fromId)), h('span', undefined, ` ${formatMinutes(l0.depMin)} 開`),
+        h('div', 'xf-ride', `坐 ${l0.typeName} ${l0.trainNo} 次`)),
+      h('div', 'xf-stop xf-via', undefined, h('b', undefined, nm(t.viaId)), h('span', undefined, ` ${formatMinutes(l0.arrMin)} 到，換車`),
+        h('div', 'xf-wait', `等 ${t.waitMin} 分，${formatMinutes(l1.depMin)} 開`),
+        h('div', 'xf-ride', `坐 ${l1.typeName} ${l1.trainNo} 次`)),
+      h('div', 'xf-stop xf-end', undefined, h('b', undefined, nm(toId)), h('span', undefined, ` ${formatMinutes(t.arrMin)} 到`))));
 }

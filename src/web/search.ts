@@ -1,5 +1,5 @@
 // 搜尋框（介面見 ./ui.ts）：#top 的搜尋與車次頁的目的站選擇共用 stationPicker。
-import { REGIONS } from '../shared/regions';
+import { BRANCH_LINES, REGIONS } from '../shared/regions';
 import type { RegionId } from '../shared/regions';
 import { searchStations } from '../shared/search';
 import type { Station } from '../shared/types';
@@ -65,16 +65,41 @@ export function stationBrowser(
   initialRegion: RegionId = 'north',
   /** 站名按鈕下面加的東西（查火車：可以轉的捷運、高鐵線牌） */
   extra?: (id: string) => HTMLElement | null,
+  /** 縣市後面加「或點支線」（查火車選站用） */
+  branches = false,
 ): HTMLElement {
   let region: RegionId = initialRegion;
   let county = '';
+  let line = '';
   const byId = new Map(data.stations.map((s) => [s.id, s]));
   const levels = h('div', 'sb-levels');
+  /** 站名格子（縣市、支線共用）：步驟字、轉乘開關、大站上色、自動捲動。 */
+  const showStations = (stepText: string, ids: string[], nodes: HTMLElement[], anchor: HTMLElement) => {
+    const step = h('p', 'sb-step', stepText);
+    if (extra) {
+      // 轉乘線牌的開關（大字時按鈕會變高，不想看可以關掉；記在這支手機）
+      const on = showXfer();
+      const sw = h('button', on ? 'sb-xfer on' : 'sb-xfer', on ? '轉乘：顯示' : '轉乘：不顯示');
+      sw.type = 'button';
+      sw.setAttribute('aria-pressed', String(on));
+      sw.addEventListener('click', () => { setShowXfer(!on); draw(); });
+      nodes.push(h('div', 'sb-step-row', undefined, step, sw));
+    } else nodes.push(step);
+    nodes.push(h('div', 'st-grid', undefined, ...ids.map((id) => {
+      const st = byId.get(id)!;
+      const more = extra && showXfer() ? extra(id) : null;
+      const b = h('button', (st.major ? 'st-btn st-major' : 'st-btn') + (more ? ' st-x' : ''), more ? undefined : st.name, ...(more ? [h('span', undefined, st.name), more] : [])); // 大站上色（縣市政府所在、山海交會、自強大站）
+      b.type = 'button';
+      b.addEventListener('click', () => onPick(st));
+      return b;
+    })));
+    requestAnimationFrame(() => anchor.nextElementSibling?.nextElementSibling?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  };
   const draw = () => {
     const seg = h('div', 'seg4', undefined, ...REGIONS.map((r) => {
       const b = h('button', r.id === region ? 'seg-btn on' : 'seg-btn', r.name);
       b.type = 'button';
-      b.addEventListener('click', () => { region = r.id; county = ''; draw(); });
+      b.addEventListener('click', () => { region = r.id; county = ''; line = ''; draw(); });
       return b;
     }));
     const counties = REGIONS.find((r) => r.id === region)!.counties
@@ -82,30 +107,28 @@ export function stationBrowser(
     const countyRow = h('div', 'sb-counties', undefined, ...counties.map((c) => {
       const b = h('button', c === county ? 'chip-btn sb-county on' : 'chip-btn sb-county', c);
       b.type = 'button';
-      b.addEventListener('click', () => { county = c; draw(); });
+      b.addEventListener('click', () => { county = c; line = ''; draw(); });
       return b;
     }));
     const nodes: HTMLElement[] = [seg, h('p', 'sb-step', '點縣市：'), countyRow];
-    if (county) {
-      const step = h('p', 'sb-step', '點站名（黃色是大站）：');
-      if (extra) {
-        // 轉乘線牌的開關（大字時按鈕會變高，不想看可以關掉；記在這支手機）
-        const on = showXfer();
-        const sw = h('button', on ? 'sb-xfer on' : 'sb-xfer', on ? '轉乘：顯示' : '轉乘：不顯示');
-        sw.type = 'button';
-        sw.setAttribute('aria-pressed', String(on));
-        sw.addEventListener('click', () => { setShowXfer(!on); draw(); });
-        nodes.push(h('div', 'sb-step-row', undefined, step, sw));
-      } else nodes.push(step);
-      nodes.push(h('div', 'st-grid', undefined, ...stationsInCounty(data.stations, data.lines, county).map((id) => {
-        const st = byId.get(id)!;
-        const more = extra && showXfer() ? extra(id) : null;
-        const b = h('button', (st.major ? 'st-btn st-major' : 'st-btn') + (more ? ' st-x' : ''), more ? undefined : st.name, ...(more ? [h('span', undefined, st.name), more] : [])); // 大站上色（縣市政府所在、山海交會、自強大站）
+    const branchList = branches ? BRANCH_LINES[region] : [];
+    let anchor: HTMLElement = countyRow;
+    if (branchList.length > 0) {
+      const branchRow = h('div', 'sb-counties', undefined, ...branchList.map((l) => {
+        const b = h('button', l.id === line ? 'chip-btn sb-county sb-branch on' : 'chip-btn sb-county sb-branch', l.name);
         b.type = 'button';
-        b.addEventListener('click', () => onPick(st));
+        b.addEventListener('click', () => { line = l.id; county = ''; draw(); });
         return b;
-      })));
-      requestAnimationFrame(() => countyRow.nextElementSibling?.nextElementSibling?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+      }));
+      nodes.push(h('p', 'sb-step', '或點支線：'), branchRow);
+      anchor = branchRow;
+    }
+    const lineName = branchList.find((l) => l.id === line)?.name;
+    if (county) {
+      showStations('點站名（黃色是大站）：', stationsInCounty(data.stations, data.lines, county), nodes, anchor);
+    } else if (line && lineName) {
+      const ids = (data.lines.find((l) => l.id === line)?.stationIds ?? []).filter((id) => byId.has(id));
+      showStations(`${lineName}，照沿線順序：`, ids, nodes, anchor);
     }
     levels.replaceChildren(...nodes);
   };

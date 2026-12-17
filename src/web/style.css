@@ -445,3 +445,22 @@ html.big .train-card .tr-time { font-size: 24px; }
 .mt-xfer { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #d5dee7; border-radius: 16px; background: #edf1f5; }
 .mt-xfer-title { font-size: 18px; font-weight: 700; }
 .mt-trip { display: block; margin-top: 8px; padding: 8px 14px; font-size: 16px; text-align: left; }
+
+/* 選站「依支線」、換車查詢（使用者 2026-12-17） */
+.sb-branch { border-style: dashed; }
+.sb-branch.on { border-style: solid; }
+.xf .tr-time { font-size: 28px; }
+.xf .tr-top { font-size: 16px; }
+.xf-big { font-size: 24px; font-weight: 700; }
+.xf-text { font-size: 18px; }
+.xf-split { width: 100%; box-sizing: border-box; }
+.xf-strip { margin-top: 6px; }
+.xf-stop { position: relative; padding: 0 0 12px 30px; font-size: 17px; }
+.xf-stop > b { font-size: 21px; }
+.xf-stop::before { content: ""; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border: 4px solid #2b2520; border-radius: 50%; background: #fff; z-index: 2; }
+.xf-stop:not(.xf-end)::after { content: ""; position: absolute; left: 7px; top: 14px; bottom: -6px; width: 8px; background: #8fa9c4; }
+.xf-stop.xf-via::after { background: #c98f3a; }
+.xf-stop.xf-end { padding-bottom: 0; }
+.xf-ride { font-size: 16px; color: var(--ink2); }
+.xf-wait { font-size: 17px; font-weight: 700; color: #8a4b00; }
+.xf-next { display: flex; flex-direction: column; gap: 10px; }

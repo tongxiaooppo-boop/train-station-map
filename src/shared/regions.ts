@@ -17,6 +17,17 @@ export const REGIONS: Region[] = [
   { id: 'east', name: '東部', counties: ['宜蘭縣', '花蓮縣', '臺東縣'] },
 ];
 
+/**
+ * 選站畫面「或點支線：」那排（使用者 12-17 定）。id 是 lines.json 的線 id，點了照 stationIds 順序列站。
+ * 跨區的線兩區都放；成追線、蘇澳線只有兩站，不放。
+ */
+export const BRANCH_LINES: Record<RegionId, { id: string; name: string }[]> = {
+  north: [{ id: 'PX', name: '平溪線' }, { id: 'SA', name: '深澳線' }, { id: 'NW', name: '內灣線' }, { id: 'LJ', name: '六家線' }],
+  central: [{ id: 'WL-C', name: '海線' }, { id: 'JJ', name: '集集線' }],
+  south: [{ id: 'SH', name: '沙崙線' }, { id: 'SL', name: '南迴線' }],
+  east: [{ id: 'SL', name: '南迴線' }],
+};
+
 /** 依縣市判斷分區；縣市缺漏或不在表中回 null（「台」視同「臺」）。 */
 export function regionOfStation(st: Pick<Station, 'county'>): RegionId | null {
   const county = st.county?.replace(/台/g, '臺');
