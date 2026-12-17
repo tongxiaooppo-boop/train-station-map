@@ -46,14 +46,14 @@ export function setPlainHome(on: boolean): void {
   }
 }
 
-/** localStorage key：'0' 表示查火車選站時不顯示轉乘線牌（預設顯示）。 */
+/** localStorage key：'1' 表示查火車選站時顯示轉乘線牌（預設不顯示，使用者 12-17 定）。 */
 export const XFER_KEY = 'train.xferTags' as const;
 
 export function showXfer(): boolean {
   try {
-    return localStorage.getItem(XFER_KEY) !== '0';
+    return localStorage.getItem(XFER_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 
