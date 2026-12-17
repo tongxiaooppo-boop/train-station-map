@@ -1,6 +1,6 @@
 # 坐火車逛逛
 
-**手機用的台鐵車站周邊地圖。** 選一個車站，就看到走路 2 公里內有什麼景點、宮廟、小吃、菜市場和夜市，也能查直達車次和票價。另外有 60 條排好時間的火車一日遊。
+**手機用的台鐵車站周邊地圖。** 選一個車站，就看到走路 2 公里內有什麼景點、宮廟、小吃、菜市場和夜市，也能查直達車次、票價和捷運怎麼坐。另外有 60 條排好時間的火車一日遊。
 
 ### 👉 直接使用：<https://twtrain.pages.dev>
 
@@ -14,7 +14,7 @@
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.webp" width="250" alt="首頁：選車站、我附近、查火車、一日遊、菜市場、出站就逛"> | <img src="docs/screenshots/trips.webp" width="250" alt="一日遊清單，分北中南東"> | <img src="docs/screenshots/trip.webp" width="250" alt="嘉義一日遊行程，每一站有時間和插圖"> |
 | **選車站** | **車站周邊** | **查火車** |
-| <img src="docs/screenshots/pick.webp" width="250" alt="依分區選車站"> | <img src="docs/screenshots/station.webp" width="250" alt="臺南站附近的景點、宮廟、小吃、市場數量，下面接一日遊"> | <img src="docs/screenshots/train.webp" width="250" alt="臺南到臺北的下一班車與票價"> |
+| <img src="docs/screenshots/pick.webp" width="250" alt="依分區選車站"> | <img src="docs/screenshots/station.webp" width="250" alt="臺南站附近的景點、宮廟、小吃、市場數量，下面接一日遊"> | <img src="docs/screenshots/train.webp" width="250" alt="臺南到臺北的下一班車與票價，下面寫到臺北站可以轉哪些捷運"> |
 | **吃東西** | **宮廟** | **出站就逛** |
 | <img src="docs/screenshots/food.webp" width="250" alt="臺南站附近的名店地圖與清單"> | <img src="docs/screenshots/temple.webp" width="250" alt="臺南站附近的宮廟地圖與清單"> | <img src="docs/screenshots/stroll.webp" width="250" alt="出站走幾分鐘就到的景點"> |
 
@@ -22,7 +22,9 @@
 
 - **242 個車站**：景點、宮廟、小吃與名店、菜市場、夜市，依距離排序，每個地點都能開 Google 地圖或步行導航。
 - **一日遊 60 條**：每一站幾點到、怎麼走、要避開星期幾。
-- **查火車**：直達班次、行車時間、全票與優待票價，有 7 天內的時刻表，每天自動更新。
+- **查火車**：直達班次、行車時間、全票與優待票價，有 7 天內的時刻表，每天自動更新。到站可以轉哪些捷運、高鐵也會寫出來。
+- **捷運・輕軌**：北北桃、臺中、高雄共 14 條線。選起訖站，告訴你怎麼坐、在哪一站換車、最晚幾點前要上車，並畫在地圖上。轉乘站用線牌標出可以換的捷運、台鐵、高鐵（選站時可以開關）。
+- **台灣好行・觀光公車**：車站可以轉搭的觀光公車路線、沿途景點和服務電話。
 - **我附近**：找最近的車站和店家。位置只在你的手機裡計算，不會上傳，也不會存下來。
 - **大字模式**：給長輩用。
 
@@ -53,6 +55,8 @@ npm run dev    # 開啟畫面上顯示的網址
 | 想改什麼 | 檔案 |
 |---|---|
 | 一日遊路線（時間、說明、提醒） | `src/web/trips.ts`，插圖在 `public/trips/` |
+| 捷運・輕軌（路線、首末班、轉乘站） | `data/curated/metro.json` |
+| 台灣好行・觀光公車 | `data/curated/shuttles.json` |
 | 補小吃店 | `data/curated/snacks-extra.json` |
 | 補市場 | `data/curated/markets-extra.json` |
 | 宮廟 | `data/curated/temples.json` |
@@ -72,6 +76,7 @@ npm run dev    # 開啟畫面上顯示的網址
 | 車站、逐日時刻表、票價 | 國營臺灣鐵路公司 開放資料（ODS） | 政府資料開放授權條款第 1 版 |
 | 路線、站序、線形 | 交通部 TDX 運輸資料流通服務 | 政府資料開放授權條款第 1 版 |
 | 捷運、輕軌的路線、站間時間、首末班 | 交通部 TDX 運輸資料流通服務、臺北大眾捷運公司；淡海、安坑輕軌的時刻查自新北捷運公司官網 | 政府資料開放授權條款第 1 版（新北捷運官網只取用時刻） |
+| 台灣好行・觀光公車 | 交通部觀光署台灣好行網站、各縣市政府網站 | 只取用路線、停靠站、電話等事實資訊 |
 | 宮廟 | 內政部全國宗教資訊網、文化部文化資產局、OpenStreetMap | 政府資料開放授權條款第 1 版／ODbL |
 | 景點、餐飲 | 交通部觀光署 觀光資訊資料庫 | 政府資料開放授權條款第 1 版 |
 | 傳統小吃 | © OpenStreetMap contributors，加上人工補充 | ODbL |
