@@ -340,6 +340,13 @@ html.big .train-card .tr-time { font-size: 24px; }
 .seg2 { grid-template-columns: 1fr 1fr; }
 .seg2 .seg-btn { min-height: 56px; font-size: 18px; }
 .seg2 .set-big { font-size: 23px; }
+/* 12-18 首頁火車：三個選項＋固定一台時的七張小圖 */
+.seg3 { grid-template-columns: repeat(3, 1fr); }
+.seg3 .seg-btn { min-height: 56px; font-size: 17px; }
+.train-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.tp-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 6px; border: 2px solid transparent; border-radius: 12px; background: var(--card); color: var(--ink); font-size: 16px; }
+.tp-btn.on { border-color: var(--dk); font-weight: 700; }
+.tp-btn img { display: block; width: 100%; height: auto; }
 .set-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .set-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; font-size: 16px; }
 .set-done .link { display: inline-flex; align-items: center; min-height: 48px; }

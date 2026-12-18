@@ -3,7 +3,7 @@ import type { CoreData } from './data';
 import { h, simpleHeader, stationById } from './dom';
 import { getHome, setHome } from './near';
 import { isInstalled, offlineBlock } from './offline';
-import { isBig, isNoTrain, isPlainHome, setBig, setNoTrain, setPlainHome } from './prefs';
+import { HOME_TRAINS, type TrainMode, isBig, isPlainHome, pickedTrain, setBig, setPlainHome, setTrainMode, trainMode } from './prefs';
 import { stationBrowser } from './search';
 import type { Go } from './ui';
 
@@ -30,7 +30,49 @@ function twoWay(title: string, off: string, on: string, get: () => boolean, set:
 
 const sizeBox = () => twoWay('字的大小', '一般', '大字', isBig, setBig, 'set-big');
 const plainBox = () => twoWay('首頁六張圖的字', '有車票底色', '沒有底色', isPlainHome, setPlainHome);
-const trainBox = () => twoWay('首頁上面的火車', '顯示', '不顯示', isNoTrain, setNoTrain);
+
+const DAYS = '一二三四五六日';
+const MODES: [TrainMode, string][] = [['daily', '每天換一台'], ['fixed', '固定一台'], ['off', '不顯示']];
+
+/** 首頁火車（使用者 12-18 定）：每天換一台（預設）／固定一台（展開七張小圖點選）／不顯示。 */
+function trainBox(): HTMLElement {
+  const sec = h('section', 'sec');
+  const draw = () => {
+    const mode = trainMode();
+    const seg = h('div', 'seg4 seg3');
+    for (const [m, text] of MODES) {
+      const b = h('button', m === mode ? 'seg-btn on' : 'seg-btn', text);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(m === mode));
+      b.addEventListener('click', () => { setTrainMode(m); draw(); });
+      seg.append(b);
+    }
+    const parts: HTMLElement[] = [h('h2', 'sec-title', '首頁上面的火車'), seg];
+    if (mode === 'daily') {
+      parts.push(h('p', 'note', HOME_TRAINS.map((t, i) => `週${DAYS[i]}${t.name}`).join('、') + '。'));
+    } else if (mode === 'fixed') {
+      const pick = pickedTrain();
+      parts.push(h('p', 'note', '點一台，首頁就一直用這台。'));
+      const grid = h('div', 'train-pick');
+      for (const t of HOME_TRAINS) {
+        const b = h('button', t.id === pick ? 'tp-btn on' : 'tp-btn');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(t.id === pick));
+        const img = new Image(760, 365);
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = `${import.meta.env.BASE_URL}illustrations/train-${t.id}.webp`;
+        b.append(img, h('span', undefined, t.name));
+        b.addEventListener('click', () => { setTrainMode('fixed', t.id); draw(); });
+        grid.append(b);
+      }
+      parts.push(grid);
+    }
+    sec.replaceChildren(...parts);
+  };
+  draw();
+  return sec;
+}
 
 function phoneBox(): HTMLElement | null {
   const parts: HTMLElement[] = [];

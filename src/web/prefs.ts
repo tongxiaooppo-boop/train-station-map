@@ -83,3 +83,59 @@ export function setNoTrain(on: boolean): void {
     // 忽略
   }
 }
+
+/** 首頁每天換一台（使用者 12-18 定）：第 0 個是週一，依序到週日。圖在 public/illustrations/train-{id}.webp。 */
+export const HOME_TRAINS = [
+  { id: 'kuanghua', name: '光華號' },
+  { id: 'puyuma', name: '普悠瑪' },
+  { id: 'taroko', name: '太魯閣' },
+  { id: 'emu3000', name: '新自強' },
+  { id: 'blue', name: '藍皮' },
+  { id: 'ck124', name: 'CK124' },
+  { id: 'mingri', name: '鳴日號' },
+] as const;
+export type HomeTrainId = (typeof HOME_TRAINS)[number]['id'];
+export type TrainMode = 'daily' | 'fixed' | 'off';
+
+/** localStorage key：固定用哪一台（HomeTrainId）；沒有或不認得＝每天換。「不顯示」仍存在 NO_TRAIN_KEY，舊設定照用。 */
+export const TRAIN_PICK_KEY = 'train.homeTrain' as const;
+
+function isTrainId(v: string | null): v is HomeTrainId {
+  return HOME_TRAINS.some((t) => t.id === v);
+}
+
+export function pickedTrain(): HomeTrainId | null {
+  try {
+    const v = localStorage.getItem(TRAIN_PICK_KEY);
+    return isTrainId(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function trainMode(): TrainMode {
+  if (isNoTrain()) return 'off';
+  return pickedTrain() ? 'fixed' : 'daily';
+}
+
+/** 這一天的星期該出哪一台（不看設定）。 */
+export function dailyTrain(d: Date): HomeTrainId {
+  return HOME_TRAINS[(d.getDay() + 6) % 7].id;
+}
+
+/** 首頁要顯示的那台：固定的優先，否則照星期。 */
+export function homeTrain(d: Date): HomeTrainId {
+  return pickedTrain() ?? dailyTrain(d);
+}
+
+/** 切模式。固定一台沒給 id 時，沿用已選的，沒選過就用今天那台。localStorage 例外忽略。 */
+export function setTrainMode(mode: TrainMode, id?: HomeTrainId, today: Date = new Date()): void {
+  setNoTrain(mode === 'off');
+  if (mode === 'off') return;
+  try {
+    if (mode === 'daily') localStorage.removeItem(TRAIN_PICK_KEY);
+    else localStorage.setItem(TRAIN_PICK_KEY, id ?? pickedTrain() ?? dailyTrain(today));
+  } catch {
+    // 忽略
+  }
+}

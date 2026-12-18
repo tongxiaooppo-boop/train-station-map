@@ -1,7 +1,7 @@
 // 首頁：6 張入口圖卡＋右上純文字「設定」（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
 import { h, illustIcon } from './dom';
-import { isNoTrain, isPlainHome } from './prefs';
+import { homeTrain, isNoTrain, isPlainHome } from './prefs';
 import type { Go } from './ui';
 import { DEFAULT_REGION } from './view';
 import type { View } from './view';
@@ -70,7 +70,7 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   const train = new Image(760, 365);
   train.className = 'home-train';
   train.alt = '';
-  train.src = `${import.meta.env.BASE_URL}illustrations/bg-train.webp`;
+  train.src = `${import.meta.env.BASE_URL}illustrations/train-${homeTrain(new Date())}.webp`; // 每天換一台或固定一台（設定頁，12-18）
   const body = h('div', isPlainHome() ? 'home-body plain' : 'home-body', undefined, top, train, h('div', 'home-grid', undefined, ...cards));
   el.replaceChildren(body);
   if (isNoTrain()) {
