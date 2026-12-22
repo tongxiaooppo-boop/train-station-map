@@ -111,7 +111,6 @@ export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go):
       button('btn-primary', `查去${stationById(data, goId)?.name ?? stName}的火車`, () => go(homeId
         ? { kind: 'train', stationId: homeId, toId: goId }
         : { kind: 'trainStart', to: goId })),
-      trip.mapUrl ? link('看這條路線的地圖', trip.mapUrl, 'btn-primary btn-light') : null,
       h('ol', 'trip-route', undefined, ...stops, h('li', 'trip-back', trip.back, ride('back'))),
       button('btn-primary', backHome ? '查回家的火車' : '查回程的火車', () => go(backHome
         ? { kind: 'train', stationId: backId, toId: backHome }
