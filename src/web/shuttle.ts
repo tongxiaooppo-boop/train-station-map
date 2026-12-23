@@ -3,7 +3,9 @@
 import raw from '../../data/curated/shuttles.json';
 import { REGIONS } from '../shared/regions';
 import type { CoreData } from './data';
-import { countLine, h, simpleHeader, stationById } from './dom';
+import { countLine, h, link, simpleHeader, stationById } from './dom';
+import { TOUR_PACKS, TOUR_TEL } from './tour-packs';
+import type { TourPack } from './tour-packs';
 import type { Go } from './ui';
 import { parentView, taipeiNow, viewToHash } from './view';
 import type { ShuttleRegion } from './view';
@@ -152,6 +154,31 @@ function brandSections(list: ShuttleNow[], body: (part: ShuttleNow[]) => HTMLEle
     ...body(x.part)));
 }
 
+function tourCard(t: TourPack): HTMLElement {
+  const book = link('看行程與預約', t.url, 'bus-call');
+  book.setAttribute('aria-label', `${t.name}，看行程與預約（開新分頁）`);
+  const tel = h('a', 'bus-tel', TOUR_TEL);
+  tel.href = telHref({ tel: TOUR_TEL });
+  return h('li', 'bus-card', undefined,
+    h('div', 'bus-tags', undefined, h('span', 'bus-brand', 'FunTOUR'), h('span', 'bus-state s-book', STATE_LABEL.book)),
+    h('h3', 'bus-name', t.name),
+    h('div', 'bus-way', t.board),
+    h('div', 'bus-spots', t.spots.join(' → ')),
+    t.days ? h('div', 'bus-way', `開的日子：${t.days}`) : null,
+    t.note ? h('div', 'bus-note', t.note) : null,
+    h('div', 'bus-by', undefined, document.createTextNode('客服電話 '), tel),
+    book);
+}
+
+/** 一日遊套票：放頁面最下面，沒有就不出現。 */
+function tourSection(list: TourPack[]): HTMLElement | null {
+  if (list.length === 0) return null;
+  return h('section', 'bus-sec', undefined,
+    h('h2', 'bus-sec-title', undefined, h('span', undefined, '一日遊套票'), h('span', 'bus-sec-n', `${list.length} 條`)),
+    h('p', 'bus-way', '要付費，最晚前一天上午訂，一人也行'),
+    h('ul', 'bus-list', undefined, ...list.map(tourCard)));
+}
+
 const warn = () => h('p', 'bus-warn', undefined, h('span', undefined, '班次常變動，'), h('span', undefined, '去之前先打電話確認。'), h('span', undefined, '等車看公車號碼'));
 
 /** 某站上車的觀光巴士。 */
@@ -160,7 +187,8 @@ export function renderStationShuttles(el: HTMLElement, data: CoreData, stationId
   el.replaceChildren(
     simpleHeader(TITLE, () => go({ kind: 'station', stationId }), { sub: `在${stationById(data, stationId)?.name ?? ''}站上車` }),
     h('main', 'body g-shuttle', undefined, warn(),
-      ...(list.length ? brandSections(list, (p) => [routeList(p)]) : [h('p', 'note', '這一站目前沒有路線')])));
+      ...(list.length ? brandSections(list, (p) => [routeList(p)]) : [h('p', 'note', '這一站目前沒有路線')]),
+      tourSection(TOUR_PACKS.filter((t) => t.stationId === stationId))));
 }
 
 /** 全台觀光巴士：分區分頁，按縣市列。 */
@@ -182,5 +210,6 @@ export function renderShuttles(el: HTMLElement, region: ShuttleRegion, go: Go): 
     simpleHeader(TITLE, () => go(parentView({ kind: 'shuttles', region }, () => null))),
     h('main', 'body g-shuttle', undefined, warn(), seg,
       countLine('p', 'sec-title', `${cur.name}的路線`, here.length, all.length),
-      ...brandSections(here, byCounty)));
+      ...brandSections(here, byCounty),
+      tourSection(TOUR_PACKS.filter((t) => t.region === region))));
 }

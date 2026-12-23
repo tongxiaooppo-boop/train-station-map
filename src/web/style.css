@@ -380,6 +380,7 @@ html.big .train-card .tr-time { font-size: 24px; }
 .bus-spots { font-size: 15px; color: var(--ink2); }
 .bus-note { font-size: 16px; font-weight: 700; color: #a8412a; }
 .bus-by { margin-top: 4px; font-size: 15px; color: var(--ink2); }
+.bus-tel { display: inline-flex; align-items: center; min-height: 44px; color: var(--dk); font-size: 17px; font-weight: 700; }
 .bus-call { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 12px; background: var(--btn); color: var(--btn-ink); font-size: 19px; font-weight: 700; text-decoration: none; }
 .bus-warn { padding: 12px 14px; border-radius: 16px; background: #f2c879; color: #2b2520; font-size: 18px; font-weight: 700; }
 .bus-warn span { display: inline-block; }

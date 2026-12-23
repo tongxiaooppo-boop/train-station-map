@@ -10,6 +10,8 @@ import { TRIPS, seasonGroups, tripsOfStation } from '../src/web/trips';
 import { DEALS, activeDeals } from '../src/web/deals';
 import { LUCKY } from '../src/web/lucky';
 import { SHUTTLES, namesText, stationShuttles, telHref, visibleShuttles, wayText } from '../src/web/shuttle';
+import { TOUR_PACKS, TOUR_TEL } from '../src/web/tour-packs';
+import { REGIONS } from '../src/shared/regions';
 import type { NearbyEntry, Poi } from '../src/shared/types';
 
 const P = (id: string, kind: Poi['kind']): Poi => ({ id, kind, name: id, lat: 0, lng: 0, source: 't' });
@@ -421,6 +423,20 @@ describe('觀光巴士', () => {
   it.skipIf(!existsSync('public/data/stations.json'))('車站代號都在車站資料裡', () => {
     const ids = new Set((JSON.parse(readFileSync('public/data/stations.json', 'utf8')) as { id: string }[]).map((x) => x.id));
     for (const s of SHUTTLES) for (const id of s.stations) expect(ids.has(id), `${s.name} ${id}`).toBe(true);
+  });
+});
+
+describe('一日遊套票', () => {
+  it('台中兩條、嘉義台北各一條，網址編號不重複，縣市和分區對得上', () => {
+    const at = (id: string) => TOUR_PACKS.filter((t) => t.stationId === id).map((t) => t.id);
+    expect([at('3300'), at('4080'), at('1000')]).toEqual([['sml-classic', 'sml-checheng'], ['alishan'], ['yilan']]);
+    expect(TOUR_TEL).toMatch(/^0[\d-]{8,12}$/);
+    expect(new Set(TOUR_PACKS.map((t) => t.url)).size).toBe(TOUR_PACKS.length);
+    for (const t of TOUR_PACKS) {
+      expect(t.url).toMatch(/^https:\/\/funtour\.funpass\.app\/tour\/\w+$/);
+      expect(REGIONS.find((r) => r.id === t.region)?.counties).toContain(t.county);
+      expect(stationShuttles(t.stationId).length).toBeGreaterThan(0); // 車站頁要有觀光公車卡才點得進來
+    }
   });
 });
 
