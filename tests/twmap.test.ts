@@ -1,4 +1,4 @@
-// 車站頁連到「台灣旅遊地圖」：對照表的車站都存在、涵蓋 77 個鄉鎮（含通霄，12-22 改）、網址中文有編碼。
+// 車站頁連到「台灣旅遊地圖」：對照表的車站都存在、涵蓋 100 個鄉鎮（含通霄，12-22 改）、網址中文有編碼。
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TWMAP_TOWNS, twmapUrl } from '../src/web/twmap-towns';
@@ -11,9 +11,9 @@ describe('台灣旅遊地圖連結', () => {
     const ids = new Set(list.map((s) => s.id));
     for (const id of Object.keys(TWMAP_TOWNS)) expect(ids.has(id), id).toBe(true);
   });
-  it('TWMAP_TOWNS 涵蓋 77 個鄉鎮（含通霄）', () => {
+  it('TWMAP_TOWNS 涵蓋 100 個鄉鎮（含通霄）', () => {
     const towns = new Set(Object.values(TWMAP_TOWNS).flat().map(([c, t]) => `${c}/${t}`));
-    expect(towns.size).toBe(77);
+    expect(towns.size).toBe(100);
     expect(TWMAP_TOWNS['2170']).toEqual([['苗栗縣', '通霄鎮']]);
   });
   it('twmapUrl 中文要編碼', () => {
