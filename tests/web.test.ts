@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { taipeiNow, FOOD_PAGE_SIZE, NEAR_ACTIONS, countByGroup, foodTag, templeTag, poiInGroup, countdownText, dayLabel, timetableUpdatedText, entriesOf, formatDistance, groupOfKind, hashToView, nearListTitle, parentView, viewToHash } from '../src/web/view';
 import { GUIDES } from '../src/web/trip-guide';
 import { CACHE_PREFIX } from '../src/web/offline';
+import { dayInfo } from '../src/web/calendar';
+import { CAL } from '../src/web/cal-days';
 import { TRIPS, seasonGroups, tripsOfStation } from '../src/web/trips';
 import { DEALS, activeDeals } from '../src/web/deals';
 import { LUCKY } from '../src/web/lucky';
@@ -119,7 +121,7 @@ describe('下載到手機', () => {
 
 describe('D21 一日遊', () => {
   it('hash_來回一致', () => {
-    for (const h of ['#/trips', '#/trips/east', '#/trips/season', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
+    for (const h of ['#/trips', '#/trips/east', '#/trips/season', '#/calendar', '#/trip/4080A', '#/train/1000', '#/train/-/4080', '#/train/1000/4080']) expect(viewToHash(hashToView(h))).toBe(h);
     expect(hashToView('#/trip')).toEqual({ kind: 'trips' });
     expect(hashToView('#/train/-/4080')).toEqual({ kind: 'trainStart', to: '4080' });
     expect(hashToView('#/trips/moon')).toEqual({ kind: 'trips' });
@@ -419,5 +421,17 @@ describe('觀光巴士', () => {
   it.skipIf(!existsSync('public/data/stations.json'))('車站代號都在車站資料裡', () => {
     const ids = new Set((JSON.parse(readFileSync('public/data/stations.json', 'utf8')) as { id: string }[]).map((x) => x.id));
     for (const s of SHUTTLES) for (const id of s.stations) expect(ids.has(id), `${s.name} ${id}`).toBe(true);
+  });
+});
+
+describe('行事曆', () => {
+  it('過年以外的連假每一天都放旅遊標誌，12 個月的圖都在', () => {
+    const days = Array.from({ length: 365 }, (_, i) => new Date(CAL.year, 0, i + 1));
+    expect(CAL.trip.filter((t) => !t[4]).map((t) => t[0])).toEqual(['過年']);
+    expect(days.filter((d) => dayInfo(d).bag).length).toBe(23);
+    expect(days.filter((d) => dayInfo(d).red).length).toBe(121);
+    expect(dayInfo(new Date(2027, 1, 6))).toEqual({ red: true, name: '過年', bag: false });
+    expect(dayInfo(new Date(2027, 5, 9))).toEqual({ red: true, name: '端午節', bag: false });
+    for (let m = 1; m <= 12; m++) expect(existsSync(`public/cal/${m}.webp`)).toBe(true);
   });
 });

@@ -7,6 +7,7 @@ import { countLine, h, link, simpleHeader, stationById } from './dom';
 import { getHome } from './near';
 import { offlineBlock } from './offline';
 import { metroButton } from './metro';
+import { calendarButton } from './calendar';
 import { guideBlock } from './trip-guide';
 import { TRIPS, seasonGroups } from './trips';
 import type { Trip } from './trips';
@@ -63,7 +64,7 @@ export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { 
       body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', `${g.name.replace(/・/g, '、')}　${g.months}`), ...g.trips.map((t) => tripCard(data, t, go))));
     }
     body.append(h('p', 'note', '花開得早晚每年不同，出發前先看最近的照片。'), offlineBlock() ?? '');
-    el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' })), body);
+    el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' }), { beside: calendarButton(go) }), body);
     return;
   }
   for (const county of region.counties) {
@@ -72,7 +73,7 @@ export function renderTrips(el: HTMLElement, data: CoreData, v: Extract<View, { 
     body.append(h('section', 'sec', undefined, h('h2', 'sec-title trip-county', county), ...list.map((t) => tripCard(data, t, go))));
   }
   body.append(h('p', 'note', '路線會慢慢增加。'), offlineBlock() ?? '');
-  el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' })), body);
+  el.replaceChildren(simpleHeader('一日遊', () => go({ kind: 'overview' }), { beside: calendarButton(go) }), body);
 }
 
 export function renderTrip(el: HTMLElement, data: CoreData, trip: Trip, go: Go): void {

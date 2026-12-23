@@ -78,14 +78,14 @@ function hashViewForBack(stationId: string) {
 export function simpleHeader(
   title: string,
   onBack: () => void,
-  opts: { sub?: string; right?: HTMLElement } = {},
+  opts: { sub?: string; right?: HTMLElement; beside?: HTMLElement } = {},
 ): HTMLElement {
   const back = h('button', 'btn-back', '返回');
   back.type = 'button';
   back.setAttribute('aria-label', '返回上一層');
   back.addEventListener('click', onBack);
   const titleBox = h('div', 'hd-title', undefined,
-    h('h1', 'hd-name', title),
+    opts.beside ? h('div', 'hd-row', undefined, h('h1', 'hd-name', title), opts.beside) : h('h1', 'hd-name', title),
     opts.sub ? h('div', 'hd-sub', opts.sub) : null);
   return h('header', 'hd', undefined, back, titleBox, opts.right ?? null);
 }

@@ -19,6 +19,7 @@ import { renderStation } from './station';
 import { renderTrain, renderTrainStart } from './train';
 import { renderTrip, renderTrips } from './trip';
 import { tripById } from './trips';
+import { renderCalendar } from './calendar';
 import type { Go } from './ui';
 import { hashToView, viewToHash } from './view';
 import type { View } from './view';
@@ -88,6 +89,7 @@ async function start(): Promise<void> {
     else if (v.kind === 'trainStart') renderTrainStart(page, data, go, v.from, v.to);
     else if (v.kind === 'metro') renderMetro(page, data, v, go);
     else if (v.kind === 'trips') renderTrips(page, data, v, go);
+    else if (v.kind === 'calendar') renderCalendar(page, go);
     else if (v.kind === 'trip') renderTrip(page, data, tripById(v.tripId)!, go);
     else if (v.kind === 'shuttles') renderShuttles(page, v.region, go);
     else if (v.kind === 'shuttle') renderStationShuttles(page, data, v.stationId, go);

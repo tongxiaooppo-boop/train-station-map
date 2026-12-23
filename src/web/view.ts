@@ -61,6 +61,7 @@ export type View =
   | { kind: 'trainStart'; from?: string; to?: string }
   | { kind: 'metro'; from?: string; to?: string }
   | { kind: 'trips'; region?: RegionId | 'season' }
+  | { kind: 'calendar' }
   | { kind: 'trip'; tripId: string }
   | { kind: 'station'; stationId: string }
   | { kind: 'list'; stationId: string; group: PoiGroup; sub: ListSub }
@@ -122,6 +123,7 @@ export function viewToHash(v: View): string {
     case 'trainStart': return v.to ? `#/train/${v.from ?? '-'}/${v.to}` : v.from ? `#/train/${v.from}` : '#/train';
     case 'metro': return v.to ? `#/metro/${v.from ?? '-'}/${v.to}` : v.from ? `#/metro/${v.from}` : '#/metro';
     case 'trips': return v.region ? `#/trips/${v.region}` : '#/trips';
+    case 'calendar': return '#/calendar';
     case 'trip': return `#/trip/${v.tripId}`;
     case 'station': return `#/s/${v.stationId}`;
     case 'list':
@@ -173,6 +175,7 @@ export function hashToView(hash: string): View {
   if (parts[0] === 'gohome') return { kind: 'goHome' };
   if (parts[0] === 'settings') return { kind: 'settings' };
   if (parts[0] === 'trips') return isRegion(parts[1]) || parts[1] === 'season' ? { kind: 'trips', region: parts[1] } : { kind: 'trips' };
+  if (parts[0] === 'calendar') return { kind: 'calendar' };
   if (parts[0] === 'trip') return parts[1] ? { kind: 'trip', tripId: parts[1] } : { kind: 'trips' };
   if (parts[0] === 'train') {
     const v: View = { kind: 'trainStart' };
@@ -216,6 +219,7 @@ export function parentView(v: View, regionOf: (stationId: string) => RegionId | 
     case 'shuttle': return { kind: 'station', stationId: v.stationId };
     case 'shuttles': return { kind: 'stroll', region: v.region === 'island' ? DEFAULT_REGION : v.region, filter: 'all' };
     case 'train': return { kind: 'trainStart' };
+    case 'calendar': return { kind: 'trips' };
     case 'trip': {
       const region = regionOf(v.tripId.slice(0, -1));
       return region ? { kind: 'trips', region } : { kind: 'trips' };

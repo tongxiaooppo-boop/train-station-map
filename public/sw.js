@@ -18,7 +18,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // no-store＝offline.ts 在下載，直接連網，斷網時不能拿舊的充數
+  if (req.method !== 'GET' || req.cache === 'no-store' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith((async () => {
     const cached = async () => (await caches.open(CACHE)).match(req, { ignoreSearch: true });
     try {
