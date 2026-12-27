@@ -53,9 +53,21 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
 
   // 12-22 使用者要的：連到「台灣旅遊地圖」；只寫鄉鎮名，不加縣市。12-27 改：只連車站所在的鄉鎮，縣市首府的車站連整個縣市。
   const place = TWMAP_TOWNS[stationId];
-  const twmap = !place ? null : h('section', 'sec', undefined,
+  // 固定用同一個分頁：旅遊地圖已經從這裡開過就換那一頁，不再開新的（使用者 12-27）。有 noopener 會每次都開新的，所以拿掉；是自己的網站。
+  const toMap = place && link(place[1] ?? place[0], twmapUrl(place), 'chip');
+  if (toMap) {
+    toMap.target = 'twmap';
+    toMap.rel = '';
+    // 由最外層視窗去開：電腦版在手機框裡，從框裡開的話，火車重新整理後就認不得那個分頁。按著 Ctrl 等照瀏覽器原本的
+    toMap.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const w = (window.top ?? window).open(toMap.href, 'twmap');
+      if (w) { e.preventDefault(); w.focus(); }
+    });
+  }
+  const twmap = !toMap ? null : h('section', 'sec', undefined,
     h('h2', 'sec-title', '連結到旅遊地圖'),
-    h('div', 'chip-row', undefined, link(place[1] ?? place[0], twmapUrl(place), 'chip')));
+    h('div', 'chip-row', undefined, toMap));
 
   el.replaceChildren(
     stationHeader(data, stationId, go),
