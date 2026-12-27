@@ -75,6 +75,14 @@ function hashViewForBack(stationId: string) {
 }
 
 /** 一般標頭（返回鍵＋標題＋可選副標／右側元件），樣式同 stationHeader；我附近兩頁用。 */
+/** 使用者的「海水」簽名（12-27）：首頁標題旁、設定頁右下角。樣式 .sign。 */
+export function signMark(cls: string): HTMLElement {
+  const s = h('span', `sign ${cls}`);
+  s.setAttribute('role', 'img');
+  s.setAttribute('aria-label', '署名：海水');
+  return s;
+}
+
 export function simpleHeader(
   title: string,
   onBack: () => void,

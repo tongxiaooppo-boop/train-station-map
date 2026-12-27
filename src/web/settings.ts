@@ -1,6 +1,6 @@
 // 設定頁（12-16 使用者定）：首頁右上只留純文字「設定」，大字、安裝、下載、家裡的車站都放這裡。
 import type { CoreData } from './data';
-import { h, simpleHeader, stationById } from './dom';
+import { h, signMark, simpleHeader, stationById } from './dom';
 import { getHome, setHome } from './near';
 import { isInstalled, offlineBlock } from './offline';
 import { HOME_TRAINS, type TrainMode, isBig, isPlainHome, pickedTrain, setBig, setPlainHome, setTrainMode, trainMode } from './prefs';
@@ -117,5 +117,5 @@ function homeBox(data: CoreData): HTMLElement {
 export function renderSettings(el: HTMLElement, data: CoreData, go: Go): void {
   el.replaceChildren(
     simpleHeader('設定', () => go({ kind: 'overview' })),
-    h('main', 'body', undefined, sizeBox(), plainBox(), trainBox(), phoneBox(), homeBox(data)));
+    h('main', 'body', undefined, sizeBox(), plainBox(), trainBox(), phoneBox(), homeBox(data), signMark('sign-end')));
 }

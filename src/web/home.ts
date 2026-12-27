@@ -1,6 +1,6 @@
 // 首頁：6 張入口圖卡＋右上純文字「設定」（介面見 ./ui.ts）。圖示：public/illustrations/<id>.png 插圖，載入失敗退回行內 SVG 線條圖（dom.illustIcon）。
 import type { CoreData } from './data';
-import { h, illustIcon } from './dom';
+import { h, illustIcon, signMark } from './dom';
 import { homeTrain, isNoTrain, isPlainHome } from './prefs';
 import type { Go } from './ui';
 import { DEFAULT_REGION } from './view';
@@ -57,7 +57,7 @@ export function renderHome(el: HTMLElement, _data: CoreData, go: Go): void {
   const set = h('button', 'home-set', '設定');
   set.type = 'button';
   set.addEventListener('click', () => go({ kind: 'settings' }));
-  const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'), set);
+  const top = h('div', 'home-top', undefined, h('h1', 'home-title', '坐火車逛逛'), signMark('sign-home'), set);
 
   const cards = HOME_CARDS.map((card) => {
     const b = h('button', `home-card c-${card.id}`);
