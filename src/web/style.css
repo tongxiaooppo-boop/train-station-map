@@ -336,7 +336,7 @@ html.big .train-card .tr-time { font-size: 24px; }
 .hc-sub { font-size: 14px; line-height: 1.35; text-wrap: balance; word-break: keep-all; }
 /* 12-16 使用者定：標題列只有標題和純文字「設定」，不加框 */
 .sign { flex: none; display: block; aspect-ratio: 520 / 211; background: var(--ink2); opacity: .6; pointer-events: none; -webkit-mask: url("/illustrations/sign.webp") center / contain no-repeat; mask: url("/illustrations/sign.webp") center / contain no-repeat; } /* 「海水」簽名（使用者 12-27） */
-.sign-home { width: 40px; margin: 8px auto 0 -2px; }
+.sign-home { width: 24px; margin: 14px auto 0 -2px; }
 .sign-end { width: 60px; margin: 8px 4px 0 auto; }
 .home-set { flex: none; min-width: 48px; min-height: 48px; margin-right: -4px; padding: 0 4px; border: 0; background: transparent; color: var(--ink2); font-size: 18px; font-weight: 600; }
 /* 設定頁 */
