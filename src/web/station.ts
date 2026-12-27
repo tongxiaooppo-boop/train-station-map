@@ -51,11 +51,11 @@ export function renderStation(el: HTMLElement, data: CoreData, stationId: string
   // 12-16 使用者定：四個分類＋觀光公車在上面，一日遊全部接在下面，條數多也不會把分類擠下去。
   const trips = tripsOfStation(stationId).map((t) => tripCard(data, t, go));
 
-  // 12-22 使用者要的：連到「台灣旅遊地圖」已整理好的鄉鎮；只寫鄉鎮名，不加縣市。
-  const towns = TWMAP_TOWNS[stationId] ?? [];
-  const twmap = towns.length === 0 ? null : h('section', 'sec', undefined,
+  // 12-22 使用者要的：連到「台灣旅遊地圖」；只寫鄉鎮名，不加縣市。12-27 改：只連車站所在的鄉鎮，縣市首府的車站連整個縣市。
+  const place = TWMAP_TOWNS[stationId];
+  const twmap = !place ? null : h('section', 'sec', undefined,
     h('h2', 'sec-title', '連結到旅遊地圖'),
-    h('div', 'chip-row', undefined, ...towns.map((x) => link(x[1], twmapUrl(x), 'chip'))));
+    h('div', 'chip-row', undefined, link(place[1] ?? place[0], twmapUrl(place), 'chip')));
 
   el.replaceChildren(
     stationHeader(data, stationId, go),
