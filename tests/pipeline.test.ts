@@ -347,7 +347,7 @@ test('parseScheduleList_放檔時間與連結', () => {
   const list = parseScheduleList('<table>' + row('2026-12-11 03:40:08', base + 'a', '20261212') + row('', base + 'b', '20261211')
     + row('2026-12-11 03:40:08', 'https://example.com/x', '20261213') + '</table>');
   expect([...list.keys()]).toEqual(['20261212', '20261211']);
-  expect(list.get('20261212')).toEqual({ url: 'https://ods.railway.gov.tw' + base + 'a', postedAt: Date.parse('2026-12-10T19:40:08Z') });
+  expect(list.get('20261212')).toEqual({ url: 'https://ods.trc.com.tw' + base + 'a', postedAt: Date.parse('2026-12-10T19:40:08Z') });
   expect(list.get('20261211')?.postedAt).toBeNull();
 });
 

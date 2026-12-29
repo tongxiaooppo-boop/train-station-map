@@ -52,6 +52,12 @@ test('下載失敗_有舊檔就沿用', async () => {
   await download('http://x/a', path, 20, 168);
   expect(await readFile(path, 'utf8')).toBe('1234');
 });
+test('收到網頁_當失敗沿用舊檔', async () => {
+  await old('1234', 48);
+  fetchMock.mockResolvedValue(new Response('<!DOCTYPE html>', { headers: { 'content-type': 'text/html;charset=UTF-8' } }));
+  await download('http://x/a', path, 20);
+  expect(await readFile(path, 'utf8')).toBe('1234');
+});
 test('沒有舊檔_重試3次才丟錯', async () => {
   fetchMock.mockRejectedValue(new Error('timeout'));
   await expect(download('http://x/a', path, 20)).rejects.toThrow('下載失敗');

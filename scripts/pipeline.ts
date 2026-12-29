@@ -22,7 +22,7 @@ function schedulePath(date: string): string {
 }
 
 // ---- 下載（有網路、有副作用）----
-export const ODS = 'https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource';
+export const ODS = 'https://ods.trc.com.tw/tra-ods-web/ods/download/dataResource';
 export const ODS_STATIONS_URL = `${ODS}/0518b833e8964d53bfea3f7691aea0ee`;
 export const ODS_FARES_URL = `${ODS}/b9acae0f5fbf4e689e6aaff2109241b0`; // 約 171 MB JSON
 /** 逐日班表清單頁（HTML），列出 yyyyMMdd.json 與各自的下載連結；檔案 id 不能從日期推算，要解析清單。 */

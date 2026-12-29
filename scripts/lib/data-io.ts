@@ -53,6 +53,8 @@ export async function download(url: string, path: string, maxAgeH: number, sameS
       await installFile(path, async (tempPath) => {
         const response = await fetch(url, { signal: AbortSignal.timeout(240_000) });
         if (!response.ok || !response.body) throw new Error('HTTP ' + response.status);
+        // 網站搬家或維護時會用 200 回一頁 HTML；這裡只抓 JSON 和 ZIP，收到網頁就當失敗，不蓋掉舊檔
+        if (response.headers.get('content-type')?.includes('text/html')) throw new Error('收到網頁而不是資料檔 ' + response.url);
         await pipeline(Readable.fromWeb(response.body as ReadableStream<Uint8Array>), createWriteStream(tempPath));
       });
       return path;
